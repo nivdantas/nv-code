@@ -3,6 +3,7 @@ import type { OrchestrationV2RunStatus } from "@t3tools/contracts";
 export type CompanionKind = "tako" | "hachiware";
 
 export type CompanionActivity =
+  | "rest"
   | "stroll"
   | "dash"
   | "snack"
@@ -87,25 +88,27 @@ export interface AnswerAlertObservation {
 }
 
 const TAKO_WEIGHTS: ReadonlyArray<readonly [CompanionActivity, number]> = [
-  ["stroll", 24],
-  ["lookAround", 18],
+  ["rest", 26],
+  ["nap", 16],
+  ["lookAround", 16],
+  ["stroll", 14],
   ["snack", 13],
   ["drink", 11],
-  ["hop", 12],
-  ["dash", 10],
-  ["visitFriend", 14],
-  ["nap", 10],
+  ["visitFriend", 10],
+  ["hop", 6],
+  ["dash", 3],
 ];
 
 const HACHIWARE_WEIGHTS: ReadonlyArray<readonly [CompanionActivity, number]> = [
-  ["stroll", 22],
-  ["lookAround", 18],
-  ["cheer", 16],
+  ["rest", 24],
+  ["nap", 15],
+  ["lookAround", 16],
+  ["stroll", 13],
   ["snack", 12],
   ["drink", 10],
-  ["dash", 10],
-  ["visitFriend", 16],
-  ["nap", 9],
+  ["visitFriend", 12],
+  ["cheer", 8],
+  ["dash", 3],
 ];
 
 const clamp01 = (value: number) => Math.max(0.02, Math.min(0.98, value));
@@ -121,8 +124,8 @@ export function pickNextActivity(input: ActivitySelectionInput): CompanionActivi
     .filter(([activity]) => activity !== input.lastActivity)
     .map(([activity, weight]) => {
       if (!input.isWorking) return [activity, weight] as const;
-      if (activity === "nap") return [activity, Math.max(2, Math.round(weight * 0.25))] as const;
-      if (activity === "lookAround") return [activity, weight + 6] as const;
+      if (activity === "nap") return [activity, Math.max(4, Math.round(weight * 0.45))] as const;
+      if (activity === "lookAround") return [activity, weight + 5] as const;
       return [activity, weight] as const;
     });
   const total = candidates.reduce((sum, [, weight]) => sum + weight, 0);
@@ -176,6 +179,17 @@ function makeFrame(
   };
 }
 
+/** Calm idle pause after an activity so companions feel unhurried. */
+function settleFrames(x: number, rng: () => number, baseMs = 3000): CompanionFrame[] {
+  const first = jitter(Math.round(baseMs * 0.55), rng, 0.25);
+  const second = jitter(Math.round(baseMs * 0.45), rng, 0.25);
+  return [
+    makeFrame(x, first, { body: "stand", face: "open" }),
+    makeFrame(x, 190, { body: "stand", face: "blink" }),
+    makeFrame(x, second, { body: "stand", face: "open" }),
+  ];
+}
+
 function walkFrames(
   startX: number,
   targetX: number,
@@ -185,8 +199,8 @@ function walkFrames(
   const delta = targetX - startX;
   const dist = Math.abs(delta);
   const dir = delta >= 0 ? 1 : -1;
-  const stepMs = run ? 120 : 190;
-  const totalMs = Math.max(run ? 520 : 900, Math.round(dist * (run ? 1600 : 3800)));
+  const stepMs = run ? 150 : 260;
+  const totalMs = Math.max(run ? 720 : 1400, Math.round(dist * (run ? 2200 : 5600)));
   const steps = Math.max(4, Math.round(totalMs / stepMs));
   const cycle: ReadonlyArray<BodySpriteKey> = run
     ? dir >= 0
@@ -211,16 +225,16 @@ function walkFrames(
   }
   if (run) {
     frames.push(
-      makeFrame(targetX, 240, {
+      makeFrame(targetX, 360, {
         body: "stand",
         face: "wide",
         lx: dir * 2,
         sx: 1.06,
         sy: 0.94,
       }),
+      makeFrame(targetX, 900, { body: "stand", face: "open", lx: dir }),
     );
   }
-  frames.push(makeFrame(targetX, jitter(360, rng), { body: "stand", face: "open" }));
   return frames;
 }
 
@@ -231,8 +245,8 @@ function hopFrames(
   alertBubble?: "a" | "b",
 ): CompanionFrame[] {
   return [
-    makeFrame(x, 120, { body: "stand", face: "happy", sx: 1.14, sy: 0.82, alertBubble }),
-    makeFrame(x, 160, {
+    makeFrame(x, 150, { body: "stand", face: "happy", sx: 1.14, sy: 0.82, alertBubble }),
+    makeFrame(x, 190, {
       body: cheerBody,
       face: alertBubble ? "alert" : "happy",
       jump: Math.round(height * 0.85),
@@ -240,13 +254,13 @@ function hopFrames(
       sy: 1.12,
       alertBubble: alertBubble === "a" ? "b" : alertBubble,
     }),
-    makeFrame(x, 150, {
+    makeFrame(x, 180, {
       body: cheerBody,
       face: alertBubble ? "alert" : "happy",
       jump: height,
       alertBubble,
     }),
-    makeFrame(x, 140, {
+    makeFrame(x, 170, {
       body: "stand",
       face: "happy",
       jump: 0,
@@ -254,7 +268,7 @@ function hopFrames(
       sy: 0.84,
       alertBubble: alertBubble === "a" ? "b" : alertBubble,
     }),
-    makeFrame(x, 150, { body: "stand", face: "happy", alertBubble }),
+    makeFrame(x, 220, { body: "stand", face: "happy", alertBubble }),
   ];
 }
 
@@ -264,13 +278,26 @@ export function buildActivityFrames(input: ActivityFramesInput): ReadonlyArray<C
   const cheerBody: BodySpriteKey = input.companion === "hachiware" ? "cheer" : "stepA";
 
   switch (input.activity) {
+    case "rest": {
+      const cycles = 2 + Math.floor(rng() * 3);
+      const frames: CompanionFrame[] = [];
+      for (let i = 0; i < cycles; i++) {
+        const gentleGlance = i === 1 && rng() > 0.5 ? (rng() > 0.5 ? 1 : -1) : 0;
+        frames.push(
+          makeFrame(x, jitter(2600, rng, 0.25), { face: "open", lx: gentleGlance }),
+          makeFrame(x, 190, { face: "blink", lx: gentleGlance }),
+        );
+      }
+      frames.push(makeFrame(x, jitter(1800, rng, 0.25), { face: "open" }));
+      return frames;
+    }
     case "stroll": {
       const targetX = pickTravelTarget(x, input.friendX, 0.22, rng);
-      return walkFrames(x, targetX, false, rng);
+      return [...walkFrames(x, targetX, false, rng), ...settleFrames(targetX, rng, 3200)];
     }
     case "dash": {
       const targetX = pickTravelTarget(x, input.friendX, 0.35, rng);
-      return walkFrames(x, targetX, true, rng);
+      return [...walkFrames(x, targetX, true, rng), ...settleFrames(targetX, rng, 3600)];
     }
     case "visitFriend": {
       const preferredSide = x <= input.friendX ? -1 : 1;
@@ -279,93 +306,106 @@ export function buildActivityFrames(input: ActivityFramesInput): ReadonlyArray<C
       const move = Math.abs(beside - x) > 0.08 ? walkFrames(x, beside, false, rng) : [];
       return [
         ...move,
-        makeFrame(beside, 380, { face: "wide", lx: faceDir, ly: 0 }),
-        ...hopFrames(beside, 9, cheerBody),
-        makeFrame(beside, jitter(750, rng), {
+        makeFrame(beside, 750, { face: "wide", lx: faceDir, ly: 0 }),
+        ...hopFrames(beside, 8, cheerBody),
+        makeFrame(beside, jitter(1800, rng), {
           body: input.companion === "hachiware" ? "cheer" : "stand",
           face: "happy",
           lx: faceDir,
         }),
-        makeFrame(beside, 400, { face: "open" }),
+        makeFrame(beside, jitter(2000, rng), { face: "open", lx: faceDir }),
+        makeFrame(beside, 190, { face: "blink", lx: faceDir }),
+        makeFrame(beside, jitter(2000, rng), { face: "open" }),
       ];
     }
     case "snack": {
       return [
-        makeFrame(x, 650, { face: "eat" }),
-        makeFrame(x, 300, { face: "chomp", sx: 1.04, sy: 0.96 }),
-        makeFrame(x, 300, { face: "chew" }),
-        makeFrame(x, 300, { face: "chomp", sx: 1.04, sy: 0.96 }),
-        makeFrame(x, 300, { face: "chew" }),
-        makeFrame(x, 300, { face: "chompLast", sx: 1.04, sy: 0.96 }),
-        makeFrame(x, 300, { face: "chewLast" }),
-        makeFrame(x, jitter(700, rng), {
+        makeFrame(x, 1500, { face: "eat" }),
+        makeFrame(x, 620, { face: "chomp", sx: 1.04, sy: 0.96 }),
+        makeFrame(x, 720, { face: "chew" }),
+        makeFrame(x, 600, { face: "chomp", sx: 1.04, sy: 0.96 }),
+        makeFrame(x, 860, { face: "chew" }),
+        makeFrame(x, 620, { face: "chomp", sx: 1.04, sy: 0.96 }),
+        makeFrame(x, 740, { face: "chew" }),
+        makeFrame(x, 600, { face: "chomp", sx: 1.04, sy: 0.96 }),
+        makeFrame(x, 860, { face: "chew" }),
+        makeFrame(x, 660, { face: "chompLast", sx: 1.04, sy: 0.96 }),
+        makeFrame(x, 800, { face: "chewLast" }),
+        makeFrame(x, 660, { face: "chompLast", sx: 1.04, sy: 0.96 }),
+        makeFrame(x, 920, { face: "chewLast" }),
+        makeFrame(x, jitter(1600, rng), {
           body: input.companion === "hachiware" ? "cheer" : "stand",
           face: "happy",
         }),
-        makeFrame(x, 400, { face: "open" }),
+        ...settleFrames(x, rng, 3200),
       ];
     }
     case "drink": {
       return [
-        makeFrame(x, 520, { face: "drink" }),
-        makeFrame(x, 520, { face: "gulp" }),
-        makeFrame(x, 420, { face: "drink" }),
-        makeFrame(x, 520, { face: "gulp" }),
-        makeFrame(x, 420, { face: "gulpLast" }),
-        makeFrame(x, jitter(750, rng), {
+        makeFrame(x, 1200, { face: "drink" }),
+        makeFrame(x, 960, { face: "gulp" }),
+        makeFrame(x, 1050, { face: "drink" }),
+        makeFrame(x, 960, { face: "gulp" }),
+        makeFrame(x, 900, { face: "drink" }),
+        makeFrame(x, 980, { face: "gulpLast" }),
+        makeFrame(x, jitter(1750, rng), {
           body: input.companion === "hachiware" ? "cheer" : "stand",
           face: "ahh",
         }),
-        makeFrame(x, 400, { face: "open" }),
+        ...settleFrames(x, rng, 3200),
       ];
     }
     case "hop":
     case "cheer": {
-      const doubleHop = rng() > 0.45;
-      const height = 8 + Math.round(rng() * 6);
+      const doubleHop = rng() > 0.7;
+      const height = 7 + Math.round(rng() * 5);
       return [
         ...hopFrames(x, height, cheerBody),
         ...(doubleHop ? hopFrames(x, Math.max(6, height - 3), cheerBody) : []),
-        makeFrame(x, jitter(650, rng), {
+        makeFrame(x, jitter(1400, rng), {
           body: input.companion === "hachiware" ? "cheer" : "stand",
           face: "happy",
         }),
-        makeFrame(x, 420, { face: "open" }),
+        ...settleFrames(x, rng, 3200),
       ];
     }
     case "lookAround": {
       const firstDir = rng() > 0.5 ? 2 : -2;
       const lookChat = rng() > 0.4;
       return [
-        makeFrame(x, jitter(650, rng), { face: "open", lx: firstDir, ly: -1 }),
-        makeFrame(x, 160, { face: "blink", lx: firstDir, ly: -1 }),
-        makeFrame(x, jitter(700, rng), {
+        makeFrame(x, jitter(1700, rng), { face: "open", lx: firstDir, ly: -1 }),
+        makeFrame(x, 200, { face: "blink", lx: firstDir, ly: -1 }),
+        makeFrame(x, jitter(1900, rng), {
           face: lookChat ? "wide" : "open",
           lx: lookChat ? 2 : -firstDir,
           ly: -1,
         }),
-        makeFrame(x, jitter(600, rng), { face: "open", lx: 0, ly: 0 }),
-        makeFrame(x, 150, { face: "blink" }),
-        makeFrame(x, jitter(500, rng), { face: "open" }),
+        makeFrame(x, jitter(1700, rng), { face: "open", lx: 0, ly: 0 }),
+        makeFrame(x, 190, { face: "blink" }),
+        makeFrame(x, jitter(1900, rng), { face: "open" }),
       ];
     }
     case "nap": {
-      const breaths = 2 + Math.floor(rng() * 3);
+      const breaths = 6 + Math.floor(rng() * 6);
       const sleepFrames: CompanionFrame[] = [
-        makeFrame(x, 650, { face: "sleepy" }),
-        makeFrame(x, 220, { face: "blink" }),
-        makeFrame(x, 550, { face: "sleepy" }),
+        makeFrame(x, 1400, { face: "sleepy" }),
+        makeFrame(x, 320, { face: "blink" }),
+        makeFrame(x, 1500, { face: "sleepy" }),
+        makeFrame(x, 380, { face: "blink" }),
+        makeFrame(x, 1200, { face: "sleepy" }),
       ];
       for (let i = 0; i < breaths; i++) {
         sleepFrames.push(
-          makeFrame(x, 950, { face: "doze", sx: 1, sy: 1 }),
-          makeFrame(x, 950, { face: "snooze", sx: 1.04, sy: 0.94 }),
+          makeFrame(x, 1350, { face: "doze", sx: 1, sy: 1 }),
+          makeFrame(x, 1450, { face: "snooze", sx: 1.04, sy: 0.94 }),
         );
       }
       sleepFrames.push(
-        makeFrame(x, 550, { face: "sleepy" }),
-        makeFrame(x, 200, { face: "blink" }),
-        makeFrame(x, 450, { face: "open" }),
+        makeFrame(x, 1300, { face: "sleepy" }),
+        makeFrame(x, 280, { face: "blink" }),
+        makeFrame(x, 1100, { face: "sleepy" }),
+        makeFrame(x, 240, { face: "blink" }),
+        ...settleFrames(x, rng, 2800),
       );
       return sleepFrames;
     }
@@ -448,15 +488,35 @@ export function buildActivityFrames(input: ActivityFramesInput): ReadonlyArray<C
           ly: -1,
           alertBubble: "a",
         }),
-        makeFrame(x, 450, {
+        makeFrame(x, 900, {
           body: "stand",
           face: "happy",
           lx: 2,
           ly: 0,
         }),
+        ...settleFrames(x, rng, 2400),
       ];
     }
   }
+}
+
+export interface TakoStageGeometry {
+  readonly gutterWidth: number;
+  readonly petPx: number;
+}
+
+const STAGE_LEFT_INSET = 12;
+const STAGE_CHAT_GAP = 16;
+const MIN_STAGE_WIDTH = 132;
+const WIDE_STAGE_WIDTH = 260;
+
+export function resolveTakoStageGeometry(chatLeft: number): TakoStageGeometry | null {
+  const gutterWidth = Math.floor(chatLeft - STAGE_LEFT_INSET - STAGE_CHAT_GAP);
+  if (gutterWidth < MIN_STAGE_WIDTH) return null;
+  return {
+    gutterWidth,
+    petPx: gutterWidth >= WIDE_STAGE_WIDTH ? 2.5 : 2,
+  };
 }
 
 export function nextAnswerAlertTracker(

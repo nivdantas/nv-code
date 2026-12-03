@@ -3871,14 +3871,16 @@ export default function ChatView(props: ChatViewProps) {
             />
             <div
               {...conversationArea}
-              className="relative flex min-h-0 flex-1 flex-col bg-background"
+              className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip bg-background"
             >
-              <TakoStage
-                threadKey={activeThreadKey}
-                isWorking={isWorking}
-                latestRunId={activeLatestRun?.runId ?? null}
-                latestRunStatus={activeLatestRun?.status ?? null}
-              />
+              {!embedded ? (
+                <TakoStage
+                  threadKey={activeThreadKey}
+                  isWorking={isWorking}
+                  latestRunId={activeLatestRun?.runId ?? null}
+                  latestRunStatus={activeLatestRun?.status ?? null}
+                />
+              ) : null}
               <WorkspaceMutationIdContext value={workspaceMutationId}>
                 <ThreadTimeline
                   pendingApprovals={pendingApprovals}

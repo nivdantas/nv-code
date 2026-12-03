@@ -37,35 +37,19 @@
   background-size: 4px 4px;
 }
 
-/* Live Tako + Hachiware companion stage in the chat's left gutter (active with Tako Ink). */
+/* Live Tako + Hachiware companion stage in the chat's left gutter (active with Tako Ink).
+   Width and pixel scale come from ChatCanvas's measured chat.left so the stage stays strictly
+   clear of the chat column and cannot widen the conversation container. */
 .nv-tako-stage {
   --nv-pet-px: 2px;
   position: absolute;
   z-index: 2;
   left: 12px;
   bottom: 0;
-  width: calc((100% - var(--chat-content-max-width)) / 2 - 28px);
-  height: calc(var(--nv-pet-px) * 62);
+  height: calc(var(--nv-pet-px) * 76);
   pointer-events: none;
-  overflow: visible;
-}
-
-@container (width >= calc(46rem + 560px)) {
-  .nv-tako-stage {
-    --nv-pet-px: 2.5px;
-  }
-}
-
-@container (width < calc(46rem + 340px)) {
-  .nv-tako-stage {
-    display: none;
-  }
-}
-
-@container (width < calc(72rem + 340px)) {
-  :root[data-chat-width="wide"] .nv-tako-stage {
-    display: none;
-  }
+  overflow: hidden;
+  contain: layout paint style;
 }
 
 :root[data-chat-width="full"] .nv-tako-stage {

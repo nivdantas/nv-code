@@ -1,6 +1,7 @@
 import type { OrchestrationV2RunStatus } from "@t3tools/contracts";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
+import { useChatCanvas } from "~/components/chat/ChatCanvasContext";
 import { useTheme } from "~/hooks/useTheme";
 import { resolveThemeHalf } from "~/themePalette";
 import { TAKO_INK_THEME_ID } from "../theme/takoInk";
@@ -20,6 +21,7 @@ import {
   buildActivityFrames,
   nextAnswerAlertTracker,
   pickNextActivity,
+  resolveTakoStageGeometry,
 } from "./takoChoreography";
 
 export interface TakoStageProps {
@@ -29,9 +31,11 @@ export interface TakoStageProps {
   readonly latestRunStatus: OrchestrationV2RunStatus | null;
 }
 
+const ACTOR_EDGE_PAD = 6;
+
 const INITIAL_TAKO: CompanionFrame = {
   x: 0.18,
-  durationMs: 900,
+  durationMs: 1800,
   body: "stand",
   face: "open",
   lx: 0,
@@ -44,7 +48,7 @@ const INITIAL_TAKO: CompanionFrame = {
 
 const INITIAL_HACHIWARE: CompanionFrame = {
   x: 0.72,
-  durationMs: 1100,
+  durationMs: 4200,
   body: "stand",
   face: "open",
   lx: 0,
@@ -70,9 +74,13 @@ function spriteUrl(sprites: Record<string, string>, key: string, fallback: strin
 function CompanionSprite({
   kind,
   frame,
+  gutterWidth,
+  petPx,
 }: {
   readonly kind: CompanionKind;
   readonly frame: CompanionFrame;
+  readonly gutterWidth: number;
+  readonly petPx: number;
 }) {
   const grid = kind === "tako" ? TAKO_GRID : HACHIWARE_GRID;
   const sprites: Record<string, string> = kind === "tako" ? TAKO_SPRITES : HACHIWARE_SPRITES;
@@ -81,17 +89,22 @@ function CompanionSprite({
   const shadowUrl = sprites.shadow!;
   const alertUrl = frame.alertBubble ? ALERT_SPRITES[frame.alertBubble] : null;
 
+  const petWidth = grid.cols * petPx;
+  const petHeight = grid.rows * petPx;
+  const maxLeft = Math.max(0, gutterWidth - petWidth - ACTOR_EDGE_PAD * 2);
+  const leftPx = Math.round(ACTOR_EDGE_PAD + maxLeft * frame.x);
+
   const wrapperStyle: CSSProperties = {
-    left: `calc(max(0px, 100% - var(--nv-pet-px) * ${grid.cols}) * ${frame.x.toFixed(4)})`,
-    width: `calc(var(--nv-pet-px) * ${grid.cols})`,
-    height: `calc(var(--nv-pet-px) * ${grid.rows})`,
+    left: `${leftPx}px`,
+    width: `${petWidth}px`,
+    height: `${petHeight}px`,
     transition: frame.moveMs > 0 ? `left ${frame.moveMs}ms linear` : undefined,
   };
 
   const bodyTransformStyle: CSSProperties = {
     transform: `translate3d(0, calc(var(--nv-pet-px) * ${-frame.jump}), 0) scale(${frame.sx}, ${frame.sy})`,
     transformOrigin: "50% 100%",
-    transition: "transform 110ms ease-out",
+    transition: "transform 130ms ease-out",
   };
 
   const faceStyle: CSSProperties = {
@@ -131,7 +144,17 @@ function CompanionSprite({
   );
 }
 
-function TakoStageActive({ threadKey, isWorking, latestRunId, latestRunStatus }: TakoStageProps) {
+function TakoStageActive({
+  threadKey,
+  isWorking,
+  latestRunId,
+  latestRunStatus,
+  gutterWidth,
+  petPx,
+}: TakoStageProps & {
+  readonly gutterWidth: number;
+  readonly petPx: number;
+}) {
   const [takoFrame, setTakoFrame] = useState<CompanionFrame>(INITIAL_TAKO);
   const [hachiwareFrame, setHachiwareFrame] = useState<CompanionFrame>(INITIAL_HACHIWARE);
   const isWorkingRef = useRef(isWorking);
@@ -230,8 +253,8 @@ function TakoStageActive({ threadKey, isWorking, latestRunId, latestRunStatus }:
     const scheduleStart = () => {
       clearTimers();
       if (document.hidden) return;
-      takoRef.current.timer = setTimeout(() => advance("tako"), 450);
-      hachiwareRef.current.timer = setTimeout(() => advance("hachiware"), 1250);
+      takoRef.current.timer = setTimeout(() => advance("tako"), 1800);
+      hachiwareRef.current.timer = setTimeout(() => advance("hachiware"), 4200);
     };
 
     const onVisibility = () => {
@@ -262,17 +285,37 @@ function TakoStageActive({ threadKey, isWorking, latestRunId, latestRunStatus }:
     if (triggerAlert) triggerAlertRef.current?.();
   }, [threadKey, isWorking, latestRunId, latestRunStatus]);
 
+  const stageStyle = {
+    "--nv-pet-px": `${petPx}px`,
+    width: `${gutterWidth}px`,
+    maxWidth: `${gutterWidth}px`,
+  } as CSSProperties;
+
   return (
-    <div data-nv-tako-stage="" aria-hidden="true" className="nv-tako-stage">
-      <CompanionSprite kind="hachiware" frame={hachiwareFrame} />
-      <CompanionSprite kind="tako" frame={takoFrame} />
+    <div data-nv-tako-stage="" aria-hidden="true" className="nv-tako-stage" style={stageStyle}>
+      <CompanionSprite
+        kind="hachiware"
+        frame={hachiwareFrame}
+        gutterWidth={gutterWidth}
+        petPx={petPx}
+      />
+      <CompanionSprite kind="tako" frame={takoFrame} gutterWidth={gutterWidth} petPx={petPx} />
     </div>
   );
 }
 
 export function TakoStage(props: TakoStageProps) {
   const { theme, resolvedTheme, themeHalves } = useTheme();
+  const canvas = useChatCanvas();
   const activeThemeId = resolveThemeHalf(theme, themeHalves, resolvedTheme);
   if (activeThemeId !== TAKO_INK_THEME_ID) return null;
-  return <TakoStageActive {...props} />;
+
+  const geometry =
+    canvas && canvas.container.width > 0 ? resolveTakoStageGeometry(canvas.layout.chat.left) : null;
+  if (!geometry) {
+    // Keep the marker mounted while hidden so the CSS-only fallback stays suppressed.
+    return <div data-nv-tako-stage="" aria-hidden="true" hidden />;
+  }
+
+  return <TakoStageActive {...props} gutterWidth={geometry.gutterWidth} petPx={geometry.petPx} />;
 }

@@ -99,7 +99,11 @@ function WeeklyLimitsWidget() {
     }),
   ];
   return (
-    <div className={cards.length > 2 ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}>
+    <div
+      className={
+        cards.length > 2 ? "grid grid-cols-1 gap-2 sm:grid-cols-3" : "grid grid-cols-2 gap-2"
+      }
+    >
       {cards.map(({ label, color, driverKind, window }) => (
         <section
           key={driverKind}

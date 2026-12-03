@@ -5,6 +5,7 @@ import {
   buildActivityFrames,
   nextAnswerAlertTracker,
   pickNextActivity,
+  resolveTakoStageGeometry,
 } from "./takoChoreography";
 
 function seededRng(seed: number) {
@@ -15,20 +16,85 @@ function seededRng(seed: number) {
   };
 }
 
+function totalDurationMs(frames: ReadonlyArray<{ readonly durationMs: number }>) {
+  return frames.reduce((sum, frame) => sum + frame.durationMs, 0);
+}
+
 describe("takoChoreography", () => {
   it("picks varied random activities without repeating the same one back-to-back", () => {
     for (const companion of ["tako", "hachiware"] as const) {
       const rng = seededRng(companion === "tako" ? 42 : 99);
       const seen = new Set<CompanionActivity>();
       let last: CompanionActivity | null = null;
-      for (let i = 0; i < 60; i++) {
+      for (let i = 0; i < 80; i++) {
         const next = pickNextActivity({ companion, lastActivity: last, isWorking: false, rng });
         expect(next).not.toBe(last);
         seen.add(next);
         last = next;
       }
-      expect(seen.size).toBeGreaterThanOrEqual(6);
+      expect(seen.has("rest")).toBe(true);
+      expect(seen.size).toBeGreaterThanOrEqual(7);
     }
+  });
+
+  it("gives rest, nap, snack, and drink unhurried durations", () => {
+    for (const companion of ["tako", "hachiware"] as const) {
+      const napMs = totalDurationMs(
+        buildActivityFrames({
+          companion,
+          activity: "nap",
+          startX: 0.3,
+          friendX: 0.7,
+          rng: seededRng(11),
+        }),
+      );
+      const snackMs = totalDurationMs(
+        buildActivityFrames({
+          companion,
+          activity: "snack",
+          startX: 0.3,
+          friendX: 0.7,
+          rng: seededRng(12),
+        }),
+      );
+      const drinkMs = totalDurationMs(
+        buildActivityFrames({
+          companion,
+          activity: "drink",
+          startX: 0.3,
+          friendX: 0.7,
+          rng: seededRng(13),
+        }),
+      );
+      const restMs = totalDurationMs(
+        buildActivityFrames({
+          companion,
+          activity: "rest",
+          startX: 0.3,
+          friendX: 0.7,
+          rng: seededRng(14),
+        }),
+      );
+      expect(napMs).toBeGreaterThanOrEqual(22_000);
+      expect(snackMs).toBeGreaterThanOrEqual(12_000);
+      expect(drinkMs).toBeGreaterThanOrEqual(9_500);
+      expect(restMs).toBeGreaterThanOrEqual(6_000);
+    }
+  });
+
+  it("sizes the companion stage strictly within ChatCanvas's left gutter and hides when cramped", () => {
+    // Narrow or details-card-shifted gutters hide the stage rather than overlapping chat.
+    expect(resolveTakoStageGeometry(48)).toBeNull();
+    expect(resolveTakoStageGeometry(120)).toBeNull();
+    expect(resolveTakoStageGeometry(159)).toBeNull();
+
+    const compact = resolveTakoStageGeometry(200);
+    expect(compact).toEqual({ gutterWidth: 172, petPx: 2 });
+    expect(12 + compact!.gutterWidth).toBeLessThanOrEqual(200 - 16);
+
+    const wide = resolveTakoStageGeometry(320);
+    expect(wide).toEqual({ gutterWidth: 292, petPx: 2.5 });
+    expect(12 + wide!.gutterWidth).toBeLessThanOrEqual(320 - 16);
   });
 
   it("moves beside the friend during visitFriend and avoids leaving bounds", () => {

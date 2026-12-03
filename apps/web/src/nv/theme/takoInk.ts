@@ -5,8 +5,8 @@ import { TAKO_INK_CSS } from "./takoInk.css.generated";
 
 export const TAKO_INK_THEME_ID = "tako-ink";
 
-const LIGHT_CANVAS = "#f0eeec";
-const LIGHT_ACCENT = "#2d5cd7";
+const LIGHT_CANVAS = "#eff3f0";
+const LIGHT_ACCENT = "#126b47";
 
 /**
  * Tako Ink in the published-theme shape. The CSS comes from scripts/nv-tako-ink.ts
@@ -16,13 +16,13 @@ export const TAKO_INK_THEME_FILE: EnvironmentTheme = {
   id: TAKO_INK_THEME_ID,
   name: "Tako Ink",
   appearance: "dark",
-  canvas: "#0b1124",
-  accent: "#3c6dec",
+  canvas: "#081811",
+  accent: "#189362",
   colors: {
-    focus: "#3c6dec",
-    terminalCursor: "#7f9ef0",
-    terminalSelection: "#1842b466",
-    searchMatchActiveBackground: "#3c6dec",
+    focus: "#189362",
+    terminalCursor: "#5fd1a0",
+    terminalSelection: "#15664466",
+    searchMatchActiveBackground: "#189362",
   },
   variants: { light: { canvas: LIGHT_CANVAS, accent: LIGHT_ACCENT, focus: LIGHT_ACCENT } },
   css: TAKO_INK_CSS,

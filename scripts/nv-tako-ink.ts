@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot fork tool; synchronous Node APIs keep it small.
 // Builds the CSS for NV-CODE's built-in "Tako Ink" theme: Tako-streak's tako as pixel art,
-// shaded with NV-CODE's ordered dither (apps/web/src/nv/bots/botArt.ts) in the home-glow blue
+// shaded with NV-CODE's ordered dither (apps/web/src/nv/bots/botArt.ts) in Phthalocyanine Green G
 // (apps/web/public/nv-grain.png). It walks, runs, looks at you and jumps on the ground of the
 // chat's left gutter.
 //
@@ -42,15 +42,18 @@ function bayerMatrix(size: number): number[][] {
 const B16 = bayerMatrix(16);
 const bayer = (x: number, y: number) => (B16[y & 15]![x & 15]! + 0.5) / 256;
 
-// Colours: NV-CODE home glow.
-const BLUE = { light: "#7f9ef0", mid: "#3c6dec", dark: "#1842b4" } as const;
-const LIGHT_ACCENT = "#2d5cd7";
-const INK = "#0b1a52";
+// Colours: Phthalocyanine Green G (PG7, #123524 family).
+const PHTHALO = { light: "#5fd1a0", mid: "#189362", dark: "#123524" } as const;
+const DARK_CANVAS = "#081811";
+const DARK_SELECTION = "#15664466";
+const LIGHT_CANVAS = "#eff3f0";
+const LIGHT_ACCENT = "#126b47";
+const INK = "#062115";
 const WHITE = "#ffffff";
-const CREAM = "#f4f6ff";
-const CREAM_SHADE = "#d8e3fa";
-const CHEEK = "#ffc6e4";
-const SPARK = "#a8c4ff";
+const CREAM = "#f3faf6";
+const CREAM_SHADE = "#d3eadf";
+const CHEEK = "#f7b7d2";
+const SPARK = "#8cecc2";
 const ALERT_BG = "#ffd166";
 const ALERT_HIGHLIGHT = "#fff2b2";
 
@@ -158,7 +161,7 @@ function bodySvg(lifts?: ReadonlyArray<number>, sway = 0): string {
   const bx1 = col(178);
   const by0 = row(40);
   const by1 = row(124);
-  const stops = [BLUE.light, BLUE.mid, BLUE.dark];
+  const stops = [PHTHALO.light, PHTHALO.mid, PHTHALO.dark];
   for (const k of body) {
     const [c, r] = unkey(k);
     if (edge.has(k)) {
@@ -271,9 +274,9 @@ const MOUTHS: Record<Mouth | "tongue", ReadonlyArray<Point>> = {
 
 // Props the tako holds in front of its mouth, as pixel rows ("." is empty). Rows start one
 // row under the mouth; columns centre on it.
-const RICE = "#f4f6ff";
-const NORI = "#1e3b34";
-const GLASS = "#dfe8ff";
+const RICE = "#f3faf6";
+const NORI = "#0b2419";
+const GLASS = "#d8f0e6";
 const WATER = "#6fd3ff";
 const PROP_COLORS: Record<string, string> = {
   o: INK,
@@ -379,13 +382,13 @@ function shadowSvg(width = COLS, radiusX = 17): string {
     for (let c = 0; c < width; c++) {
       const q = ((c + 0.5 - width / 2) / radiusX) ** 2 + ((r + 0.5 - height / 2) / 1.6) ** 2;
       if (q <= 1 && bayer(c, r) < 0.85 - q * 0.7)
-        add(layers, q < 0.35 ? BLUE.dark : INK, key(c, r));
+        add(layers, q < 0.35 ? PHTHALO.dark : INK, key(c, r));
     }
   return svg(layers, height, width);
 }
 
-// Hachiware (Chiikawa-inspired companion): round chibi cat with blue ears, parted "八" bangs,
-// soft white face & chubby body, stubby paws, pink cheeks, and a tiny blue-tipped tail.
+// Hachiware (Chiikawa-inspired companion): round chibi cat with Phthalocyanine Green G ears,
+// parted "八" bangs, soft white face & chubby body, stubby paws, pink cheeks, and a green-tipped tail.
 const H_COLS = 35;
 const H_ROWS = 34;
 type HachiwarePose = "stand" | "stepA" | "stepB" | "runRA" | "runRB" | "runLA" | "runLB" | "cheer";
@@ -511,7 +514,7 @@ function hachiwareBodySvg(pose: HachiwarePose = "stand"): string {
   );
 
   const layers: Layers = new Map();
-  const blueStops = [BLUE.light, BLUE.mid, BLUE.dark];
+  const phthaloStops = [PHTHALO.light, PHTHALO.mid, PHTHALO.dark];
   for (const k of body) {
     const [c, r] = unkey(k);
     if (edge.has(k)) {
@@ -524,7 +527,7 @@ function hachiwareBodySvg(pose: HachiwarePose = "stand"): string {
       const t = Math.max(0, Math.min(1, Math.hypot(u, v) / 0.75));
       const s = t * 2;
       const band = Math.min(1, Math.floor(s));
-      add(layers, blueStops[s - band > bayer(c, r) ? band + 1 : band]!, k);
+      add(layers, phthaloStops[s - band > bayer(c, r) ? band + 1 : band]!, k);
     } else {
       // Soft plush white shading with subtle cool dither near the lower curve.
       const shade = Math.max(0, Math.min(1, (r - 19) / 14 + Math.abs(c - 17) / 28 - 0.25));
@@ -727,7 +730,7 @@ function alertBubbleSvg(art: ReadonlyArray<string>): string {
 
 /**
  * The home glow as one SVG: an 8x8 Bayer threshold against an elliptical coverage gradient,
- * binarised by a filter. Same dot size and blues as nv-grain.png.
+ * binarised by a filter. Same dot size and Phthalocyanine Green G tones as nv-grain.png.
  */
 function glowSvg(alpha: number): string {
   const b8 = bayerMatrix(8);
@@ -741,9 +744,9 @@ function glowSvg(alpha: number): string {
     }
   const W = 384;
   const H = 224;
-  // Colour follows coverage R (0..0.55): edge #1842b4 to centre #7797e3.
-  const edge = [0x18, 0x42, 0xb4].map((v) => v / 255);
-  const centre = [0x77, 0x97, 0xe3].map((v) => v / 255);
+  // Colour follows coverage R (0..0.55): edge #123524 (PG7) to centre #4ec492.
+  const edge = [0x12, 0x35, 0x24].map((v) => v / 255);
+  const centre = [0x4e, 0xc4, 0x92].map((v) => v / 255);
   const channel = (i: number) =>
     `${((centre[i]! - edge[i]!) / 0.55).toFixed(3)} 0 0 0 ${edge[i]!.toFixed(3)}`;
   const matrix = [channel(0), channel(1), channel(2), "60 -60 0 0 0.5"].join(" ");
@@ -899,15 +902,15 @@ const SCRIPT: ReadonlyArray<Beat> = [
     ],
     look: [[0, [0, 0]]],
   },
-  // Snack: an onigiri, three bites.
+  // Snack: an onigiri, unhurried bites.
   {
-    d: 3.6,
+    d: 7.4,
     gait: "stand",
     face: [
       [0, "eat"],
-      ...cycle(["chomp", "chew"], 0.3, 0.7, 2.2),
-      ...cycle(["chompLast", "chewLast"], 0.3, 2.2, 3.1),
-      [3.1, "happy"],
+      ...cycle(["chomp", "chew"], 0.65, 1.3, 4.55),
+      ...cycle(["chompLast", "chewLast"], 0.65, 4.55, 6.2),
+      [6.2, "happy"],
     ],
     look: STILL,
   },
@@ -933,17 +936,17 @@ const SCRIPT: ReadonlyArray<Beat> = [
     ],
     look: [[0, [0, 0]]],
   },
-  // A glass of water.
+  // A glass of water, unhurried sips.
   {
-    d: 3.0,
+    d: 6.4,
     gait: "stand",
     face: [
       [0, "drink"],
-      [0.5, "gulp"],
-      [1.3, "drink"],
-      [1.5, "gulp"],
-      [2.1, "gulpLast"],
-      [2.5, "ahh"],
+      [1.1, "gulp"],
+      [2.3, "drink"],
+      [3.1, "gulp"],
+      [4.3, "gulpLast"],
+      [5.2, "ahh"],
     ],
     look: STILL,
   },
@@ -973,8 +976,8 @@ const SCRIPT: ReadonlyArray<Beat> = [
     ],
     look: STILL,
   },
-  // A nap, breathing slowly, then it wakes.
-  { d: 6.0, gait: "sleep", face: cycle(["doze", "snooze"], 1.0, 0, 6.0), look: STILL },
+  // A long cozy nap, breathing slowly, then it wakes.
+  { d: 14.0, gait: "sleep", face: cycle(["doze", "snooze"], 1.4, 0, 14.0), look: STILL },
   {
     d: 1.2,
     gait: "stand",
@@ -1041,9 +1044,9 @@ const kf: Record<"x" | "gait" | "hop" | "face" | "look", Frames> = {
       case "sleep":
         // Slow breaths: wider and lower on the out-breath.
         kf.gait.push([t, BODY("stand")]);
-        for (let at = 0; at < beat.d - 1e-6; at += 2) {
+        for (let at = 0; at < beat.d - 1e-6; at += 2.8) {
           hop(at, 0);
-          hop(at + 1, 0, 1.04, 0.94);
+          hop(at + 1.4, 0, 1.04, 0.94);
         }
         hop(beat.d, 0);
         break;
@@ -1110,7 +1113,7 @@ const PROVIDERS: ReadonlyArray<{
 const GRAIN = `repeating-conic-gradient(rgb(0 0 0 / 28%) 0% 25%, transparent 0% 50%)`;
 const SHELF = `[data-sidebar-row^="shelf:"]`;
 
-const css = `/* Tako Ink: Tako-streak's tako in NV-CODE's ordered dither and home-glow blue.
+const css = `/* Tako Ink: Tako-streak's tako in NV-CODE's ordered dither and Phthalocyanine Green G.
    It lives on the ground of the chat's left gutter: walks, runs, stops to look at you, jumps.
    Generated by scripts/nv-tako-ink.ts; styles only stable data-* hooks (FORK.md). */
 @property --tako-x { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
@@ -1132,8 +1135,10 @@ const css = `/* Tako Ink: Tako-streak's tako in NV-CODE's ordered dither and hom
 
 ${CONVERSATION} {
   container-type: inline-size;
-  /* Keeps the tako's z-index inside the conversation, under the composer and popovers. */
+  /* Keeps the tako's z-index inside the conversation, under the composer and popovers,
+     and clips any horizontal overflow so companions never widen the conversation box. */
   isolation: isolate;
+  overflow-x: clip;
 }
 
 /* ::before is the body (walk cycle) and its shadow, ::after the face. Both share one walkway:
@@ -1148,7 +1153,7 @@ ${spriteVars}
   z-index: 1;
   left: 12px;
   bottom: 0;
-  width: max(var(--tako-w), calc((100% - var(--chat-content-max-width)) / 2 - 28px));
+  width: max(0px, calc((100% - var(--chat-lane-inset-end, 0px) - var(--chat-content-max-width)) / 2 - 28px));
   height: calc(var(--tako-h) * 1.9);
   pointer-events: none;
   image-rendering: pixelated;
@@ -1243,8 +1248,8 @@ ${USAGE_ROWS} [data-usage-track] {
   background: color-mix(in srgb, var(--foreground) 24%, transparent);
 }
 ${USAGE_ROWS} ${NORMAL_FILL} {
-  background: ${BLUE.light};
-  box-shadow: 0 0 6px color-mix(in srgb, ${BLUE.mid} 70%, transparent);
+  background: ${PHTHALO.light};
+  box-shadow: 0 0 6px color-mix(in srgb, ${PHTHALO.mid} 70%, transparent);
 }
 :root:not(.dark) ${USAGE_ROWS} ${NORMAL_FILL} {
   background: ${LIGHT_ACCENT};
@@ -1282,8 +1287,8 @@ ${PICKER(p.driver)}::before {
   }`,
 ).join("\n")}
 ${USAGE} ${NORMAL_FILL} {
-  background: var(--tako-provider, ${BLUE.light});
-  box-shadow: 0 0 6px color-mix(in srgb, var(--tako-provider, ${BLUE.mid}) 60%, transparent);
+  background: var(--tako-provider, ${PHTHALO.light});
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tako-provider, ${PHTHALO.mid}) 60%, transparent);
 }
 :root:not(.dark) ${USAGE} ${NORMAL_FILL} {
   background: var(--tako-provider, ${LIGHT_ACCENT});
@@ -1307,11 +1312,11 @@ ${SHELF}::before {
   flex: none;
   width: 6px;
   height: 6px;
-  background: ${BLUE.mid} ${GRAIN};
+  background: ${PHTHALO.mid} ${GRAIN};
   background-size: 2px 2px;
 }
 ${SHELF}:hover {
-  background: color-mix(in srgb, ${BLUE.mid} 10%, transparent);
+  background: color-mix(in srgb, ${PHTHALO.mid} 10%, transparent);
 }
 ${SHELF} > span[aria-hidden] {
   background: color-mix(in srgb, var(--sidebar-foreground) 22%, transparent);
@@ -1326,12 +1331,12 @@ ${SHELF} > .tabular-nums {
   background: color-mix(in srgb, var(--sidebar-foreground) 12%, transparent);
 }
 [data-sidebar-row="shelf:working"]::before {
-  background-color: ${BLUE.light};
+  background-color: ${PHTHALO.light};
   animation: tako-shelf-pulse 1.6s steps(2, jump-none) infinite;
 }
 [data-sidebar-row="shelf:working"] > .tabular-nums {
   color: ${WHITE};
-  background: ${BLUE.mid};
+  background: ${PHTHALO.mid};
 }
 :root:not(.dark) [data-sidebar-row="shelf:working"]::before {
   background-color: ${LIGHT_ACCENT};
@@ -1348,8 +1353,8 @@ ${SHELF} > .tabular-nums {
   }
 }
 
-/* Tabs: the open one reads at a glance (tinted, with a tako-blue underline); the others are
-   brighter than muted text. */
+/* Tabs: the open one reads at a glance (tinted, with a Phthalocyanine Green G underline); the
+   others are brighter than muted text. */
 [data-right-panel-tab-list] [data-active-tab] {
   position: relative;
 }
@@ -1359,8 +1364,8 @@ ${SHELF} > .tabular-nums {
 [data-right-panel-tab-list] [data-active-tab="true"],
 [role="tab"][aria-selected="true"] {
   color: var(--foreground);
-  background: color-mix(in srgb, ${BLUE.mid} 22%, transparent);
-  box-shadow: inset 0 -2px 0 ${BLUE.mid};
+  background: color-mix(in srgb, ${PHTHALO.mid} 22%, transparent);
+  box-shadow: inset 0 -2px 0 ${PHTHALO.mid};
 }
 :root:not(.dark) [data-right-panel-tab-list] [data-active-tab="true"],
 :root:not(.dark) [role="tab"][aria-selected="true"] {
@@ -1368,20 +1373,20 @@ ${SHELF} > .tabular-nums {
   box-shadow: inset 0 -2px 0 ${LIGHT_ACCENT};
 }
 
-/* NV dither touches: tako-blue selection and a pixel-grain scrollbar. */
+/* NV dither touches: Phthalocyanine Green G selection and a pixel-grain scrollbar. */
 ::selection {
-  background: color-mix(in srgb, ${BLUE.mid} 45%, transparent);
+  background: color-mix(in srgb, ${PHTHALO.mid} 45%, transparent);
 }
 ::-webkit-scrollbar-thumb,
 [data-slot="scroll-area-thumb"] {
-  background-color: color-mix(in srgb, ${BLUE.mid} 55%, transparent);
+  background-color: color-mix(in srgb, ${PHTHALO.mid} 55%, transparent);
   background-image: ${GRAIN};
   background-size: 4px 4px;
   border-radius: 0;
 }
 ::-webkit-scrollbar-thumb:hover,
 [data-slot="scroll-area-thumb"]:hover {
-  background-color: color-mix(in srgb, ${BLUE.mid} 80%, transparent);
+  background-color: color-mix(in srgb, ${PHTHALO.mid} 80%, transparent);
 }
 `;
 
@@ -1435,15 +1440,15 @@ if (jsonAt !== -1) {
     version: 1,
     name: "Tako Ink",
     appearance: "dark",
-    canvas: "#0b1124",
-    accent: BLUE.mid,
+    canvas: DARK_CANVAS,
+    accent: PHTHALO.mid,
     colors: {
-      focus: BLUE.mid,
-      terminalCursor: BLUE.light,
-      terminalSelection: "#1842b466",
-      searchMatchActiveBackground: BLUE.mid,
+      focus: PHTHALO.mid,
+      terminalCursor: PHTHALO.light,
+      terminalSelection: DARK_SELECTION,
+      searchMatchActiveBackground: PHTHALO.mid,
     },
-    variants: { light: { canvas: "#f0eeec", accent: LIGHT_ACCENT, focus: LIGHT_ACCENT } },
+    variants: { light: { canvas: LIGHT_CANVAS, accent: LIGHT_ACCENT, focus: LIGHT_ACCENT } },
     css,
   };
   NodeFS.writeFileSync(NodePath.resolve(out), `${JSON.stringify(theme, null, 2)}\n`);
