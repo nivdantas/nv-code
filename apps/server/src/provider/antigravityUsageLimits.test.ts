@@ -58,6 +58,8 @@ const probeWith = Effect.fn("probeWith")(function* (input: {
   readonly script: string;
   readonly version?: string | null;
   readonly signedIn?: boolean;
+  readonly authStateMethodId?: string;
+  readonly environment?: NodeJS.ProcessEnv;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -70,13 +72,22 @@ const probeWith = Effect.fn("probeWith")(function* (input: {
       "instance-token",
     );
   }
+  if (input.authStateMethodId !== undefined) {
+    yield* fs.makeDirectory(path.join(profileDirectory, "antigravity-acp", "cache"), {
+      recursive: true,
+    });
+    yield* fs.writeFileString(
+      path.join(profileDirectory, "antigravity-acp", "cache", "acp-auth-state.json"),
+      JSON.stringify({ methodId: input.authStateMethodId }),
+    );
+  }
   const executablePath = path.join(root, "agy");
   yield* fs.writeFileString(executablePath, `#!/bin/sh\n${input.script}\n`);
   yield* fs.chmod(executablePath, 0o755);
   const usage = yield* makeAntigravityUsageProbe({
     profileDirectory,
     authMethod: "oauth-personal",
-    environment: { PATH: "/usr/bin:/bin" },
+    environment: input.environment ?? { PATH: "/usr/bin:/bin" },
     executable: Effect.succeed({
       executablePath,
       version: input.version === undefined ? "1.5.22" : input.version,
@@ -172,6 +183,29 @@ describe("Antigravity usage limits", () => {
           reason: "unsupported",
           message: "Sign in with Google to see Antigravity limits.",
         });
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("falls back to macOS Keychain when agy acp authenticated without a token file", () =>
+      Effect.gen(function* () {
+        if ((yield* HostProcess.Platform) !== "darwin") return;
+        const limits = yield* probeWith({
+          signedIn: false,
+          authStateMethodId: "oauth-personal",
+          environment: {
+            PATH: "/usr/bin:/bin",
+            HOME: "/Users/example",
+            SSH_CONNECTION: "10.0.0.1 22 10.0.0.2 5555",
+          },
+          script: [
+            `[ "$HOME" = "/Users/example" ] || exit 8`,
+            `[ -z "$SSH_CONNECTION" ] || exit 7`,
+            `[ -z "$AGY_ACP_FORCE_FILE_STORAGE" ] || exit 6`,
+            `printf '%s' ${shellQuote(JSON.stringify(USAGE_OUTPUT))}`,
+          ].join("\n"),
+        });
+        expect(limits.unavailable).toBeUndefined();
+        expect(limits.windows).toHaveLength(3);
       }).pipe(Effect.scoped),
     );
   });
