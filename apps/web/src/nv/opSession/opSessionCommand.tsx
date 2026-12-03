@@ -11,7 +11,7 @@ export function opSessionCommandItem(
     kind: "action",
     value: "action:op-session",
     searchTerms: ["op-session", "1password", "secrets"],
-    title: gt("Open 1Password settings"),
+    title: gt`Open 1Password settings`,
     icon: <KeyRoundIcon className={ITEM_ICON_CLASS} />,
     run: openSettings,
   };

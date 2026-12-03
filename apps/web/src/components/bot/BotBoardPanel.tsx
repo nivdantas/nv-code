@@ -2,7 +2,7 @@ import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { useGT } from "gt-react";
+import { part, plural, useGT } from "gt-react";
 import { ChevronDownIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
@@ -44,7 +44,7 @@ function WorkerItem(props: {
 }) {
   const gt = useGT();
   const project = useProject(scopeProjectRef(props.thread.environmentId, props.thread.projectId));
-  const projectName = project?.isScratch ? gt("No project") : (project?.title ?? null);
+  const projectName = project?.isScratch ? gt`No project` : (project?.title ?? null);
   return (
     <MenuItem
       onClick={() => props.onOpen(scopeThreadRef(props.thread.environmentId, props.thread.id))}
@@ -98,25 +98,26 @@ export function BotBoardPanel(
     >
       {() => (
         <>
-          <ThreadDetailsSection headingId="bot-board-notes" title={gt("Instructions & notes")}>
+          <ThreadDetailsSection headingId="bot-board-notes" title={gt`Instructions & notes`}>
             <BotNotes threadRef={props.threadRef} />
           </ThreadDetailsSection>
           {workerCount === 0 ? null : (
             <ThreadDetailsSection
               headingId="bot-board-workers"
-              title={gt("Workers")}
+              title={gt`Workers`}
               showHeading={false}
             >
               <Menu>
                 <MenuTrigger render={<Button variant="ghost-muted" size="compact" />}>
-                  {gt("Workers · {count}", { count: workerCount })}
+                  {gt`Workers · ${{ count: workerCount }}`}
                   {board.needsYou.length > 0 ? (
                     <Badge variant="warning" size="sm">
                       <span aria-hidden>{board.needsYou.length}</span>
                       <span className="sr-only">
-                        {gt("{count, plural, one {{count} needs you} other {{count} need you}}", {
-                          count: board.needsYou.length,
-                        })}
+                        {gt`${plural(board.needsYou.length, {
+                          one: part`${{ count: board.needsYou.length }} needs you`,
+                          other: part`${{ count: board.needsYou.length }} need you`,
+                        })}`}
                       </span>
                     </Badge>
                   ) : null}
@@ -124,28 +125,23 @@ export function BotBoardPanel(
                 </MenuTrigger>
                 <MenuPopup align="start" side="top" className="w-72">
                   <WorkerGroup
-                    title={gt("Needs you")}
+                    title={gt`Needs you`}
                     status="needsYou"
                     workers={board.needsYou}
                     onOpen={open}
                   />
                   <WorkerGroup
-                    title={gt("Working")}
+                    title={gt`Working`}
                     status="working"
                     workers={board.working}
                     onOpen={open}
                   />
-                  <WorkerGroup
-                    title={gt("Done")}
-                    status="done"
-                    workers={board.done}
-                    onOpen={open}
-                  />
+                  <WorkerGroup title={gt`Done`} status="done" workers={board.done} onOpen={open} />
                 </MenuPopup>
               </Menu>
             </ThreadDetailsSection>
           )}
-          <ThreadDetailsUsage {...props.usage} />
+          <ThreadDetailsUsage {...props.usage} environmentId={props.threadRef.environmentId} />
           {props.usage.contextWindow ? (
             <ThreadDetailsContext usage={props.usage.contextWindow} />
           ) : null}

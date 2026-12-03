@@ -53,14 +53,14 @@ export function SidebarProfileTabs({
   if (profiles.length === 0 && projects.length === 0) return null;
 
   const tabs = [
-    { id: null, name: gt("All projects"), color: null },
+    { id: null, name: gt`All projects`, color: null },
     ...profiles.map((profile) => ({ ...profile, color: profileColor(profile) })),
   ];
   return (
     <div className="mt-1 flex min-w-0 items-center gap-1">
       <div
         role="group"
-        aria-label={gt("Sidebar profiles")}
+        aria-label={gt`Sidebar profiles`}
         className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto px-0.5 py-1 [scrollbar-width:none]"
       >
         {tabs.map(({ id, name, color }) => {
@@ -85,15 +85,12 @@ export function SidebarProfileTabs({
         })}
       </div>
       {activeProfile ? (
-        <SidebarHeaderIconButton
-          label={gt("Edit profile")}
-          onClick={() => setEditing(activeProfile)}
-        >
+        <SidebarHeaderIconButton label={gt`Edit profile`} onClick={() => setEditing(activeProfile)}>
           <PencilIcon />
         </SidebarHeaderIconButton>
       ) : null}
       <SidebarHeaderIconButton
-        label={gt("Add profile")}
+        label={gt`Add profile`}
         disabled={projects.length === 0}
         onClick={() => setEditing("new")}
       >
@@ -145,7 +142,7 @@ function SidebarProfileDialog({
     ...projects,
     ...(profile?.projectKeys ?? [])
       .filter((key) => !projects.some(({ projectKey }) => projectKey === key))
-      .map((key) => ({ projectKey: key, displayName: gt("Unavailable project") })),
+      .map((key) => ({ projectKey: key, displayName: gt`Unavailable project` })),
   ];
   const canSave = name.trim().length > 0 && projectKeys.length > 0;
 
@@ -160,7 +157,7 @@ function SidebarProfileDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>{profile ? gt("Edit profile") : gt("Add profile")}</DialogTitle>
+            <DialogTitle>{profile ? gt`Edit profile` : gt`Add profile`}</DialogTitle>
             <DialogDescription>
               <T>Choose which projects appear in this sidebar profile.</T>
             </DialogDescription>
@@ -174,7 +171,7 @@ function SidebarProfileDialog({
                 maxLength={48}
               />
             </label>
-            <SidebarColorChoice legend={gt("Color")} value={color} onChange={setColor} />
+            <SidebarColorChoice legend={gt`Color`} value={color} onChange={setColor} />
             <fieldset className="min-h-0 min-w-0">
               <legend className="mb-1.5 text-sm font-medium">
                 <T>Projects</T>

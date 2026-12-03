@@ -26,15 +26,15 @@ export function ColorDot({ color, className }: { color: SidebarColor; className?
 function useColorLabels(): Record<SidebarColor, string> {
   const gt = useGT();
   return {
-    blue: gt("Blue"),
-    purple: gt("Purple"),
-    green: gt("Green"),
-    teal: gt("Teal"),
-    pink: gt("Pink"),
-    red: gt("Red"),
-    yellow: gt("Yellow"),
-    orange: gt("Orange"),
-    gray: gt("Gray"),
+    blue: gt`Blue`,
+    purple: gt`Purple`,
+    green: gt`Green`,
+    teal: gt`Teal`,
+    pink: gt`Pink`,
+    red: gt`Red`,
+    yellow: gt`Yellow`,
+    orange: gt`Orange`,
+    gray: gt`Gray`,
   };
 }
 

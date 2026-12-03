@@ -1,7 +1,7 @@
 import { isTopLevelBot } from "@t3tools/contracts";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, type Msg, T, useGT, useMessages } from "gt-react";
 import { BotIcon, CameraIcon, FolderIcon, MessageSquareIcon } from "lucide-react";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -30,27 +30,28 @@ import { ColorDot, profileColor } from "../profiles/SidebarColorChoice";
 import { Button } from "~/components/ui/button";
 
 const STATUS_LABELS = {
-  approval: msg("Needs approval"),
-  input: msg("Needs input"),
-  request: msg("Request", { $context: "thread status: guest request" }),
-  preparing: msg("Setting up"),
-  working: msg("Working", { $context: "thread status" }),
-  waiting: msg("Waiting", { $context: "thread status" }),
-  failed: msg("Failed", { $context: "thread status" }),
-  limited: msg("Limited", { $context: "thread status: usage limited" }),
-  ready: msg("Ready", { $context: "thread status" }),
-} satisfies Record<SidebarThreadStatus, string>;
+  connecting: msg`Connecting`,
+  reconnecting: msg`Reconnecting`,
+  offline: msg`Offline`,
+  approval: msg`Needs approval`,
+  input: msg`Needs input`,
+  request: msg({ context: "thread status: guest request" })`Request`,
+  preparing: msg`Setting up`,
+  working: msg({ context: "thread status" })`Working`,
+  waiting: msg({ context: "thread status" })`Waiting`,
+  failed: msg({ context: "thread status" })`Failed`,
+  limited: msg({ context: "thread status: usage limited" })`Limited`,
+  ready: msg({ context: "thread status" })`Ready`,
+} satisfies Record<SidebarThreadStatus, string | Msg>;
 
 const SAMPLE_MESSAGES = {
   user_message: [
-    msg("Could you review the release and check what still needs attention?"),
-    msg("That looks good. Please run the verification checks."),
+    msg`Could you review the release and check what still needs attention?`,
+    msg`That looks good. Please run the verification checks.`,
   ],
   assistant_message: [
-    msg(
-      "I reviewed the changes and traced the new behavior through the main workflow. I found two edge cases and updated the implementation to handle both.",
-    ),
-    msg("The focused checks passed. The release is ready for a final review."),
+    msg`I reviewed the changes and traced the new behavior through the main workflow. I found two edge cases and updated the implementation to handle both.`,
+    msg`The focused checks passed. The release is ready for a final review.`,
   ],
 };
 
@@ -129,10 +130,8 @@ function ScreenshotMode() {
       const projectNumber = projectNumbers.get(`${thread.environmentId}:${thread.projectId}`);
       return {
         key: threadKey,
-        title: isBot
-          ? gt("Assistant {number}", { number: index + 1 })
-          : gt("Thread {number}", { number: index + 1 }),
-        project: projectNumber ? gt("Project {number}", { number: projectNumber }) : null,
+        title: isBot ? gt`Assistant ${{ number: index + 1 }}` : gt`Thread ${{ number: index + 1 }}`,
+        project: projectNumber ? gt`Project ${{ number: projectNumber }}` : null,
         status: resolveSidebarRowStatus(thread),
         isBot,
         active: threadKey === activeThreadKey,
@@ -146,13 +145,13 @@ function ScreenshotMode() {
     )
     .slice(-4);
   const title =
-    rows.find((row) => row.active)?.title ?? (threadRef ? gt("Thread preview") : gt("New thread"));
+    rows.find((row) => row.active)?.title ?? (threadRef ? gt`Thread preview` : gt`New thread`);
   const close = () => useScreenshotModeStore.setState({ active: false });
 
   return createPortal(
     <dialog
       ref={showScreenshotDialog}
-      aria-label={gt("Screenshot mode")}
+      aria-label={gt`Screenshot mode`}
       className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden border-0 bg-background p-0 text-foreground backdrop:bg-background [-webkit-app-region:no-drag]"
       onCancel={(event) => {
         event.preventDefault();
@@ -185,7 +184,7 @@ function ScreenshotMode() {
                   )}
                 >
                   <ColorDot color={profileColor(profile)} />
-                  {gt("Profile {number}", { number: index + 1 })}
+                  {gt`Profile ${{ number: index + 1 }}`}
                 </span>
               ))}
             </div>
@@ -211,7 +210,7 @@ function ScreenshotMode() {
                   <span className="truncate font-medium">{title}</span>
                   <span className="truncate text-xs text-sidebar-muted-foreground">
                     {project
-                      ? gt("{project} · {status}", { project, status: m(STATUS_LABELS[status]) })
+                      ? gt`${{ project }} · ${{ status: m(STATUS_LABELS[status]) }}`
                       : m(STATUS_LABELS[status])}
                   </span>
                 </span>

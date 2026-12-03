@@ -50,12 +50,12 @@ function WeeklyLimit({
         <strong className="truncate font-medium">{name}</strong>
         {pool.pace ? <PaceIcon pace={pool.pace} /> : null}
         <span className="ml-auto shrink-0 text-muted-foreground tabular-nums">
-          {gt("{percent}% left", { percent: pool.remainingPercent })}
+          {gt`${{ percent: pool.remainingPercent }}% left`}
         </span>
       </div>
       <div
         role="meter"
-        aria-label={gt("{provider} weekly limit remaining", { provider: name })}
+        aria-label={gt`${{ provider: name }} weekly limit remaining`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pool.remainingPercent}
@@ -107,10 +107,7 @@ function UsageActivityWidget() {
   const peak = Math.max(1, ...merged.daily.map(({ totalTokens }) => totalTokens));
   const costKnown = merged.costQuality.unpricedShare < 1;
   const dayLabel = (day: string) =>
-    gt("{day}: {tokens} tokens", {
-      day: formatDayShort(day, locale),
-      tokens: formatTokens(daily.get(day)?.totalTokens ?? 0),
-    });
+    gt`${{ day: formatDayShort(day, locale) }}: ${{ tokens: formatTokens(daily.get(day)?.totalTokens ?? 0) }} tokens`;
 
   return (
     <>
@@ -135,7 +132,7 @@ function UsageActivityWidget() {
             </div>
             <div
               className="grid grid-cols-14 gap-1"
-              aria-label={gt("Daily token activity")}
+              aria-label={gt`Daily token activity`}
               role="img"
             >
               {days.map((day) => {
@@ -170,11 +167,11 @@ function UsageActivityWidget() {
         )}
       </section>
       <section className="nv-usage-card flex min-w-0 flex-col gap-2 rounded-xl border border-border/75 bg-card px-3 py-2.5">
-        <h3 className="text-xs font-semibold">{gt("Daily token activity")}</h3>
+        <h3 className="text-xs font-semibold">{gt`Daily token activity`}</h3>
         <div
           className="flex h-12 items-end gap-0.5 border-b border-border"
           role="img"
-          aria-label={gt("Daily token activity")}
+          aria-label={gt`Daily token activity`}
         >
           {days.map((day) => (
             <div
@@ -199,7 +196,7 @@ export function DraftUsageWidgets() {
   if (!hasRoom) return null;
 
   return (
-    <section aria-label={gt("Usage overview")} className="flex flex-col gap-1.5">
+    <section aria-label={gt`Usage overview`} className="flex flex-col gap-1.5">
       <div className="grid grid-cols-2 gap-2">
         <WeeklyLimitsWidget />
         <UsageActivityWidget />
