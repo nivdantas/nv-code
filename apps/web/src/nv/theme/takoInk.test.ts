@@ -97,8 +97,8 @@ describe("Tako Ink default", () => {
     const light = getThemeColorsForMode(getThemeDefinition(TAKO_INK_THEME_ID)!, "light")!;
     const hue = (color: string) => Number(color.match(/oklch\([\d.]+ [\d.]+ ([\d.]+)/)?.[1]);
     for (const role of ["text", "accent"] as const) {
-      expect(hue(light[role])).toBeGreaterThan(135);
-      expect(hue(light[role])).toBeLessThan(185);
+      expect(hue(light[role])).toBeGreaterThan(190);
+      expect(hue(light[role])).toBeLessThan(220);
     }
   });
 

@@ -42,18 +42,19 @@ function bayerMatrix(size: number): number[][] {
 const B16 = bayerMatrix(16);
 const bayer = (x: number, y: number) => (B16[y & 15]![x & 15]! + 0.5) / 256;
 
-// Colours: Phthalocyanine Green G (PG7, #123524 family).
-const PHTHALO = { light: "#5fd1a0", mid: "#189362", dark: "#123524" } as const;
-const DARK_CANVAS = "#081811";
-const DARK_SELECTION = "#15664466";
-const LIGHT_CANVAS = "#eff3f0";
-const LIGHT_ACCENT = "#126b47";
-const INK = "#062115";
+// Colours: Phthalocyanine Green G 5-swatch palette (#126168, #418186, #71a0a4, #a0c0c3, #d0dfe1).
+const PHTHALO = { light: "#71a0a4", mid: "#418186", dark: "#126168" } as const;
+const PHTHALO_PALE = "#a0c0c3";
+const DARK_CANVAS = "#081b1d";
+const DARK_SELECTION = "#12616866";
+const LIGHT_CANVAS = "#edf3f4";
+const LIGHT_ACCENT = "#126168";
+const INK = "#092d31";
 const WHITE = "#ffffff";
-const CREAM = "#f3faf6";
-const CREAM_SHADE = "#d3eadf";
+const CREAM = "#eef4f5";
+const CREAM_SHADE = "#d0dfe1";
 const CHEEK = "#f7b7d2";
-const SPARK = "#8cecc2";
+const SPARK = "#a0c0c3";
 const ALERT_BG = "#ffd166";
 const ALERT_HIGHLIGHT = "#fff2b2";
 
@@ -274,10 +275,10 @@ const MOUTHS: Record<Mouth | "tongue", ReadonlyArray<Point>> = {
 
 // Props the tako holds in front of its mouth, as pixel rows ("." is empty). Rows start one
 // row under the mouth; columns centre on it.
-const RICE = "#f3faf6";
-const NORI = "#0b2419";
-const GLASS = "#d8f0e6";
-const WATER = "#6fd3ff";
+const RICE = "#eef4f5";
+const NORI = "#0b3337";
+const GLASS = "#d0dfe1";
+const WATER = "#8fd4dc";
 const PROP_COLORS: Record<string, string> = {
   o: INK,
   w: RICE,
@@ -744,9 +745,9 @@ function glowSvg(alpha: number): string {
     }
   const W = 384;
   const H = 224;
-  // Colour follows coverage R (0..0.55): edge #123524 (PG7) to centre #4ec492.
-  const edge = [0x12, 0x35, 0x24].map((v) => v / 255);
-  const centre = [0x4e, 0xc4, 0x92].map((v) => v / 255);
+  // Colour follows coverage R (0..0.55): edge #126168 to centre #a0c0c3 (through #418186 and #71a0a4).
+  const edge = [0x12, 0x61, 0x68].map((v) => v / 255);
+  const centre = [0xa0, 0xc0, 0xc3].map((v) => v / 255);
   const channel = (i: number) =>
     `${((centre[i]! - edge[i]!) / 0.55).toFixed(3)} 0 0 0 ${edge[i]!.toFixed(3)}`;
   const matrix = [channel(0), channel(1), channel(2), "60 -60 0 0 0.5"].join(" ");
@@ -1331,12 +1332,12 @@ ${SHELF} > .tabular-nums {
   background: color-mix(in srgb, var(--sidebar-foreground) 12%, transparent);
 }
 [data-sidebar-row="shelf:working"]::before {
-  background-color: ${PHTHALO.light};
+  background-color: ${PHTHALO_PALE};
   animation: tako-shelf-pulse 1.6s steps(2, jump-none) infinite;
 }
 [data-sidebar-row="shelf:working"] > .tabular-nums {
   color: ${WHITE};
-  background: ${PHTHALO.mid};
+  background: ${PHTHALO.dark};
 }
 :root:not(.dark) [data-sidebar-row="shelf:working"]::before {
   background-color: ${LIGHT_ACCENT};
@@ -1444,7 +1445,7 @@ if (jsonAt !== -1) {
     accent: PHTHALO.mid,
     colors: {
       focus: PHTHALO.mid,
-      terminalCursor: PHTHALO.light,
+      terminalCursor: PHTHALO_PALE,
       terminalSelection: DARK_SELECTION,
       searchMatchActiveBackground: PHTHALO.mid,
     },
