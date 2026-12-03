@@ -36,3 +36,80 @@
   background-image: repeating-conic-gradient(rgb(0 0 0 / 48%) 0% 25%, transparent 0% 50%);
   background-size: 4px 4px;
 }
+
+/* Live Tako + Hachiware companion stage in the chat's left gutter (active with Tako Ink). */
+.nv-tako-stage {
+  --nv-pet-px: 2px;
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  bottom: 0;
+  width: calc((100% - var(--chat-content-max-width)) / 2 - 28px);
+  height: calc(var(--nv-pet-px) * 62);
+  pointer-events: none;
+  overflow: visible;
+}
+
+@container (width >= calc(46rem + 560px)) {
+  .nv-tako-stage {
+    --nv-pet-px: 2.5px;
+  }
+}
+
+@container (width < calc(46rem + 340px)) {
+  .nv-tako-stage {
+    display: none;
+  }
+}
+
+@container (width < calc(72rem + 340px)) {
+  :root[data-chat-width="wide"] .nv-tako-stage {
+    display: none;
+  }
+}
+
+:root[data-chat-width="full"] .nv-tako-stage {
+  display: none;
+}
+
+.nv-tako-actor {
+  position: absolute;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.nv-tako-shadow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--nv-pet-px) * 3);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  transition: transform 110ms ease-out;
+}
+
+.nv-tako-body-wrap {
+  position: absolute;
+  inset: 0;
+  bottom: calc(var(--nv-pet-px) * -1);
+}
+
+.nv-tako-layer {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+}
+
+.nv-tako-alert {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--nv-pet-px) * 1.5);
+  transform: translateX(-50%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+}

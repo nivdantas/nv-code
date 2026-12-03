@@ -47,8 +47,12 @@ const BLUE = { light: "#7f9ef0", mid: "#3c6dec", dark: "#1842b4" } as const;
 const LIGHT_ACCENT = "#2d5cd7";
 const INK = "#0b1a52";
 const WHITE = "#ffffff";
+const CREAM = "#f4f6ff";
+const CREAM_SHADE = "#d8e3fa";
 const CHEEK = "#ffc6e4";
 const SPARK = "#a8c4ff";
+const ALERT_BG = "#ffd166";
+const ALERT_HIGHLIGHT = "#fff2b2";
 
 // Tako geometry (Tako-streak TakoPet.tsx BODY, viewBox 200x170).
 const CELL = 4;
@@ -116,13 +120,13 @@ function add(layers: Layers, color: string, k: Cell) {
   cells.add(k);
 }
 
-function svg(layers: Layers, height = ROWS): string {
+function svg(layers: Layers, height = ROWS, width = COLS): string {
   let out = "";
   for (const [color, cells] of layers) {
     const rows = new Map<number, number[]>();
     for (const k of cells) {
       const [c, r] = unkey(k);
-      if (c < 0 || r < 0 || c >= COLS || r >= height) continue;
+      if (c < 0 || r < 0 || c >= width || r >= height) continue;
       let xs = rows.get(r);
       if (!xs) rows.set(r, (xs = []));
       xs.push(c);
@@ -140,7 +144,7 @@ function svg(layers: Layers, height = ROWS): string {
     if (d) out += `<path fill='${color}' d='${d}'/>`;
   }
   // preserveAspectRatio='none' lets the hop squash and stretch the sprite.
-  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${COLS} ${height}' preserveAspectRatio='none' shape-rendering='crispEdges'>${out}</svg>`;
+  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} ${height}' preserveAspectRatio='none' shape-rendering='crispEdges'>${out}</svg>`;
 }
 
 const dataUrl = (s: string) =>
@@ -368,16 +372,357 @@ function face(eyes: Eyes, mouth: Mouth, sparks = false, ...props: Prop[]): strin
   return svg(layers);
 }
 
-function shadowSvg(): string {
+function shadowSvg(width = COLS, radiusX = 17): string {
   const height = 3;
   const layers: Layers = new Map();
   for (let r = 0; r < height; r++)
-    for (let c = 0; c < COLS; c++) {
-      const q = ((c + 0.5 - COLS / 2) / 17) ** 2 + ((r + 0.5 - height / 2) / 1.6) ** 2;
+    for (let c = 0; c < width; c++) {
+      const q = ((c + 0.5 - width / 2) / radiusX) ** 2 + ((r + 0.5 - height / 2) / 1.6) ** 2;
       if (q <= 1 && bayer(c, r) < 0.85 - q * 0.7)
         add(layers, q < 0.35 ? BLUE.dark : INK, key(c, r));
     }
-  return svg(layers, height);
+  return svg(layers, height, width);
+}
+
+// Hachiware (Chiikawa-inspired companion): round chibi cat with blue ears, parted "八" bangs,
+// soft white face & chubby body, stubby paws, pink cheeks, and a tiny blue-tipped tail.
+const H_COLS = 35;
+const H_ROWS = 34;
+type HachiwarePose = "stand" | "stepA" | "stepB" | "runRA" | "runRB" | "runLA" | "runLB" | "cheer";
+
+function hachiwareBodySvg(pose: HachiwarePose = "stand"): string {
+  const body = new Set<Cell>();
+  const blueMask = new Set<Cell>();
+  const lean =
+    pose === "runRA" || pose === "runRB" ? 1 : pose === "runLA" || pose === "runLB" ? -1 : 0;
+  const liftL = pose === "stepA" || pose === "runRA" || pose === "runLA" ? 2 : 0;
+  const liftR = pose === "stepB" || pose === "runRB" || pose === "runLB" ? 2 : 0;
+  const cheer = pose === "cheer";
+  const tailShift = pose === "stepA" || pose === "runRA" || pose === "cheer" ? -1 : 0;
+
+  const mark = (c: number, r: number, blue = false) => {
+    const cc = Math.round(c);
+    const rr = Math.round(r);
+    if (cc < 0 || rr < 0 || cc >= H_COLS || rr >= H_ROWS) return;
+    const k = key(cc, rr);
+    body.add(k);
+    if (blue) blueMask.add(k);
+  };
+
+  // Pointed cat ears (blue) seated smoothly on the upper head curve.
+  const drawEar = (peakC: number) => {
+    for (let dy = 0; dy <= 5; dy++) {
+      const r = 2 + dy;
+      const half = 0.5 + dy * 0.42;
+      for (let c = Math.floor(peakC - half); c <= Math.ceil(peakC + half); c++) {
+        mark(c + lean * 0.3, r, true);
+      }
+    }
+  };
+  drawEar(11);
+  drawEar(23);
+
+  // Chubby round head (wide Chiikawa proportion, centered cleanly on col 17).
+  const headCx = 17 + lean * 0.4;
+  const headCy = 14.2;
+  for (let r = 6; r <= 23; r++) {
+    for (let c = 4; c <= 30; c++) {
+      const dx = (c - headCx) / 11.4;
+      const dy = (r - headCy) / 8.0;
+      if (dx * dx + dy * dy <= 1) {
+        // Iconic Hachiware "八" split bangs: blue crown curving down temples with a crisp center V.
+        const distFromPart = Math.abs(c - headCx);
+        const isBlueBangs = r <= 7 || (r <= 13 && distFromPart >= (r - 7.1) * 1.15);
+        mark(c, r, isBlueBangs);
+      }
+    }
+  }
+
+  // Round chubby torso.
+  const torsoCx = 17;
+  const torsoCy = 25.5;
+  for (let r = 20; r <= 30; r++) {
+    for (let c = 8; c <= 26; c++) {
+      const dx = (c - torsoCx) / 7.8;
+      const dy = (r - torsoCy) / 5.1;
+      if (dx * dx + dy * dy <= 1) mark(c, r, false);
+    }
+  }
+
+  // Stubby paws: raised excitedly on "cheer" (bridged smoothly to the shoulders), resting at sides otherwise.
+  if (cheer) {
+    for (const [ax, ay] of [
+      [8.5, 22.8],
+      [6.8, 21.0],
+      [25.5, 22.8],
+      [27.2, 21.0],
+    ] as const) {
+      for (let r = Math.floor(ay - 2); r <= Math.ceil(ay + 2); r++) {
+        for (let c = Math.floor(ax - 2); c <= Math.ceil(ax + 2); c++) {
+          if (((c - ax) / 2.1) ** 2 + ((r - ay) / 1.9) ** 2 <= 1) mark(c, r, false);
+        }
+      }
+    }
+  } else {
+    for (const [ax, ay] of [
+      [8.5, 24.5],
+      [25.5, 24.5],
+    ] as const) {
+      for (let r = Math.floor(ay - 2); r <= Math.ceil(ay + 2); r++) {
+        for (let c = Math.floor(ax - 2); c <= Math.ceil(ax + 2); c++) {
+          if (((c - ax) / 2.2) ** 2 + ((r - ay) / 2.1) ** 2 <= 1) mark(c, r, false);
+        }
+      }
+    }
+  }
+
+  // Little feet (alternate lift during walk/run).
+  const feet: ReadonlyArray<readonly [number, number]> = [
+    [13, 31.0 - liftL],
+    [21, 31.0 - liftR],
+  ];
+  for (const [fx, fy] of feet) {
+    for (let r = Math.floor(fy - 1.6); r <= Math.ceil(fy + 1.6); r++) {
+      for (let c = Math.floor(fx - 2.3); c <= Math.ceil(fx + 2.3); c++) {
+        if (((c - fx) / 2.3) ** 2 + ((r - fy) / 1.6) ** 2 <= 1) mark(c, r, false);
+      }
+    }
+  }
+
+  // Cute stubby cat tail attached to the right hip with a blue tip.
+  for (const [tc, tr, tip] of [
+    [24, 28 + tailShift, false],
+    [25, 28 + tailShift, false],
+    [26, 28 + tailShift, false],
+    [26, 27 + tailShift, true],
+    [27, 27 + tailShift, true],
+    [28, 27 + tailShift, true],
+    [27, 26 + tailShift, true],
+    [28, 26 + tailShift, true],
+  ] as const) {
+    mark(tc, tr, tip);
+  }
+
+  const edge = new Set(
+    [...body].filter((k) => {
+      const [c, r] = unkey(k);
+      return N4.some(([dx, dy]) => !body.has(key(c + dx, r + dy)));
+    }),
+  );
+
+  const layers: Layers = new Map();
+  const blueStops = [BLUE.light, BLUE.mid, BLUE.dark];
+  for (const k of body) {
+    const [c, r] = unkey(k);
+    if (edge.has(k)) {
+      add(layers, INK, k);
+      continue;
+    }
+    if (blueMask.has(k)) {
+      const u = (c - 6) / 22 - 0.3;
+      const v = (r - 3) / 12 - 0.2;
+      const t = Math.max(0, Math.min(1, Math.hypot(u, v) / 0.75));
+      const s = t * 2;
+      const band = Math.min(1, Math.floor(s));
+      add(layers, blueStops[s - band > bayer(c, r) ? band + 1 : band]!, k);
+    } else {
+      // Soft plush white shading with subtle cool dither near the lower curve.
+      const shade = Math.max(0, Math.min(1, (r - 19) / 14 + Math.abs(c - 17) / 28 - 0.25));
+      add(layers, shade > bayer(c, r) ? CREAM_SHADE : CREAM, k);
+    }
+  }
+
+  // Symmetric soft pink oval cheeks under the outer eyes.
+  for (const [ex, ey] of [
+    [9 + Math.round(lean * 0.4), 17.5],
+    [25 + Math.round(lean * 0.4), 17.5],
+  ] as const) {
+    for (const k of body) {
+      if (edge.has(k) || blueMask.has(k)) continue;
+      const [c, r] = unkey(k);
+      const q = ((c - ex) / 1.9) ** 2 + ((r - ey) / 1.15) ** 2;
+      if (q <= 0.85) {
+        for (const cells of layers.values()) cells.delete(k);
+        add(layers, CHEEK, k);
+      }
+    }
+  }
+
+  return svg(layers, H_ROWS, H_COLS);
+}
+
+const H_EYE_L = 11;
+const H_EYE_R = 21;
+const H_EYE_TOP = 14;
+const H_MOUTH_C = 17;
+const H_MOUTH_R = 17;
+type HachiwareMouth = "cat" | "open" | "oh" | "flat" | "chew" | "sip" | "snore";
+
+const H_MOUTHS: Record<HachiwareMouth | "tongue", ReadonlyArray<Point>> = {
+  cat: [
+    [-2, 0],
+    [-1, 1],
+    [0, 0],
+    [1, 1],
+    [2, 0],
+  ],
+  open: [
+    [-2, 0],
+    [-1, 0],
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [-1, 1],
+    [1, 1],
+    [0, 2],
+  ],
+  tongue: [[0, 1]],
+  oh: [
+    [0, 0],
+    [-1, 1],
+    [1, 1],
+    [0, 2],
+  ],
+  flat: [
+    [-1, 1],
+    [0, 1],
+    [1, 1],
+  ],
+  chew: [
+    [-1, 0],
+    [0, 1],
+    [1, 0],
+  ],
+  sip: [
+    [0, 0],
+    [0, 1],
+  ],
+  snore: [[0, 1]],
+};
+
+const H_SPARKS: ReadonlyArray<Point> = [
+  [3, 7],
+  [31, 6],
+  [17, 1],
+];
+
+function hachiwareFace(
+  eyes: Eyes,
+  mouth: HachiwareMouth,
+  sparks = false,
+  ...props: Prop[]
+): string {
+  const layers: Layers = new Map();
+  for (const x0 of [H_EYE_L, H_EYE_R]) {
+    switch (eyes) {
+      case "open":
+        for (let dy = 0; dy < 3; dy++)
+          for (let dx = 0; dx < 3; dx++) add(layers, INK, key(x0 + dx, H_EYE_TOP + dy));
+        add(layers, WHITE, key(x0, H_EYE_TOP));
+        break;
+      case "wide":
+        for (let dy = -1; dy < 3; dy++)
+          for (let dx = 0; dx < 3; dx++) add(layers, INK, key(x0 + dx, H_EYE_TOP + dy));
+        add(layers, WHITE, key(x0, H_EYE_TOP - 1));
+        add(layers, WHITE, key(x0 + 2, H_EYE_TOP + 1));
+        break;
+      case "closed":
+        for (let dx = 0; dx < 3; dx++) add(layers, INK, key(x0 + dx, H_EYE_TOP + 1));
+        break;
+      case "lidded":
+        for (let dy = 1; dy < 3; dy++)
+          for (let dx = 0; dx < 3; dx++) add(layers, INK, key(x0 + dx, H_EYE_TOP + dy));
+        add(layers, WHITE, key(x0, H_EYE_TOP + 1));
+        break;
+      case "happy":
+        for (const [dx, dy] of [
+          [0, 2],
+          [1, 1],
+          [2, 2],
+        ] as const)
+          add(layers, INK, key(x0 + dx, H_EYE_TOP + dy));
+        break;
+    }
+  }
+  for (const [dx, dy] of H_MOUTHS[mouth]) add(layers, INK, key(H_MOUTH_C + dx, H_MOUTH_R + dy));
+  if (mouth === "open") {
+    for (const [dx, dy] of H_MOUTHS.tongue) add(layers, CHEEK, key(H_MOUTH_C + dx, H_MOUTH_R + dy));
+  }
+  if (sparks) {
+    for (const [sc, sr] of H_SPARKS) {
+      for (const [dx, dy] of PLUS) add(layers, SPARK, key(sc + dx, sr + dy));
+    }
+  }
+  for (const prop of props) {
+    const rows = PROPS[prop];
+    const sleeping = prop === "z1" || prop === "z2";
+    const top = sleeping ? 0 : H_MOUTH_R + 3;
+    const left = sleeping ? 26 : H_MOUTH_C - Math.floor(rows[0]!.length / 2);
+    rows.forEach((line, dy) =>
+      [...line].forEach((ch, dx) => {
+        const color = PROP_COLORS[ch];
+        if (!color) return;
+        const k = key(left + dx, top + dy);
+        for (const cells of layers.values()) cells.delete(k);
+        add(layers, color, k);
+      }),
+    );
+  }
+  return svg(layers, H_ROWS, H_COLS);
+}
+
+// Pixel-art "!" alert speech bubble shown above Tako & Hachiware when a chat prompt answers.
+const ALERT_COLS = 17;
+const ALERT_ROWS = 15;
+const ALERT_COLOR_MAP: Record<string, string> = {
+  o: INK,
+  y: ALERT_BG,
+  h: ALERT_HIGHLIGHT,
+  s: SPARK,
+};
+const ALERT_A_ART = [
+  "....ooooooooo....",
+  "...oyhhyyyyyyo...",
+  "..oyhyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyyyyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "...oyyyyyyyyyo...",
+  "....oooooyyoo....",
+  "........oyoo.....",
+  ".......ooo.......",
+  ".................",
+];
+const ALERT_B_ART = [
+  ".s..ooooooooo..s.",
+  "s.soyhhyyyyyyos.s",
+  ".s.yhyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyyyyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "...oyyyyyyyyyo.s.",
+  "....oooooyyoos.s.",
+  "........oyoo..s..",
+  ".......ooo.......",
+  ".................",
+];
+function alertBubbleSvg(art: ReadonlyArray<string>): string {
+  const layers: Layers = new Map();
+  art.forEach((line, r) =>
+    [...line].forEach((ch, c) => {
+      const color = ALERT_COLOR_MAP[ch];
+      if (color) add(layers, color, key(c, r));
+    }),
+  );
+  return svg(layers, ALERT_ROWS, ALERT_COLS);
 }
 
 /**
@@ -442,6 +787,41 @@ const sprites: Record<string, string> = {
   ahh: face("happy", "open", true, "glassEmpty"),
   doze: face("closed", "snore", false, "z1"),
   snooze: face("closed", "snore", false, "z2"),
+  alert: face("wide", "open", true),
+};
+
+const hachiwareSprites: Record<string, string> = {
+  stand: hachiwareBodySvg("stand"),
+  stepA: hachiwareBodySvg("stepA"),
+  stepB: hachiwareBodySvg("stepB"),
+  runRA: hachiwareBodySvg("runRA"),
+  runRB: hachiwareBodySvg("runRB"),
+  runLA: hachiwareBodySvg("runLA"),
+  runLB: hachiwareBodySvg("runLB"),
+  cheer: hachiwareBodySvg("cheer"),
+  shadow: shadowSvg(H_COLS, 12),
+  open: hachiwareFace("open", "cat"),
+  blink: hachiwareFace("closed", "cat"),
+  happy: hachiwareFace("happy", "open", true),
+  wide: hachiwareFace("wide", "oh"),
+  sleepy: hachiwareFace("lidded", "flat"),
+  eat: hachiwareFace("wide", "open", false, "onigiri"),
+  chomp: hachiwareFace("happy", "chew", false, "bitten"),
+  chew: hachiwareFace("happy", "cat", false, "bitten"),
+  chompLast: hachiwareFace("happy", "chew", false, "lastBite"),
+  chewLast: hachiwareFace("happy", "chew", false, "crumbs"),
+  drink: hachiwareFace("open", "sip", false, "glassFull"),
+  gulp: hachiwareFace("closed", "sip", false, "glassHalf"),
+  gulpLast: hachiwareFace("closed", "sip", false, "glassEmpty"),
+  ahh: hachiwareFace("happy", "open", true, "glassEmpty"),
+  doze: hachiwareFace("closed", "snore", false, "z1"),
+  snooze: hachiwareFace("closed", "snore", false, "z2"),
+  alert: hachiwareFace("wide", "open", true),
+};
+
+const alertSprites: Record<string, string> = {
+  a: alertBubbleSvg(ALERT_A_ART),
+  b: alertBubbleSvg(ALERT_B_ART),
 };
 
 // Choreography: one loop on the chat's left side.
@@ -709,7 +1089,8 @@ const spriteVars = Object.entries(sprites)
   .join("\n");
 const duration = `${LOOP.toFixed(2)}s`;
 const CONVERSATION = `[data-workspace-area="conversation"]`;
-const TAKO = `${CONVERSATION}::before,\n${CONVERSATION}::after`;
+const FALLBACK_CONVERSATION = `${CONVERSATION}:not(:has([data-nv-tako-stage]))`;
+const TAKO = `${FALLBACK_CONVERSATION}::before,\n${FALLBACK_CONVERSATION}::after`;
 const USAGE = `[data-thread-details-section="thread-details-usage-heading"]`;
 const USAGE_ROWS = `:is([data-thread-details-section="thread-details-context-heading"], ${USAGE})`;
 const NORMAL_FILL = `[data-usage-fill="normal"]`;
@@ -774,7 +1155,7 @@ ${spriteVars}
   background-repeat: no-repeat;
   background-size: calc(var(--tako-w) * var(--tako-sx)) calc(var(--tako-h) * var(--tako-sy));
 }
-${CONVERSATION}::before {
+${FALLBACK_CONVERSATION}::before {
   background-image: var(--tako-stand), var(--tako-shadow);
   background-size:
     calc(var(--tako-w) * var(--tako-sx)) calc(var(--tako-h) * var(--tako-sy)),
@@ -787,7 +1168,7 @@ ${CONVERSATION}::before {
     tako-hop ${duration} ease-in-out infinite,
     tako-gait ${duration} step-end infinite;
 }
-${CONVERSATION}::after {
+${FALLBACK_CONVERSATION}::after {
   z-index: 2;
   background-image: var(--tako-open);
   background-position:
@@ -1011,9 +1392,20 @@ if (css.length > MAX_THEME_CSS)
 if (/url\(/.test(css.replace(/url\("data:[^"]*"\)/g, "")))
   throw new Error("theme CSS may only use data: URLs");
 
+const toDataUrlMap = (map: Record<string, string>) =>
+  Object.fromEntries(Object.entries(map).map(([name, art]) => [name, dataUrl(art)]));
+
 const generated = `// Generated by scripts/nv-tako-ink.ts (vp run theme:nv). Do not edit.
 export const TAKO_INK_CSS =
   ${JSON.stringify(css)};
+
+export const TAKO_GRID = { cols: ${COLS}, rows: ${ROWS} } as const;
+export const HACHIWARE_GRID = { cols: ${H_COLS}, rows: ${H_ROWS} } as const;
+export const ALERT_GRID = { cols: ${ALERT_COLS}, rows: ${ALERT_ROWS} } as const;
+
+export const TAKO_SPRITES = ${JSON.stringify(toDataUrlMap(sprites))} as const;
+export const HACHIWARE_SPRITES = ${JSON.stringify(toDataUrlMap(hachiwareSprites))} as const;
+export const ALERT_SPRITES = ${JSON.stringify(toDataUrlMap(alertSprites))} as const;
 `;
 
 const args = process.argv.slice(2);
