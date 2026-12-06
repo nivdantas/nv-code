@@ -58,6 +58,11 @@ const UsageOutput = Schema.Struct({
     }),
   }),
 });
+const AcpAuthState = Schema.Struct({
+  methodId: Schema.optional(Schema.String),
+});
+const decodeAcpAuthState = Schema.decodeUnknownOption(Schema.fromJsonString(AcpAuthState));
+
 const decodeUsageOutput = Schema.decodeUnknownOption(Schema.fromJsonString(UsageOutput));
 
 const WINDOWS: Record<
@@ -126,11 +131,15 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const caBundlePath = yield* resolveAntigravityCaBundle(
-    yield* HostProcess.Platform,
-    input.environment,
-  );
+  const platform = yield* HostProcess.Platform;
+  const caBundlePath = yield* resolveAntigravityCaBundle(platform, input.environment);
   const tokenPath = path.join(input.profileDirectory, "antigravity-acp", "antigravity-oauth-token");
+  const authStatePath = path.join(
+    input.profileDirectory,
+    "antigravity-acp",
+    "cache",
+    "acp-auth-state.json",
+  );
   const usageHome = path.join(input.profileDirectory, "usage-home");
   const usageTokenPath = path.join(
     usageHome,
@@ -139,13 +148,25 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     "antigravity-oauth-token",
   );
 
+  const hasKeyringAuthState = Effect.gen(function* () {
+    if (platform !== "darwin") return false;
+    const raw = yield* fs
+      .readFileString(authStatePath)
+      .pipe(Effect.orElseSucceed((): string | null => null));
+    if (raw === null) return false;
+    const parsed = decodeAcpAuthState(raw);
+    return Option.isSome(parsed) && parsed.value.methodId === input.authMethod;
+  });
+
   const read = Effect.gen(function* () {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
     // API-key and Agent Platform sign-ins have no account quota.
     if (input.authMethod !== "oauth-personal" && input.authMethod !== "oauth-business") {
       return makeUnavailableUsageLimits({ checkedAt, reason: "unsupported" });
     }
-    if (!(yield* fs.exists(tokenPath))) {
+    const hasTokenFile = yield* fs.exists(tokenPath);
+    const useKeyring = !hasTokenFile && (yield* hasKeyringAuthState);
+    if (!hasTokenFile && !useKeyring) {
       yield* fs.remove(usageTokenPath, { force: true });
       return makeUnavailableUsageLimits({
         checkedAt,
@@ -164,11 +185,18 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
         message: UPDATE_MESSAGE,
       });
     }
-    // Copy each time so the read follows the instance's current sign-in, not an older account.
-    yield* fs.makeDirectory(path.dirname(usageTokenPath), { recursive: true, mode: 0o700 });
-    yield* fs.copyFile(tokenPath, usageTokenPath);
-    yield* fs.chmod(usageTokenPath, 0o600);
-    const env = antigravityUsageEnvironment(input.environment, usageHome, caBundlePath);
+    if (hasTokenFile) {
+      // Copy each time so the read follows the instance's current sign-in, not an older account.
+      yield* fs.makeDirectory(path.dirname(usageTokenPath), { recursive: true, mode: 0o700 });
+      yield* fs.copyFile(tokenPath, usageTokenPath);
+      yield* fs.chmod(usageTokenPath, 0o600);
+    } else {
+      yield* fs.remove(usageTokenPath, { force: true });
+      yield* fs.makeDirectory(usageHome, { recursive: true, mode: 0o700 });
+    }
+    const env = antigravityUsageEnvironment(input.environment, usageHome, caBundlePath, {
+      useKeyring,
+    });
     const resolved = yield* resolveSpawnCommand(executable.executablePath, ["usage", "--json"], {
       env,
     });

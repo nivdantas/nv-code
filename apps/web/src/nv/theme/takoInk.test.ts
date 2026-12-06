@@ -68,26 +68,37 @@ describe("Tako Ink default", () => {
 
   it("keeps the boot splash in sync with the palette", () => {
     const definition = getThemeDefinition(TAKO_INK_THEME_ID)!;
-    for (const mode of ["light", "dark"] as const) {
+    const actual: Record<string, unknown> = {};
+    const expected: Record<string, unknown> = {};
+    for (const mode of ["dark", "light"] as const) {
       const colors = getThemeColorsForMode(definition, mode)!;
       const result = boot(
         { "t3code:theme": TAKO_INK_THEME_ID, "t3code:theme-appearance-mode": mode },
         mode === "dark",
       );
       expect(result.isDark).toBe(mode === "dark");
-      expect(result.vars["--boot-background"]).toBe(colors.canvas);
-      expect(result.vars["--boot-foreground"]).toBe(colors.text);
-      expect(result.vars["--boot-accent"]).toBe(colors.accent);
-      expect(result.bg).toBe(colors.chrome);
+      actual[mode] = {
+        background: result.vars["--boot-background"],
+        foreground: result.vars["--boot-foreground"],
+        accent: result.vars["--boot-accent"],
+        chrome: result.bg,
+      };
+      expected[mode] = {
+        background: colors.canvas,
+        foreground: colors.text,
+        accent: colors.accent,
+        chrome: colors.chrome,
+      };
     }
+    expect(actual).toEqual(expected);
   });
 
-  it("has a blue light variant, not upstream's stock pink", () => {
+  it("has a Phthalocyanine Green G light variant, not upstream's stock pink", () => {
     const light = getThemeColorsForMode(getThemeDefinition(TAKO_INK_THEME_ID)!, "light")!;
     const hue = (color: string) => Number(color.match(/oklch\([\d.]+ [\d.]+ ([\d.]+)/)?.[1]);
     for (const role of ["text", "accent"] as const) {
-      expect(hue(light[role])).toBeGreaterThan(200);
-      expect(hue(light[role])).toBeLessThan(300);
+      expect(hue(light[role])).toBeGreaterThan(190);
+      expect(hue(light[role])).toBeLessThan(220);
     }
   });
 

@@ -30,13 +30,13 @@ import { ColorDot, profileColor } from "../profiles/SidebarColorChoice";
 import { Button } from "~/components/ui/button";
 
 const STATUS_LABELS = {
-  connecting: msg("Connecting"),
-  reconnecting: msg("Reconnecting"),
-  offline: msg("Offline"),
-  approval: msg("Needs approval"),
-  input: msg("Needs input"),
+  connecting: msg`Connecting`,
+  reconnecting: msg`Reconnecting`,
+  offline: msg`Offline`,
+  approval: msg`Needs approval`,
+  input: msg`Needs input`,
   request: msg({ context: "thread status: guest request" })`Request`,
-  preparing: msg("Setting up"),
+  preparing: msg`Setting up`,
   working: msg({ context: "thread status" })`Working`,
   waiting: msg({ context: "thread status" })`Waiting`,
   failed: msg({ context: "thread status" })`Failed`,
@@ -46,14 +46,12 @@ const STATUS_LABELS = {
 
 const SAMPLE_MESSAGES = {
   user_message: [
-    msg("Could you review the release and check what still needs attention?"),
-    msg("That looks good. Please run the verification checks."),
+    msg`Could you review the release and check what still needs attention?`,
+    msg`That looks good. Please run the verification checks.`,
   ],
   assistant_message: [
-    msg(
-      "I reviewed the changes and traced the new behavior through the main workflow. I found two edge cases and updated the implementation to handle both.",
-    ),
-    msg("The focused checks passed. The release is ready for a final review."),
+    msg`I reviewed the changes and traced the new behavior through the main workflow. I found two edge cases and updated the implementation to handle both.`,
+    msg`The focused checks passed. The release is ready for a final review.`,
   ],
 };
 

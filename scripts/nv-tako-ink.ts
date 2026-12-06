@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot fork tool; synchronous Node APIs keep it small.
 // Builds the CSS for NV-CODE's built-in "Tako Ink" theme: Tako-streak's tako as pixel art,
-// shaded with NV-CODE's ordered dither (apps/web/src/nv/bots/botArt.ts) in the home-glow blue
+// shaded with NV-CODE's ordered dither (apps/web/src/nv/bots/botArt.ts) in Phthalocyanine Green G
 // (apps/web/public/nv-grain.png). It walks, runs, looks at you and jumps on the ground of the
 // chat's left gutter.
 //
@@ -42,13 +42,21 @@ function bayerMatrix(size: number): number[][] {
 const B16 = bayerMatrix(16);
 const bayer = (x: number, y: number) => (B16[y & 15]![x & 15]! + 0.5) / 256;
 
-// Colours: NV-CODE home glow.
-const BLUE = { light: "#7f9ef0", mid: "#3c6dec", dark: "#1842b4" } as const;
-const LIGHT_ACCENT = "#2d5cd7";
-const INK = "#0b1a52";
+// Colours: Phthalocyanine Green G 5-swatch palette (#126168, #418186, #71a0a4, #a0c0c3, #d0dfe1).
+const PHTHALO = { light: "#71a0a4", mid: "#418186", dark: "#126168" } as const;
+const PHTHALO_PALE = "#a0c0c3";
+const DARK_CANVAS = "#081b1d";
+const DARK_SELECTION = "#12616866";
+const LIGHT_CANVAS = "#edf3f4";
+const LIGHT_ACCENT = "#126168";
+const INK = "#092d31";
 const WHITE = "#ffffff";
-const CHEEK = "#ffc6e4";
-const SPARK = "#a8c4ff";
+const CREAM = "#eef4f5";
+const CREAM_SHADE = "#d0dfe1";
+const CHEEK = "#f7b7d2";
+const SPARK = "#a0c0c3";
+const ALERT_BG = "#ffd166";
+const ALERT_HIGHLIGHT = "#fff2b2";
 
 // Tako geometry (Tako-streak TakoPet.tsx BODY, viewBox 200x170).
 const CELL = 4;
@@ -116,13 +124,13 @@ function add(layers: Layers, color: string, k: Cell) {
   cells.add(k);
 }
 
-function svg(layers: Layers, height = ROWS): string {
+function svg(layers: Layers, height = ROWS, width = COLS): string {
   let out = "";
   for (const [color, cells] of layers) {
     const rows = new Map<number, number[]>();
     for (const k of cells) {
       const [c, r] = unkey(k);
-      if (c < 0 || r < 0 || c >= COLS || r >= height) continue;
+      if (c < 0 || r < 0 || c >= width || r >= height) continue;
       let xs = rows.get(r);
       if (!xs) rows.set(r, (xs = []));
       xs.push(c);
@@ -140,7 +148,7 @@ function svg(layers: Layers, height = ROWS): string {
     if (d) out += `<path fill='${color}' d='${d}'/>`;
   }
   // preserveAspectRatio='none' lets the hop squash and stretch the sprite.
-  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${COLS} ${height}' preserveAspectRatio='none' shape-rendering='crispEdges'>${out}</svg>`;
+  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} ${height}' preserveAspectRatio='none' shape-rendering='crispEdges'>${out}</svg>`;
 }
 
 const dataUrl = (s: string) =>
@@ -154,7 +162,7 @@ function bodySvg(lifts?: ReadonlyArray<number>, sway = 0): string {
   const bx1 = col(178);
   const by0 = row(40);
   const by1 = row(124);
-  const stops = [BLUE.light, BLUE.mid, BLUE.dark];
+  const stops = [PHTHALO.light, PHTHALO.mid, PHTHALO.dark];
   for (const k of body) {
     const [c, r] = unkey(k);
     if (edge.has(k)) {
@@ -267,10 +275,10 @@ const MOUTHS: Record<Mouth | "tongue", ReadonlyArray<Point>> = {
 
 // Props the tako holds in front of its mouth, as pixel rows ("." is empty). Rows start one
 // row under the mouth; columns centre on it.
-const RICE = "#f4f6ff";
-const NORI = "#1e3b34";
-const GLASS = "#dfe8ff";
-const WATER = "#6fd3ff";
+const RICE = "#eef4f5";
+const NORI = "#0b3337";
+const GLASS = "#d0dfe1";
+const WATER = "#8fd4dc";
 const PROP_COLORS: Record<string, string> = {
   o: INK,
   w: RICE,
@@ -368,21 +376,362 @@ function face(eyes: Eyes, mouth: Mouth, sparks = false, ...props: Prop[]): strin
   return svg(layers);
 }
 
-function shadowSvg(): string {
+function shadowSvg(width = COLS, radiusX = 17): string {
   const height = 3;
   const layers: Layers = new Map();
   for (let r = 0; r < height; r++)
-    for (let c = 0; c < COLS; c++) {
-      const q = ((c + 0.5 - COLS / 2) / 17) ** 2 + ((r + 0.5 - height / 2) / 1.6) ** 2;
+    for (let c = 0; c < width; c++) {
+      const q = ((c + 0.5 - width / 2) / radiusX) ** 2 + ((r + 0.5 - height / 2) / 1.6) ** 2;
       if (q <= 1 && bayer(c, r) < 0.85 - q * 0.7)
-        add(layers, q < 0.35 ? BLUE.dark : INK, key(c, r));
+        add(layers, q < 0.35 ? PHTHALO.dark : INK, key(c, r));
     }
-  return svg(layers, height);
+  return svg(layers, height, width);
+}
+
+// Hachiware (Chiikawa-inspired companion): round chibi cat with Phthalocyanine Green G ears,
+// parted "八" bangs, soft white face & chubby body, stubby paws, pink cheeks, and a green-tipped tail.
+const H_COLS = 35;
+const H_ROWS = 34;
+type HachiwarePose = "stand" | "stepA" | "stepB" | "runRA" | "runRB" | "runLA" | "runLB" | "cheer";
+
+function hachiwareBodySvg(pose: HachiwarePose = "stand"): string {
+  const body = new Set<Cell>();
+  const blueMask = new Set<Cell>();
+  const lean =
+    pose === "runRA" || pose === "runRB" ? 1 : pose === "runLA" || pose === "runLB" ? -1 : 0;
+  const liftL = pose === "stepA" || pose === "runRA" || pose === "runLA" ? 2 : 0;
+  const liftR = pose === "stepB" || pose === "runRB" || pose === "runLB" ? 2 : 0;
+  const cheer = pose === "cheer";
+  const tailShift = pose === "stepA" || pose === "runRA" || pose === "cheer" ? -1 : 0;
+
+  const mark = (c: number, r: number, blue = false) => {
+    const cc = Math.round(c);
+    const rr = Math.round(r);
+    if (cc < 0 || rr < 0 || cc >= H_COLS || rr >= H_ROWS) return;
+    const k = key(cc, rr);
+    body.add(k);
+    if (blue) blueMask.add(k);
+  };
+
+  // Pointed cat ears (blue) seated smoothly on the upper head curve.
+  const drawEar = (peakC: number) => {
+    for (let dy = 0; dy <= 5; dy++) {
+      const r = 2 + dy;
+      const half = 0.5 + dy * 0.42;
+      for (let c = Math.floor(peakC - half); c <= Math.ceil(peakC + half); c++) {
+        mark(c + lean * 0.3, r, true);
+      }
+    }
+  };
+  drawEar(11);
+  drawEar(23);
+
+  // Chubby round head (wide Chiikawa proportion, centered cleanly on col 17).
+  const headCx = 17 + lean * 0.4;
+  const headCy = 14.2;
+  for (let r = 6; r <= 23; r++) {
+    for (let c = 4; c <= 30; c++) {
+      const dx = (c - headCx) / 11.4;
+      const dy = (r - headCy) / 8.0;
+      if (dx * dx + dy * dy <= 1) {
+        // Iconic Hachiware "八" split bangs: blue crown curving down temples with a crisp center V.
+        const distFromPart = Math.abs(c - headCx);
+        const isBlueBangs = r <= 7 || (r <= 13 && distFromPart >= (r - 7.1) * 1.15);
+        mark(c, r, isBlueBangs);
+      }
+    }
+  }
+
+  // Round chubby torso.
+  const torsoCx = 17;
+  const torsoCy = 25.5;
+  for (let r = 20; r <= 30; r++) {
+    for (let c = 8; c <= 26; c++) {
+      const dx = (c - torsoCx) / 7.8;
+      const dy = (r - torsoCy) / 5.1;
+      if (dx * dx + dy * dy <= 1) mark(c, r, false);
+    }
+  }
+
+  // Stubby paws: raised excitedly on "cheer" (bridged smoothly to the shoulders), resting at sides otherwise.
+  if (cheer) {
+    for (const [ax, ay] of [
+      [8.5, 22.8],
+      [6.8, 21.0],
+      [25.5, 22.8],
+      [27.2, 21.0],
+    ] as const) {
+      for (let r = Math.floor(ay - 2); r <= Math.ceil(ay + 2); r++) {
+        for (let c = Math.floor(ax - 2); c <= Math.ceil(ax + 2); c++) {
+          if (((c - ax) / 2.1) ** 2 + ((r - ay) / 1.9) ** 2 <= 1) mark(c, r, false);
+        }
+      }
+    }
+  } else {
+    for (const [ax, ay] of [
+      [8.5, 24.5],
+      [25.5, 24.5],
+    ] as const) {
+      for (let r = Math.floor(ay - 2); r <= Math.ceil(ay + 2); r++) {
+        for (let c = Math.floor(ax - 2); c <= Math.ceil(ax + 2); c++) {
+          if (((c - ax) / 2.2) ** 2 + ((r - ay) / 2.1) ** 2 <= 1) mark(c, r, false);
+        }
+      }
+    }
+  }
+
+  // Little feet (alternate lift during walk/run).
+  const feet: ReadonlyArray<readonly [number, number]> = [
+    [13, 31.0 - liftL],
+    [21, 31.0 - liftR],
+  ];
+  for (const [fx, fy] of feet) {
+    for (let r = Math.floor(fy - 1.6); r <= Math.ceil(fy + 1.6); r++) {
+      for (let c = Math.floor(fx - 2.3); c <= Math.ceil(fx + 2.3); c++) {
+        if (((c - fx) / 2.3) ** 2 + ((r - fy) / 1.6) ** 2 <= 1) mark(c, r, false);
+      }
+    }
+  }
+
+  // Cute stubby cat tail attached to the right hip with a blue tip.
+  for (const [tc, tr, tip] of [
+    [24, 28 + tailShift, false],
+    [25, 28 + tailShift, false],
+    [26, 28 + tailShift, false],
+    [26, 27 + tailShift, true],
+    [27, 27 + tailShift, true],
+    [28, 27 + tailShift, true],
+    [27, 26 + tailShift, true],
+    [28, 26 + tailShift, true],
+  ] as const) {
+    mark(tc, tr, tip);
+  }
+
+  const edge = new Set(
+    [...body].filter((k) => {
+      const [c, r] = unkey(k);
+      return N4.some(([dx, dy]) => !body.has(key(c + dx, r + dy)));
+    }),
+  );
+
+  const layers: Layers = new Map();
+  const phthaloStops = [PHTHALO.light, PHTHALO.mid, PHTHALO.dark];
+  for (const k of body) {
+    const [c, r] = unkey(k);
+    if (edge.has(k)) {
+      add(layers, INK, k);
+      continue;
+    }
+    if (blueMask.has(k)) {
+      const u = (c - 6) / 22 - 0.3;
+      const v = (r - 3) / 12 - 0.2;
+      const t = Math.max(0, Math.min(1, Math.hypot(u, v) / 0.75));
+      const s = t * 2;
+      const band = Math.min(1, Math.floor(s));
+      add(layers, phthaloStops[s - band > bayer(c, r) ? band + 1 : band]!, k);
+    } else {
+      // Soft plush white shading with subtle cool dither near the lower curve.
+      const shade = Math.max(0, Math.min(1, (r - 19) / 14 + Math.abs(c - 17) / 28 - 0.25));
+      add(layers, shade > bayer(c, r) ? CREAM_SHADE : CREAM, k);
+    }
+  }
+
+  // Symmetric soft pink oval cheeks under the outer eyes.
+  for (const [ex, ey] of [
+    [9 + Math.round(lean * 0.4), 17.5],
+    [25 + Math.round(lean * 0.4), 17.5],
+  ] as const) {
+    for (const k of body) {
+      if (edge.has(k) || blueMask.has(k)) continue;
+      const [c, r] = unkey(k);
+      const q = ((c - ex) / 1.9) ** 2 + ((r - ey) / 1.15) ** 2;
+      if (q <= 0.85) {
+        for (const cells of layers.values()) cells.delete(k);
+        add(layers, CHEEK, k);
+      }
+    }
+  }
+
+  return svg(layers, H_ROWS, H_COLS);
+}
+
+const H_EYE_L = 11;
+const H_EYE_R = 21;
+const H_EYE_TOP = 14;
+const H_MOUTH_C = 17;
+const H_MOUTH_R = 17;
+type HachiwareMouth = "cat" | "open" | "oh" | "flat" | "chew" | "sip" | "snore";
+
+const H_MOUTHS: Record<HachiwareMouth | "tongue", ReadonlyArray<Point>> = {
+  cat: [
+    [-2, 0],
+    [-1, 1],
+    [0, 0],
+    [1, 1],
+    [2, 0],
+  ],
+  open: [
+    [-2, 0],
+    [-1, 0],
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [-1, 1],
+    [1, 1],
+    [0, 2],
+  ],
+  tongue: [[0, 1]],
+  oh: [
+    [0, 0],
+    [-1, 1],
+    [1, 1],
+    [0, 2],
+  ],
+  flat: [
+    [-1, 1],
+    [0, 1],
+    [1, 1],
+  ],
+  chew: [
+    [-1, 0],
+    [0, 1],
+    [1, 0],
+  ],
+  sip: [
+    [0, 0],
+    [0, 1],
+  ],
+  snore: [[0, 1]],
+};
+
+const H_SPARKS: ReadonlyArray<Point> = [
+  [3, 7],
+  [31, 6],
+  [17, 1],
+];
+
+function hachiwareFace(
+  eyes: Eyes,
+  mouth: HachiwareMouth,
+  sparks = false,
+  ...props: Prop[]
+): string {
+  const layers: Layers = new Map();
+  for (const x0 of [H_EYE_L, H_EYE_R]) {
+    switch (eyes) {
+      case "open":
+        for (let dy = 0; dy < 3; dy++)
+          for (let dx = 0; dx < 3; dx++) add(layers, INK, key(x0 + dx, H_EYE_TOP + dy));
+        add(layers, WHITE, key(x0, H_EYE_TOP));
+        break;
+      case "wide":
+        for (let dy = -1; dy < 3; dy++)
+          for (let dx = 0; dx < 3; dx++) add(layers, INK, key(x0 + dx, H_EYE_TOP + dy));
+        add(layers, WHITE, key(x0, H_EYE_TOP - 1));
+        add(layers, WHITE, key(x0 + 2, H_EYE_TOP + 1));
+        break;
+      case "closed":
+        for (let dx = 0; dx < 3; dx++) add(layers, INK, key(x0 + dx, H_EYE_TOP + 1));
+        break;
+      case "lidded":
+        for (let dy = 1; dy < 3; dy++)
+          for (let dx = 0; dx < 3; dx++) add(layers, INK, key(x0 + dx, H_EYE_TOP + dy));
+        add(layers, WHITE, key(x0, H_EYE_TOP + 1));
+        break;
+      case "happy":
+        for (const [dx, dy] of [
+          [0, 2],
+          [1, 1],
+          [2, 2],
+        ] as const)
+          add(layers, INK, key(x0 + dx, H_EYE_TOP + dy));
+        break;
+    }
+  }
+  for (const [dx, dy] of H_MOUTHS[mouth]) add(layers, INK, key(H_MOUTH_C + dx, H_MOUTH_R + dy));
+  if (mouth === "open") {
+    for (const [dx, dy] of H_MOUTHS.tongue) add(layers, CHEEK, key(H_MOUTH_C + dx, H_MOUTH_R + dy));
+  }
+  if (sparks) {
+    for (const [sc, sr] of H_SPARKS) {
+      for (const [dx, dy] of PLUS) add(layers, SPARK, key(sc + dx, sr + dy));
+    }
+  }
+  for (const prop of props) {
+    const rows = PROPS[prop];
+    const sleeping = prop === "z1" || prop === "z2";
+    const top = sleeping ? 0 : H_MOUTH_R + 3;
+    const left = sleeping ? 26 : H_MOUTH_C - Math.floor(rows[0]!.length / 2);
+    rows.forEach((line, dy) =>
+      [...line].forEach((ch, dx) => {
+        const color = PROP_COLORS[ch];
+        if (!color) return;
+        const k = key(left + dx, top + dy);
+        for (const cells of layers.values()) cells.delete(k);
+        add(layers, color, k);
+      }),
+    );
+  }
+  return svg(layers, H_ROWS, H_COLS);
+}
+
+// Pixel-art "!" alert speech bubble shown above Tako & Hachiware when a chat prompt answers.
+const ALERT_COLS = 17;
+const ALERT_ROWS = 15;
+const ALERT_COLOR_MAP: Record<string, string> = {
+  o: INK,
+  y: ALERT_BG,
+  h: ALERT_HIGHLIGHT,
+  s: SPARK,
+};
+const ALERT_A_ART = [
+  "....ooooooooo....",
+  "...oyhhyyyyyyo...",
+  "..oyhyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyyyyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "...oyyyyyyyyyo...",
+  "....oooooyyoo....",
+  "........oyoo.....",
+  ".......ooo.......",
+  ".................",
+];
+const ALERT_B_ART = [
+  ".s..ooooooooo..s.",
+  "s.soyhhyyyyyyos.s",
+  ".s.yhyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyyyyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "..oyyyyyooyyyyo..",
+  "...oyyyyyyyyyo.s.",
+  "....oooooyyoos.s.",
+  "........oyoo..s..",
+  ".......ooo.......",
+  ".................",
+];
+function alertBubbleSvg(art: ReadonlyArray<string>): string {
+  const layers: Layers = new Map();
+  art.forEach((line, r) =>
+    [...line].forEach((ch, c) => {
+      const color = ALERT_COLOR_MAP[ch];
+      if (color) add(layers, color, key(c, r));
+    }),
+  );
+  return svg(layers, ALERT_ROWS, ALERT_COLS);
 }
 
 /**
  * The home glow as one SVG: an 8x8 Bayer threshold against an elliptical coverage gradient,
- * binarised by a filter. Same dot size and blues as nv-grain.png.
+ * binarised by a filter. Same dot size and Phthalocyanine Green G tones as nv-grain.png.
  */
 function glowSvg(alpha: number): string {
   const b8 = bayerMatrix(8);
@@ -396,9 +745,9 @@ function glowSvg(alpha: number): string {
     }
   const W = 384;
   const H = 224;
-  // Colour follows coverage R (0..0.55): edge #1842b4 to centre #7797e3.
-  const edge = [0x18, 0x42, 0xb4].map((v) => v / 255);
-  const centre = [0x77, 0x97, 0xe3].map((v) => v / 255);
+  // Colour follows coverage R (0..0.55): edge #126168 to centre #a0c0c3 (through #418186 and #71a0a4).
+  const edge = [0x12, 0x61, 0x68].map((v) => v / 255);
+  const centre = [0xa0, 0xc0, 0xc3].map((v) => v / 255);
   const channel = (i: number) =>
     `${((centre[i]! - edge[i]!) / 0.55).toFixed(3)} 0 0 0 ${edge[i]!.toFixed(3)}`;
   const matrix = [channel(0), channel(1), channel(2), "60 -60 0 0 0.5"].join(" ");
@@ -442,6 +791,41 @@ const sprites: Record<string, string> = {
   ahh: face("happy", "open", true, "glassEmpty"),
   doze: face("closed", "snore", false, "z1"),
   snooze: face("closed", "snore", false, "z2"),
+  alert: face("wide", "open", true),
+};
+
+const hachiwareSprites: Record<string, string> = {
+  stand: hachiwareBodySvg("stand"),
+  stepA: hachiwareBodySvg("stepA"),
+  stepB: hachiwareBodySvg("stepB"),
+  runRA: hachiwareBodySvg("runRA"),
+  runRB: hachiwareBodySvg("runRB"),
+  runLA: hachiwareBodySvg("runLA"),
+  runLB: hachiwareBodySvg("runLB"),
+  cheer: hachiwareBodySvg("cheer"),
+  shadow: shadowSvg(H_COLS, 12),
+  open: hachiwareFace("open", "cat"),
+  blink: hachiwareFace("closed", "cat"),
+  happy: hachiwareFace("happy", "open", true),
+  wide: hachiwareFace("wide", "oh"),
+  sleepy: hachiwareFace("lidded", "flat"),
+  eat: hachiwareFace("wide", "open", false, "onigiri"),
+  chomp: hachiwareFace("happy", "chew", false, "bitten"),
+  chew: hachiwareFace("happy", "cat", false, "bitten"),
+  chompLast: hachiwareFace("happy", "chew", false, "lastBite"),
+  chewLast: hachiwareFace("happy", "chew", false, "crumbs"),
+  drink: hachiwareFace("open", "sip", false, "glassFull"),
+  gulp: hachiwareFace("closed", "sip", false, "glassHalf"),
+  gulpLast: hachiwareFace("closed", "sip", false, "glassEmpty"),
+  ahh: hachiwareFace("happy", "open", true, "glassEmpty"),
+  doze: hachiwareFace("closed", "snore", false, "z1"),
+  snooze: hachiwareFace("closed", "snore", false, "z2"),
+  alert: hachiwareFace("wide", "open", true),
+};
+
+const alertSprites: Record<string, string> = {
+  a: alertBubbleSvg(ALERT_A_ART),
+  b: alertBubbleSvg(ALERT_B_ART),
 };
 
 // Choreography: one loop on the chat's left side.
@@ -519,15 +903,15 @@ const SCRIPT: ReadonlyArray<Beat> = [
     ],
     look: [[0, [0, 0]]],
   },
-  // Snack: an onigiri, three bites.
+  // Snack: an onigiri, unhurried bites.
   {
-    d: 3.6,
+    d: 7.4,
     gait: "stand",
     face: [
       [0, "eat"],
-      ...cycle(["chomp", "chew"], 0.3, 0.7, 2.2),
-      ...cycle(["chompLast", "chewLast"], 0.3, 2.2, 3.1),
-      [3.1, "happy"],
+      ...cycle(["chomp", "chew"], 0.65, 1.3, 4.55),
+      ...cycle(["chompLast", "chewLast"], 0.65, 4.55, 6.2),
+      [6.2, "happy"],
     ],
     look: STILL,
   },
@@ -553,17 +937,17 @@ const SCRIPT: ReadonlyArray<Beat> = [
     ],
     look: [[0, [0, 0]]],
   },
-  // A glass of water.
+  // A glass of water, unhurried sips.
   {
-    d: 3.0,
+    d: 6.4,
     gait: "stand",
     face: [
       [0, "drink"],
-      [0.5, "gulp"],
-      [1.3, "drink"],
-      [1.5, "gulp"],
-      [2.1, "gulpLast"],
-      [2.5, "ahh"],
+      [1.1, "gulp"],
+      [2.3, "drink"],
+      [3.1, "gulp"],
+      [4.3, "gulpLast"],
+      [5.2, "ahh"],
     ],
     look: STILL,
   },
@@ -593,8 +977,8 @@ const SCRIPT: ReadonlyArray<Beat> = [
     ],
     look: STILL,
   },
-  // A nap, breathing slowly, then it wakes.
-  { d: 6.0, gait: "sleep", face: cycle(["doze", "snooze"], 1.0, 0, 6.0), look: STILL },
+  // A long cozy nap, breathing slowly, then it wakes.
+  { d: 14.0, gait: "sleep", face: cycle(["doze", "snooze"], 1.4, 0, 14.0), look: STILL },
   {
     d: 1.2,
     gait: "stand",
@@ -661,9 +1045,9 @@ const kf: Record<"x" | "gait" | "hop" | "face" | "look", Frames> = {
       case "sleep":
         // Slow breaths: wider and lower on the out-breath.
         kf.gait.push([t, BODY("stand")]);
-        for (let at = 0; at < beat.d - 1e-6; at += 2) {
+        for (let at = 0; at < beat.d - 1e-6; at += 2.8) {
           hop(at, 0);
-          hop(at + 1, 0, 1.04, 0.94);
+          hop(at + 1.4, 0, 1.04, 0.94);
         }
         hop(beat.d, 0);
         break;
@@ -709,7 +1093,8 @@ const spriteVars = Object.entries(sprites)
   .join("\n");
 const duration = `${LOOP.toFixed(2)}s`;
 const CONVERSATION = `[data-workspace-area="conversation"]`;
-const TAKO = `${CONVERSATION}::before,\n${CONVERSATION}::after`;
+const FALLBACK_CONVERSATION = `${CONVERSATION}:not(:has([data-nv-tako-stage]))`;
+const TAKO = `${FALLBACK_CONVERSATION}::before,\n${FALLBACK_CONVERSATION}::after`;
 const USAGE = `[data-thread-details-section="thread-details-usage-heading"]`;
 const USAGE_ROWS = `:is([data-thread-details-section="thread-details-context-heading"], ${USAGE})`;
 const NORMAL_FILL = `[data-usage-fill="normal"]`;
@@ -729,7 +1114,7 @@ const PROVIDERS: ReadonlyArray<{
 const GRAIN = `repeating-conic-gradient(rgb(0 0 0 / 28%) 0% 25%, transparent 0% 50%)`;
 const SHELF = `[data-sidebar-row^="shelf:"]`;
 
-const css = `/* Tako Ink: Tako-streak's tako in NV-CODE's ordered dither and home-glow blue.
+const css = `/* Tako Ink: Tako-streak's tako in NV-CODE's ordered dither and Phthalocyanine Green G.
    It lives on the ground of the chat's left gutter: walks, runs, stops to look at you, jumps.
    Generated by scripts/nv-tako-ink.ts; styles only stable data-* hooks (FORK.md). */
 @property --tako-x { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
@@ -751,8 +1136,10 @@ const css = `/* Tako Ink: Tako-streak's tako in NV-CODE's ordered dither and hom
 
 ${CONVERSATION} {
   container-type: inline-size;
-  /* Keeps the tako's z-index inside the conversation, under the composer and popovers. */
+  /* Keeps the tako's z-index inside the conversation, under the composer and popovers,
+     and clips any horizontal overflow so companions never widen the conversation box. */
   isolation: isolate;
+  overflow-x: clip;
 }
 
 /* ::before is the body (walk cycle) and its shadow, ::after the face. Both share one walkway:
@@ -767,14 +1154,14 @@ ${spriteVars}
   z-index: 1;
   left: 12px;
   bottom: 0;
-  width: max(var(--tako-w), calc((100% - var(--chat-content-max-width)) / 2 - 28px));
+  width: max(0px, calc((100% - var(--chat-lane-inset-end, 0px) - var(--chat-content-max-width)) / 2 - 28px));
   height: calc(var(--tako-h) * 1.9);
   pointer-events: none;
   image-rendering: pixelated;
   background-repeat: no-repeat;
   background-size: calc(var(--tako-w) * var(--tako-sx)) calc(var(--tako-h) * var(--tako-sy));
 }
-${CONVERSATION}::before {
+${FALLBACK_CONVERSATION}::before {
   background-image: var(--tako-stand), var(--tako-shadow);
   background-size:
     calc(var(--tako-w) * var(--tako-sx)) calc(var(--tako-h) * var(--tako-sy)),
@@ -787,7 +1174,7 @@ ${CONVERSATION}::before {
     tako-hop ${duration} ease-in-out infinite,
     tako-gait ${duration} step-end infinite;
 }
-${CONVERSATION}::after {
+${FALLBACK_CONVERSATION}::after {
   z-index: 2;
   background-image: var(--tako-open);
   background-position:
@@ -862,8 +1249,8 @@ ${USAGE_ROWS} [data-usage-track] {
   background: color-mix(in srgb, var(--foreground) 24%, transparent);
 }
 ${USAGE_ROWS} ${NORMAL_FILL} {
-  background: ${BLUE.light};
-  box-shadow: 0 0 6px color-mix(in srgb, ${BLUE.mid} 70%, transparent);
+  background: ${PHTHALO.light};
+  box-shadow: 0 0 6px color-mix(in srgb, ${PHTHALO.mid} 70%, transparent);
 }
 :root:not(.dark) ${USAGE_ROWS} ${NORMAL_FILL} {
   background: ${LIGHT_ACCENT};
@@ -901,8 +1288,8 @@ ${PICKER(p.driver)}::before {
   }`,
 ).join("\n")}
 ${USAGE} ${NORMAL_FILL} {
-  background: var(--tako-provider, ${BLUE.light});
-  box-shadow: 0 0 6px color-mix(in srgb, var(--tako-provider, ${BLUE.mid}) 60%, transparent);
+  background: var(--tako-provider, ${PHTHALO.light});
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tako-provider, ${PHTHALO.mid}) 60%, transparent);
 }
 :root:not(.dark) ${USAGE} ${NORMAL_FILL} {
   background: var(--tako-provider, ${LIGHT_ACCENT});
@@ -926,11 +1313,11 @@ ${SHELF}::before {
   flex: none;
   width: 6px;
   height: 6px;
-  background: ${BLUE.mid} ${GRAIN};
+  background: ${PHTHALO.mid} ${GRAIN};
   background-size: 2px 2px;
 }
 ${SHELF}:hover {
-  background: color-mix(in srgb, ${BLUE.mid} 10%, transparent);
+  background: color-mix(in srgb, ${PHTHALO.mid} 10%, transparent);
 }
 ${SHELF} > span[aria-hidden] {
   background: color-mix(in srgb, var(--sidebar-foreground) 22%, transparent);
@@ -945,12 +1332,12 @@ ${SHELF} > .tabular-nums {
   background: color-mix(in srgb, var(--sidebar-foreground) 12%, transparent);
 }
 [data-sidebar-row="shelf:working"]::before {
-  background-color: ${BLUE.light};
+  background-color: ${PHTHALO_PALE};
   animation: tako-shelf-pulse 1.6s steps(2, jump-none) infinite;
 }
 [data-sidebar-row="shelf:working"] > .tabular-nums {
   color: ${WHITE};
-  background: ${BLUE.mid};
+  background: ${PHTHALO.dark};
 }
 :root:not(.dark) [data-sidebar-row="shelf:working"]::before {
   background-color: ${LIGHT_ACCENT};
@@ -967,8 +1354,8 @@ ${SHELF} > .tabular-nums {
   }
 }
 
-/* Tabs: the open one reads at a glance (tinted, with a tako-blue underline); the others are
-   brighter than muted text. */
+/* Tabs: the open one reads at a glance (tinted, with a Phthalocyanine Green G underline); the
+   others are brighter than muted text. */
 [data-right-panel-tab-list] [data-active-tab] {
   position: relative;
 }
@@ -978,8 +1365,8 @@ ${SHELF} > .tabular-nums {
 [data-right-panel-tab-list] [data-active-tab="true"],
 [role="tab"][aria-selected="true"] {
   color: var(--foreground);
-  background: color-mix(in srgb, ${BLUE.mid} 22%, transparent);
-  box-shadow: inset 0 -2px 0 ${BLUE.mid};
+  background: color-mix(in srgb, ${PHTHALO.mid} 22%, transparent);
+  box-shadow: inset 0 -2px 0 ${PHTHALO.mid};
 }
 :root:not(.dark) [data-right-panel-tab-list] [data-active-tab="true"],
 :root:not(.dark) [role="tab"][aria-selected="true"] {
@@ -987,20 +1374,20 @@ ${SHELF} > .tabular-nums {
   box-shadow: inset 0 -2px 0 ${LIGHT_ACCENT};
 }
 
-/* NV dither touches: tako-blue selection and a pixel-grain scrollbar. */
+/* NV dither touches: Phthalocyanine Green G selection and a pixel-grain scrollbar. */
 ::selection {
-  background: color-mix(in srgb, ${BLUE.mid} 45%, transparent);
+  background: color-mix(in srgb, ${PHTHALO.mid} 45%, transparent);
 }
 ::-webkit-scrollbar-thumb,
 [data-slot="scroll-area-thumb"] {
-  background-color: color-mix(in srgb, ${BLUE.mid} 55%, transparent);
+  background-color: color-mix(in srgb, ${PHTHALO.mid} 55%, transparent);
   background-image: ${GRAIN};
   background-size: 4px 4px;
   border-radius: 0;
 }
 ::-webkit-scrollbar-thumb:hover,
 [data-slot="scroll-area-thumb"]:hover {
-  background-color: color-mix(in srgb, ${BLUE.mid} 80%, transparent);
+  background-color: color-mix(in srgb, ${PHTHALO.mid} 80%, transparent);
 }
 `;
 
@@ -1011,9 +1398,20 @@ if (css.length > MAX_THEME_CSS)
 if (/url\(/.test(css.replace(/url\("data:[^"]*"\)/g, "")))
   throw new Error("theme CSS may only use data: URLs");
 
+const toDataUrlMap = (map: Record<string, string>) =>
+  Object.fromEntries(Object.entries(map).map(([name, art]) => [name, dataUrl(art)]));
+
 const generated = `// Generated by scripts/nv-tako-ink.ts (vp run theme:nv). Do not edit.
 export const TAKO_INK_CSS =
   ${JSON.stringify(css)};
+
+export const TAKO_GRID = { cols: ${COLS}, rows: ${ROWS} } as const;
+export const HACHIWARE_GRID = { cols: ${H_COLS}, rows: ${H_ROWS} } as const;
+export const ALERT_GRID = { cols: ${ALERT_COLS}, rows: ${ALERT_ROWS} } as const;
+
+export const TAKO_SPRITES = ${JSON.stringify(toDataUrlMap(sprites))} as const;
+export const HACHIWARE_SPRITES = ${JSON.stringify(toDataUrlMap(hachiwareSprites))} as const;
+export const ALERT_SPRITES = ${JSON.stringify(toDataUrlMap(alertSprites))} as const;
 `;
 
 const args = process.argv.slice(2);
@@ -1043,15 +1441,15 @@ if (jsonAt !== -1) {
     version: 1,
     name: "Tako Ink",
     appearance: "dark",
-    canvas: "#0b1124",
-    accent: BLUE.mid,
+    canvas: DARK_CANVAS,
+    accent: PHTHALO.mid,
     colors: {
-      focus: BLUE.mid,
-      terminalCursor: BLUE.light,
-      terminalSelection: "#1842b466",
-      searchMatchActiveBackground: BLUE.mid,
+      focus: PHTHALO.mid,
+      terminalCursor: PHTHALO_PALE,
+      terminalSelection: DARK_SELECTION,
+      searchMatchActiveBackground: PHTHALO.mid,
     },
-    variants: { light: { canvas: "#f0eeec", accent: LIGHT_ACCENT, focus: LIGHT_ACCENT } },
+    variants: { light: { canvas: LIGHT_CANVAS, accent: LIGHT_ACCENT, focus: LIGHT_ACCENT } },
     css,
   };
   NodeFS.writeFileSync(NodePath.resolve(out), `${JSON.stringify(theme, null, 2)}\n`);

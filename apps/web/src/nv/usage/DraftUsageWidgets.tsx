@@ -27,7 +27,18 @@ import { PaceIcon } from "~/components/usage/UsageLimits";
 import { PROVIDER_PRESENTATION } from "~/components/usage/usageProviders";
 
 const ACTIVITY_DAYS = 28;
-const PROVIDERS = [PROVIDER_PRESENTATION.codex, PROVIDER_PRESENTATION.claude];
+const PRIMARY_PROVIDERS = [PROVIDER_PRESENTATION.codex, PROVIDER_PRESENTATION.claude];
+const OPTIONAL_PROVIDERS = [PROVIDER_PRESENTATION.antigravity];
+
+function selectWeeklyWindow(windows: readonly LimitPoolWindow[]): LimitPoolWindow | undefined {
+  const weekly = windows.filter((candidate) => candidate.kind === "weekly");
+  if (weekly.length <= 1) return weekly[0];
+  return weekly.toSorted(
+    (left, right) =>
+      left.remainingPercent - right.remainingPercent ||
+      Number(right.id === "gemini-weekly") - Number(left.id === "gemini-weekly"),
+  )[0];
+}
 
 function WeeklyLimit({
   name,
@@ -76,25 +87,40 @@ function WeeklyLimitsWidget() {
   // useNowMinute is a UTC "YYYY-MM-DDTHH:mm" with no zone; without the Z it parses as local time.
   const now = Date.parse(`${useNowMinute()}:00Z`);
   const pools = collectLimitPools(collectLimitAccounts(presentations), now);
-  return PROVIDERS.map(({ label, color, driverKind }) => {
-    const pool = pools.find((candidate) => candidate.driver === driverKind);
-    const window = pool?.windows.find((candidate) => candidate.kind === "weekly");
-    return (
-      <section
-        key={driverKind}
-        className="nv-usage-card flex min-w-0 flex-col gap-2 rounded-xl border border-border/75 bg-card px-3 py-2.5"
-      >
-        <h3 className="text-xs font-semibold">
-          <T>Weekly limits</T>
-        </h3>
-        {window ? (
-          <WeeklyLimit name={label} color={color} pool={window} now={now} />
-        ) : (
-          <p className="text-xs text-muted-foreground">{label}</p>
-        )}
-      </section>
-    );
-  });
+  const cards = [
+    ...PRIMARY_PROVIDERS.map((provider) => {
+      const pool = pools.find((candidate) => candidate.driver === provider.driverKind);
+      return { ...provider, window: pool ? selectWeeklyWindow(pool.windows) : undefined };
+    }),
+    ...OPTIONAL_PROVIDERS.flatMap((provider) => {
+      const pool = pools.find((candidate) => candidate.driver === provider.driverKind);
+      const window = pool ? selectWeeklyWindow(pool.windows) : undefined;
+      return window ? [{ ...provider, window }] : [];
+    }),
+  ];
+  return (
+    <div
+      className={
+        cards.length > 2 ? "grid grid-cols-1 gap-2 sm:grid-cols-3" : "grid grid-cols-2 gap-2"
+      }
+    >
+      {cards.map(({ label, color, driverKind, window }) => (
+        <section
+          key={driverKind}
+          className="nv-usage-card flex min-w-0 flex-col gap-2 rounded-xl border border-border/75 bg-card px-3 py-2.5"
+        >
+          <h3 className="text-xs font-semibold">
+            <T>Weekly limits</T>
+          </h3>
+          {window ? (
+            <WeeklyLimit name={label} color={color} pool={window} now={now} />
+          ) : (
+            <p className="text-xs text-muted-foreground">{label}</p>
+          )}
+        </section>
+      ))}
+    </div>
+  );
 }
 
 function UsageActivityWidget() {
@@ -197,9 +223,11 @@ export function DraftUsageWidgets() {
 
   return (
     <section aria-label={gt`Usage overview`} className="flex flex-col gap-1.5">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-col gap-2">
         <WeeklyLimitsWidget />
-        <UsageActivityWidget />
+        <div className="grid grid-cols-2 gap-2">
+          <UsageActivityWidget />
+        </div>
       </div>
       <div className="flex justify-end">
         <Button size="xs" variant="ghost-muted" render={<Link to="/usage" />}>
