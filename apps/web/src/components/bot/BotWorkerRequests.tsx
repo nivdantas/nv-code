@@ -85,7 +85,7 @@ function WorkerQuestion({
     ) => PendingUserInputDraftAnswer,
   ) => {
     const target = userInput.questions.find((entry) => entry.id === questionId);
-    if (!target) return;
+    if (!target) return false;
     usePendingUserInputAnswers.setState((existing) => ({
       ...existing,
       [draftKey]: {
@@ -93,6 +93,7 @@ function WorkerQuestion({
         [questionId]: update(target, existing[draftKey]?.[questionId]),
       },
     }));
+    return true;
   };
   const submit = async () => {
     const resolved = buildPendingUserInputAnswers(
@@ -111,7 +112,7 @@ function WorkerQuestion({
     });
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       const failure = squashAtomCommandFailure(result);
-      setError(failure instanceof Error ? failure.message : gt("Failed to submit user input."));
+      setError(failure instanceof Error ? failure.message : gt`Failed to submit user input.`);
     }
     setResponding(false);
   };
@@ -135,7 +136,7 @@ function WorkerQuestion({
       input: { threadId: thread.threadId, requestId: userInput.requestId },
     });
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      setError(gt("Failed to dismiss the question."));
+      setError(gt`Failed to dismiss the question.`);
     }
     setResponding(false);
   };
@@ -172,8 +173,8 @@ function WorkerQuestion({
           <Input
             size="compact"
             className="min-w-0 flex-1"
-            aria-label={gt("Your answer")}
-            placeholder={gt("Type your own answer")}
+            aria-label={gt`Your answer`}
+            placeholder={gt`Type your own answer`}
             value={progress.customAnswer}
             disabled={disabled}
             onChange={(event) =>
@@ -202,7 +203,7 @@ function WorkerRequestCard({ request }: { request: BotWorkerRequest }) {
   const gt = useGT();
   return (
     <section
-      aria-label={gt("Request from {title}", { title: request.title })}
+      aria-label={gt`Request from ${{ title: request.title }}`}
       className="rounded-lg border border-border bg-background text-xs"
     >
       <p className="flex min-w-0 items-center gap-1 px-3 pt-2.5 pb-1 text-muted-foreground">

@@ -9,7 +9,7 @@ export function screenshotModeCommandItem(gt: ReturnType<typeof useGT>): Command
     kind: "action",
     value: "action:screenshot-mode",
     searchTerms: ["screenshot", "privacy", "demo", "redact", "recording"],
-    title: gt("Enter screenshot mode"),
+    title: gt`Enter screenshot mode`,
     icon: <CameraIcon className={ITEM_ICON_CLASS} />,
     shortcutCommand: "screenshotMode.toggle",
     run: async () => {

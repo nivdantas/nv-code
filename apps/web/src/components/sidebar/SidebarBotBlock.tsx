@@ -6,7 +6,7 @@ import {
   botWorkersBoard,
 } from "@t3tools/client-runtime/state/thread-grouping";
 import type { ContextMenuSource, ScopedThreadRef } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
+import { T, useGT, plural, part } from "gt-react";
 import { useEffect, useState } from "react";
 
 import { contextMenuSourceOf } from "~/contextMenuSource";
@@ -84,7 +84,7 @@ function BotRow(props: {
           live={hovered || reactingTo !== null}
         />
         <span className="min-w-0 flex-1 truncate">
-          {props.bot.title === "Orchestrator" ? gt("Orchestrator") : props.bot.title}
+          {props.bot.title === "Orchestrator" ? gt`Orchestrator` : props.bot.title}
         </span>
         {props.showEnvironment && (
           <span className="max-w-[40%] truncate text-2xs text-sidebar-muted-foreground">
@@ -93,9 +93,7 @@ function BotRow(props: {
         )}
         {status.needsYou > 0 ? (
           <Badge variant="warning" size="sm">
-            {gt("{count, plural, one {Needs you} other {{count} need you}}", {
-              count: status.needsYou,
-            })}
+            {gt`${plural({ count: status.needsYou }, { "=1": "Needs you", other: part`${{ count: status.needsYou }} need you` })}`}
           </Badge>
         ) : status.state === "blocked" ? (
           <span className="shrink-0 text-2xs text-destructive-foreground">
@@ -121,7 +119,7 @@ export function SidebarBotBlock(props: {
   const gt = useGT();
   const bots = orchestratorRows(props.botGroups.bots);
   return (
-    <ul aria-label={gt("Bots")} className="mb-2 flex flex-col gap-px">
+    <ul aria-label={gt`Bots`} className="mb-2 flex flex-col gap-px">
       {bots.map((bot) => {
         const key = scopedThreadKey(scopeThreadRef(bot.environmentId, bot.id));
         const board = botWorkersBoard(props.botGroups, key);

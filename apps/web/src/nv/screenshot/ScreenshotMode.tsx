@@ -1,7 +1,12 @@
 import { isTopLevelBot } from "@t3tools/contracts";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages, type Msg } from "gt-react";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
+import {
+  resolveThreadListRowStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 import { BotIcon, CameraIcon, FolderIcon, MessageSquareIcon } from "lucide-react";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -21,25 +26,23 @@ import {
 import { useUiStateStore } from "~/uiStateStore";
 import { useNvStore } from "../nvStore";
 import { NvCodeMark } from "../NvCodeMark";
-import {
-  filterSidebarV2VisibleThreads,
-  resolveSidebarRowStatus,
-  type SidebarThreadStatus,
-} from "~/components/Sidebar.logic";
 import { ColorDot, profileColor } from "../profiles/SidebarColorChoice";
 import { Button } from "~/components/ui/button";
 
 const STATUS_LABELS = {
+  connecting: msg("Connecting"),
+  reconnecting: msg("Reconnecting"),
+  offline: msg("Offline"),
   approval: msg("Needs approval"),
   input: msg("Needs input"),
-  request: msg("Request", { $context: "thread status: guest request" }),
+  request: msg({ context: "thread status: guest request" })`Request`,
   preparing: msg("Setting up"),
-  working: msg("Working", { $context: "thread status" }),
-  waiting: msg("Waiting", { $context: "thread status" }),
-  failed: msg("Failed", { $context: "thread status" }),
-  limited: msg("Limited", { $context: "thread status: usage limited" }),
-  ready: msg("Ready", { $context: "thread status" }),
-} satisfies Record<SidebarThreadStatus, string>;
+  working: msg({ context: "thread status" })`Working`,
+  waiting: msg({ context: "thread status" })`Waiting`,
+  failed: msg({ context: "thread status" })`Failed`,
+  limited: msg({ context: "thread status: usage limited" })`Limited`,
+  ready: msg({ context: "thread status" })`Ready`,
+} satisfies Record<ThreadListStatus, string | Msg>;
 
 const SAMPLE_MESSAGES = {
   user_message: [
@@ -116,7 +119,7 @@ function ScreenshotMode() {
       ),
     ),
   );
-  const rows = filterSidebarV2VisibleThreads(threads, scopedProjectKeys, delegatedUnderParent)
+  const rows = filterVisibleThreadListThreads(threads, { scopedProjectKeys, delegatedUnderParent })
     .toSorted((left, right) =>
       (resolveThreadActivityTimestamp(right) ?? "").localeCompare(
         resolveThreadActivityTimestamp(left) ?? "",
@@ -129,11 +132,9 @@ function ScreenshotMode() {
       const projectNumber = projectNumbers.get(`${thread.environmentId}:${thread.projectId}`);
       return {
         key: threadKey,
-        title: isBot
-          ? gt("Assistant {number}", { number: index + 1 })
-          : gt("Thread {number}", { number: index + 1 }),
-        project: projectNumber ? gt("Project {number}", { number: projectNumber }) : null,
-        status: resolveSidebarRowStatus(thread),
+        title: isBot ? gt`Assistant ${{ number: index + 1 }}` : gt`Thread ${{ number: index + 1 }}`,
+        project: projectNumber ? gt`Project ${{ number: projectNumber }}` : null,
+        status: resolveThreadListRowStatus(thread),
         isBot,
         active: threadKey === activeThreadKey,
       };
@@ -146,13 +147,13 @@ function ScreenshotMode() {
     )
     .slice(-4);
   const title =
-    rows.find((row) => row.active)?.title ?? (threadRef ? gt("Thread preview") : gt("New thread"));
+    rows.find((row) => row.active)?.title ?? (threadRef ? gt`Thread preview` : gt`New thread`);
   const close = () => useScreenshotModeStore.setState({ active: false });
 
   return createPortal(
     <dialog
       ref={showScreenshotDialog}
-      aria-label={gt("Screenshot mode")}
+      aria-label={gt`Screenshot mode`}
       className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden border-0 bg-background p-0 text-foreground backdrop:bg-background [-webkit-app-region:no-drag]"
       onCancel={(event) => {
         event.preventDefault();
@@ -185,7 +186,7 @@ function ScreenshotMode() {
                   )}
                 >
                   <ColorDot color={profileColor(profile)} />
-                  {gt("Profile {number}", { number: index + 1 })}
+                  {gt`Profile ${{ number: index + 1 }}`}
                 </span>
               ))}
             </div>
@@ -211,7 +212,7 @@ function ScreenshotMode() {
                   <span className="truncate font-medium">{title}</span>
                   <span className="truncate text-xs text-sidebar-muted-foreground">
                     {project
-                      ? gt("{project} · {status}", { project, status: m(STATUS_LABELS[status]) })
+                      ? gt`${{ project }} · ${{ status: m(STATUS_LABELS[status]) }}`
                       : m(STATUS_LABELS[status])}
                   </span>
                 </span>

@@ -75,11 +75,11 @@ function PreferencesForm(props: {
       input: { threadId: props.threadRef.threadId, contents },
     }).then((result) => {
       setSaving(false);
-      const message = failureMessage(result, gt("An error occurred."));
+      const message = failureMessage(result, gt`An error occurred.`);
       if (message !== null) {
         toastManager.add({
           type: "error",
-          title: gt("Failed to save Bot instructions"),
+          title: gt`Failed to save Bot instructions`,
           description: message,
         });
       }
@@ -112,7 +112,7 @@ function PreferencesForm(props: {
             }
           }}
           readOnly={!props.canWrite || speech.freezesEditor}
-          placeholder={gt("How you like the Bot to work.")}
+          placeholder={gt`How you like the Bot to work.`}
           className="field-sizing-content block max-h-64 min-h-16 w-full resize-none bg-transparent px-2.5 pt-2 pb-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
         />
         {props.canWrite ? (
@@ -153,7 +153,7 @@ function NoteForm(props: {
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title") ?? "").trim();
     if (title === "") {
-      setError(gt("Give the note a title."));
+      setError(gt`Give the note a title.`);
       return;
     }
     const slug = props.note?.slug ?? noteSlugFromTitle(title, props.takenSlugs);
@@ -169,7 +169,7 @@ function NoteForm(props: {
           body: String(form.get("body") ?? ""),
         },
       }),
-      gt("An error occurred."),
+      gt`An error occurred.`,
     );
     setBusy(false);
     setError(message);
@@ -179,7 +179,7 @@ function NoteForm(props: {
     const note = props.note;
     if (note === null) return;
     const confirmed = await readLocalApi()
-      ?.dialogs.confirm(gt('Delete note "{title}"?', { title: note.title }), {
+      ?.dialogs.confirm(gt`Delete note "${{ title: note.title }}"?`, {
         variant: "destructive",
       })
       .catch(() => false);
@@ -190,7 +190,7 @@ function NoteForm(props: {
         environmentId: props.threadRef.environmentId,
         input: { threadId: props.threadRef.threadId, slug: note.slug },
       }),
-      gt("An error occurred."),
+      gt`An error occurred.`,
     );
     setBusy(false);
     setError(message);
@@ -224,7 +224,7 @@ function NoteForm(props: {
           maxLength={300}
           defaultValue={props.note?.summary ?? ""}
           readOnly={readOnly}
-          placeholder={gt("One line, so the Bot knows when to read it.")}
+          placeholder={gt`One line, so the Bot knows when to read it.`}
         />
       </div>
       <div className="flex flex-col gap-1.5">

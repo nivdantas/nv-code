@@ -3,7 +3,7 @@ import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/models";
 import { type BotWorkersBoard, workerStatus } from "@t3tools/client-runtime/state/thread-grouping";
 import type { AvatarState } from "open-bot-avatar";
 
-import { resolveSidebarRowStatus } from "../Sidebar.logic";
+import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-status";
 
 export type BotAvatarState = Extract<AvatarState, "idle" | "working" | "waiting" | "blocked">;
 
@@ -18,7 +18,7 @@ export function resolveBotStatus(
   board: BotWorkersBoard<EnvironmentThreadShell>,
 ): BotStatus {
   const needsYou = board.needsYou.length + (workerStatus(bot) === "needs-input" ? 1 : 0);
-  const botStatus = resolveSidebarRowStatus(bot);
+  const botStatus = resolveThreadListRowStatus(bot);
   // Worker failures wake the Bot to handle them; only the Bot's own failure stops the workers.
   const state: BotAvatarState =
     botStatus === "failed" || botStatus === "limited"
