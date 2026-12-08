@@ -230,7 +230,8 @@ const make = Effect.fn("desktop.environment.make")(function* (
     branding,
     displayName,
     appUserModelId: Option.getOrElse(config.appUserModelIdOverride, () =>
-      isDevelopment ? "com.t3tools.t3code.dev" : "com.t3tools.t3code",
+      // NV-CODE: matches the installer's appId so Windows keeps its taskbar and notifications apart from T3 Code.
+      isDevelopment ? "com.nivdantas.nv-code.dev" : "com.nivdantas.nv-code",
     ),
     linuxDesktopEntryName: resolveLinuxDesktopEntryName(isDevelopment),
     linuxApplicationsDir,

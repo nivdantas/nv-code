@@ -149,7 +149,8 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
   );
 
   const hasKeyringAuthState = Effect.gen(function* () {
-    if (platform !== "darwin") return false;
+    // macOS Keychain and Windows Credential Manager belong to the user, not to $HOME.
+    if (platform !== "darwin" && platform !== "win32") return false;
     const raw = yield* fs
       .readFileString(authStatePath)
       .pipe(Effect.orElseSucceed((): string | null => null));

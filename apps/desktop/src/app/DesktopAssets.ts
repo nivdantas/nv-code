@@ -80,6 +80,9 @@ function resolveSourceTreeIconPath(
   if (environment.platform === "darwin" && ext === "png") {
     return environment.path.join(environment.rootDir, "apps", "web", "public", "nv-code-icon.png");
   }
+  if (environment.platform === "win32" && ext === "ico") {
+    return environment.path.join(environment.rootDir, "assets", "nv", "nv-code-windows.ico");
+  }
   const brand = environment.isDevelopment ? "dev" : "prod";
   const fileNames = sourceTreeIconFileNames[brand];
   const fileName = ext === "ico" ? fileNames.ico : fileNames.universalPng;

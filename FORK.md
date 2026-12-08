@@ -30,7 +30,9 @@ Web hooks, each a few lines:
 - Tako Ink as a built-in: `themePalette.ts` (reserved id and built-in list), `ThemeSettings.tsx` (theme cards), `CommandPaletteThemeItems.tsx`, and `apps/web/index.html` (first-launch default, boot palette, dark base). `src/nv/theme/takoInk.test.ts` fails if the boot palette drifts from the runtime one.
 - Theme hooks, data attributes only: `ThreadDetailsSection.tsx` (`data-thread-details-section`), `ThreadDetailsUsage.tsx` (`data-usage-label`, `data-usage-track`, `data-usage-fill`, `data-usage-value`), `ProviderInstanceIcon.tsx` (`data-provider-driver`).
 
-Branding outside the web app: `apps/web/index.html`, `manifest.webmanifest`, `nv-code-icon.png`, `nv-grain.png`, `apps/desktop/src/app/DesktopAssets.ts`, `DesktopEnvironment.ts` and `DesktopEnvironment.test.ts`, `DesktopStatePaths.ts`, `DesktopUserData.ts`, the DMG backgrounds `dmg-background-latest.svg` and `dmg-background-nightly.svg`, `scripts/build-desktop-artifact.ts` and `build-desktop-artifact.test.ts`, and the root `package.json` scripts. `apps/desktop/src/main.ts` calls the two first-launch steps in `apps/desktop/src/nv/`.
+Branding outside the web app: `apps/web/index.html`, `manifest.webmanifest`, `nv-code-icon.png`, `nv-grain.png`, `apps/desktop/src/app/DesktopAssets.ts`, `DesktopEnvironment.ts` and `DesktopEnvironment.test.ts`, `DesktopStatePaths.ts`, `DesktopUserData.ts` and `DesktopUserData.test.ts`, the DMG backgrounds `dmg-background-latest.svg` and `dmg-background-nightly.svg`, `scripts/build-desktop-artifact.ts` and `build-desktop-artifact.test.ts`, `scripts/verify-windows-desktop-artifact.ts`, and the root `package.json` scripts.
+
+macOS and Windows builds are NV-CODE: app ID `com.nivdantas.nv-code`, artifacts named `NV-CODE-<version>-<arch>`, and their own data folder (`%APPDATA%\nv-code` on Windows), so they install beside T3 Code without sharing its profile, taskbar entry or uninstaller. The Windows icon is `assets/nv/nv-code-windows.ico`, made from `nv-code-icon.png`. Linux builds still use upstream's name. `apps/desktop/src/main.ts` calls the two first-launch steps in `apps/desktop/src/nv/`.
 
 1Password sessions: `SettingsSidebarNav.tsx`, `settingsSearch.ts`, `_chat.settings.tsx`, `_chat.settings.one-password.tsx` and `routeTree.gen.ts` register the Settings page. `CommandPalette.tsx` opens it. `packages/contracts/src/rpc.ts`, `packages/contracts/src/index.ts` and `clientRpcPermissions.ts` expose the RPCs. `apps/server/src/ws.ts`, `apps/server/src/ws.test.ts`, `apps/server/integration/wireTransferBenchmark.integration.test.ts`, `RpcAuthorization.ts` and `RpcInstrumentation.ts` wire the service. `apps/server/vite.config.ts` embeds the skill in server and desktop builds. The root `vite.config.ts` excludes the original skill files from linting and formatting. `knip.jsonc` declares the bundled launcher script as an executable entry.
 
@@ -53,7 +55,7 @@ The upstream coordinator branch is still separate from the main baseline. Its im
 
 Opt-in telemetry: `packages/shared/src/nv/telemetry.ts` holds the default, which `otelEnvironment.ts` (relay tracing) and `AnalyticsService.ts` (product analytics) read in place of upstream's on-outside-CI. `AnalyticsService.ts` also keeps waiting for the desktop login shell when the environment says nothing, and `apps/desktop/src/ipc/methods/window.ts` answers the renderer only after that shell is read, so a shell-profile opt-in still counts. Upstream's `otelEnvironment.test.ts` mocks the default back on; the fork default is tested in `src/nv/telemetry.test.ts` and in a block appended to `AnalyticsService.test.ts`, and `relayTracing.test.ts` and `window.test.ts` assert it. Clerk's SDK telemetry is off through `telemetry={false}` on each `ClerkProvider`: `BrowserManagedAuthShell.tsx`, `ElectronManagedAuthShell.tsx` and `CloudAuthProvider.tsx`. The user telemetry docs still describe upstream's opt-out.
 
-Antigravity macOS limits: `antigravityAuthSupport.ts` and `antigravityUsageLimits.ts` (covered by `antigravityUsageLimits.test.ts`) fall back to macOS Keychain when `agy acp` authenticated via keyring without writing `antigravity-oauth-token`.
+Antigravity limits: `antigravityAuthSupport.ts` and `antigravityUsageLimits.ts` (covered by `antigravityUsageLimits.test.ts`) fall back to the macOS Keychain or Windows Credential Manager when `agy acp` authenticated via keyring without writing `antigravity-oauth-token`.
 
 ## Theme hooks
 
@@ -81,7 +83,9 @@ Translate new NV-CODE strings in `apps/web/src/nv/i18n/translations.json`. Run `
 
 Installing quits NV-CODE, replaces `/Applications/NV-CODE.app` and reopens it. A detached script does the swap, so it works from an NV-CODE terminal. The previous app stays at `~/.nv-code/previous/NV-CODE.app`, and the log is `~/.nv-code/install.log`. The build warns when `.env` has no T3 Connect config, since a build without it has no Connect.
 
-The in-app updater stays off: the app is ad-hoc signed, and macOS only applies updates signed by the same Developer ID.
+On Windows, run `vp run nv:update install` (there is no `nv-update` wrapper). It builds `release/nv-code/NV-CODE-<version>-<arch>.exe` for the host's architecture, closes NV-CODE's window, copies the installed app to `~/.nv-code/previous/NV-CODE`, runs the installer silently and reopens NV-CODE. A detached PowerShell script does this, so it also works from an NV-CODE terminal. If NV-CODE does not close within 60 seconds, nothing changes; if the installer fails, the copy is put back. The log is the same `~/.nv-code/install.log`.
+
+The in-app updater stays off on both platforms: builds have no update feed, the macOS app is ad-hoc signed (macOS only applies updates signed by the same Developer ID), and the Windows installer is unsigned.
 
 ## Releasing
 
@@ -100,3 +104,5 @@ gh release create "nv-v$V" -R nivdantas/nv-code release/nv-code/NV-CODE-$V-arm64
 ```
 
 Write the checksum from inside the output folder so `shasum -c` works where the DMG is downloaded. A second release on the same upstream nightly uses the tag `nv-v$V-r2` and keeps the version.
+
+For Windows, check out the release tag on a Windows machine with the [Windows installer prerequisites](docs/operations/00_development.md#windows-installer-prerequisites), run `vp run nv:update build`, and upload `release/nv-code/NV-CODE-$V-x64.exe` and its `Get-FileHash -Algorithm SHA256` output to the same release with `gh release upload`. The installer is unsigned, so SmartScreen warns on first run.
