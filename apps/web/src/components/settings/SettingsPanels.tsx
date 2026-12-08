@@ -523,6 +523,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.chatWidth !== DEFAULT_UNIFIED_SETTINGS.chatWidth ? [gt`Chat width`] : []),
     ...(settings.nvPet !== DEFAULT_UNIFIED_SETTINGS.nvPet ? [gt`Pet`] : []),
+    ...(settings.nvShowWindowControls !== DEFAULT_UNIFIED_SETTINGS.nvShowWindowControls
+      ? [gt`Show window controls`]
+      : []),
     ...(settings.htmlPreviewWidth !== DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth
       ? [gt`HTML preview width`]
       : []),
@@ -729,6 +732,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       diffColorScheme: DEFAULT_UNIFIED_SETTINGS.diffColorScheme,
       chatWidth: DEFAULT_UNIFIED_SETTINGS.chatWidth,
       nvPet: DEFAULT_UNIFIED_SETTINGS.nvPet,
+      nvShowWindowControls: DEFAULT_UNIFIED_SETTINGS.nvShowWindowControls,
       htmlPreviewWidth: DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth,
       effortDisplay: DEFAULT_UNIFIED_SETTINGS.effortDisplay,
       mathRenderingEnabled: DEFAULT_UNIFIED_SETTINGS.mathRenderingEnabled,

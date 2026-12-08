@@ -462,8 +462,9 @@ export function AppSidebarLayout({
     subscribeToWindowFullscreen,
     readWindowFullscreen,
   );
+  const showMacWindowControls = useClientSettings((settings) => settings.nvShowWindowControls);
   const windowControlsInsetStyle = (
-    isMacosDesktop && !isWindowFullscreen
+    isMacosDesktop && showMacWindowControls && !isWindowFullscreen
       ? { "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET }
       : {}
   ) as CSSProperties;

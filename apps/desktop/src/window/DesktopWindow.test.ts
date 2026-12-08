@@ -1,6 +1,10 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import { DesktopSnapShotId } from "@t3tools/contracts";
+import {
+  DEFAULT_CLIENT_SETTINGS,
+  DesktopSnapShotId,
+  type ClientSettings,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
@@ -137,6 +141,7 @@ function makeFakeBrowserWindow() {
     setTitle: vi.fn(),
     setTitleBarOverlay: vi.fn(),
     setWindowButtonPosition: vi.fn(),
+    setWindowButtonVisibility: vi.fn(),
     show: vi.fn(),
     webContents,
   };
@@ -160,6 +165,7 @@ function makeFakeBrowserWindow() {
     send: webContents.send,
     setZoomLevel: webContents.setZoomLevel,
     setWindowButtonPosition: window.setWindowButtonPosition,
+    setWindowButtonVisibility: window.setWindowButtonVisibility,
     setBackgroundThrottling: webContents.setBackgroundThrottling,
     setAutoHideCursor: window.setAutoHideCursor,
     setFullScreen: window.setFullScreen,
@@ -234,6 +240,7 @@ function layerTest(input: {
   readonly mainWindow: Ref.Ref<Option.Option<Electron.BrowserWindow>>;
   readonly createdWindowOptions?: Electron.BrowserWindowConstructorOptions[];
   readonly desktopSettings?: DesktopAppSettings.DesktopSettings;
+  readonly clientSettings?: Option.Option<ClientSettings>;
   readonly mainWindowBoundsUpdates?: DesktopAppSettings.DesktopWindowBounds[];
   readonly mainWindowMaximizedUpdates?: boolean[];
   readonly beforeMainWindowBoundsUpdate?: (
@@ -338,7 +345,9 @@ function layerTest(input: {
           ? layerDesktopEnvironment
           : layerDesktopEnvironmentFor(input.platform),
         layerDesktopAppSettings,
-        layerDesktopClientSettings,
+        input.clientSettings === undefined
+          ? layerDesktopClientSettings
+          : DesktopClientSettings.layerTest(input.clientSettings),
         layerDesktopServerExposure,
         DesktopState.layer,
         layerElectronApp,
@@ -1023,5 +1032,53 @@ describe("DesktopWindow", () => {
           assert.equal(overlay.height, expectedHeight);
         }
       }),
+  );
+
+  it.effect("hides macOS window controls by default and shows them when enabled", () =>
+    Effect.gen(function* () {
+      const hiddenWindow = makeFakeBrowserWindow();
+      const hiddenLayer = layerTest({
+        window: hiddenWindow.window,
+        createCount: yield* Ref.make(0),
+        mainWindow: yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none()),
+      });
+
+      yield* Effect.gen(function* () {
+        const desktopWindow = yield* DesktopWindow.DesktopWindow;
+        yield* desktopWindow.createMain;
+        yield* desktopWindow.zoomMain("in");
+        hiddenWindow.windowListeners.get("leave-full-screen")?.();
+        yield* Effect.yieldNow;
+      }).pipe(Effect.provide(hiddenLayer));
+
+      assert.isAtLeast(hiddenWindow.setWindowButtonVisibility.mock.calls.length, 2);
+      assert.isTrue(
+        hiddenWindow.setWindowButtonVisibility.mock.calls.every(([visible]) => visible === false),
+      );
+      assert.equal(hiddenWindow.setWindowButtonPosition.mock.calls.length, 0);
+
+      const visibleWindow = makeFakeBrowserWindow();
+      const visibleLayer = layerTest({
+        window: visibleWindow.window,
+        createCount: yield* Ref.make(0),
+        mainWindow: yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none()),
+        clientSettings: Option.some({
+          ...DEFAULT_CLIENT_SETTINGS,
+          nvShowWindowControls: true,
+        }),
+      });
+
+      yield* Effect.gen(function* () {
+        const desktopWindow = yield* DesktopWindow.DesktopWindow;
+        yield* desktopWindow.createMain;
+        yield* desktopWindow.zoomMain("in");
+      }).pipe(Effect.provide(visibleLayer));
+
+      assert.deepEqual(
+        visibleWindow.setWindowButtonVisibility.mock.calls.map(([visible]) => visible),
+        [true, true],
+      );
+      assert.equal(visibleWindow.setWindowButtonPosition.mock.calls.length, 2);
+    }),
   );
 });

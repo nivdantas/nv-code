@@ -41,7 +41,10 @@
     "Repair": "Reparieren",
     "Repair installation": "Installation reparieren",
     "Reset pet to default": "Haustier auf Standard zurücksetzen",
+    "Reset window controls to default": "Fenstersteuerelemente auf Standard zurücksetzen",
     "Sent with your next message to this bot, and again after you change it. Saved on this device.": "Wird mit deiner nächsten Nachricht an diesen Bot gesendet und erneut, nachdem du es geändert hast. Auf diesem Gerät gespeichert.",
+    "Show the macOS close, minimize, and zoom buttons in the title bar. File → Close Window, Window → Minimize, and ⌘Q always remain available.": "Zeigt die macOS-Tasten zum Schließen, Minimieren und Zoomen in der Titelleiste an. Ablage → Fenster schließen, Fenster → Minimieren und ⌘Q bleiben immer verfügbar.",
+    "Show window controls": "Fenstersteuerelemente anzeigen",
     "Supported": "Unterstützt",
     "Tako & Hachiware": "Tako & Hachiware",
     "Teal": "Türkis",
@@ -49,7 +52,8 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "Wofür dieser Bot da ist, was er tun soll und was er immer beachten soll.",
     "Yellow": "Gelb",
     "op-session secrets CLI integration agent skill": "op-session Geheimnisse CLI Integration Agent Skill",
-    "pets tako hachiware companion octopus cat animation mascot": "haustiere tako hachiware begleiter krake katze animation maskottchen"
+    "pets tako hachiware companion octopus cat animation mascot": "haustiere tako hachiware begleiter krake katze animation maskottchen",
+    "traffic lights close minimize maximize zoom dots titlebar buttons macos chrome": "ampel schließen minimieren maximieren zoomen punkte titelleiste tasten fenstersteuerelemente macos"
   },
   "es": {
     "1Password Environments": "Entornos de 1Password",
@@ -95,7 +99,10 @@
     "Repair": "Reparar",
     "Repair installation": "Reparar la instalación",
     "Reset pet to default": "Restablecer la mascota predeterminada",
+    "Reset window controls to default": "Restablecer los controles de ventana al valor predeterminado",
     "Sent with your next message to this bot, and again after you change it. Saved on this device.": "Se envían con tu próximo mensaje a este bot y de nuevo después de que las cambies. Se guardan en este dispositivo.",
+    "Show the macOS close, minimize, and zoom buttons in the title bar. File → Close Window, Window → Minimize, and ⌘Q always remain available.": "Muestra los botones de cerrar, minimizar y ampliar de macOS en la barra de título. Archivo → Cerrar ventana, Ventana → Minimizar y ⌘Q siguen siempre disponibles.",
+    "Show window controls": "Mostrar controles de ventana",
     "Supported": "Compatible",
     "Tako & Hachiware": "Tako y Hachiware",
     "Teal": "Verde azulado",
@@ -103,7 +110,8 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "Para qué sirve este bot, qué debe hacer y qué debe tener siempre en cuenta.",
     "Yellow": "Amarillo",
     "op-session secrets CLI integration agent skill": "op-session secretos CLI integración habilidad agente",
-    "pets tako hachiware companion octopus cat animation mascot": "mascotas tako hachiware compañero pulpo gato animación"
+    "pets tako hachiware companion octopus cat animation mascot": "mascotas tako hachiware compañero pulpo gato animación",
+    "traffic lights close minimize maximize zoom dots titlebar buttons macos chrome": "semáforo cerrar minimizar maximizar ampliar puntos barra título botones controles ventana macos"
   },
   "fr": {
     "1Password Environments": "Environnements 1Password",
@@ -149,7 +157,10 @@
     "Repair": "Réparer",
     "Repair installation": "Réparer l’installation",
     "Reset pet to default": "Rétablir le compagnon par défaut",
+    "Reset window controls to default": "Rétablir les commandes de fenêtre par défaut",
     "Sent with your next message to this bot, and again after you change it. Saved on this device.": "Envoyées avec votre prochain message à ce bot, puis à nouveau après chaque modification. Enregistrées sur cet appareil.",
+    "Show the macOS close, minimize, and zoom buttons in the title bar. File → Close Window, Window → Minimize, and ⌘Q always remain available.": "Affiche les boutons macOS de fermeture, réduction et agrandissement dans la barre de titre. Fichier → Fermer la fenêtre, Fenêtre → Réduire et ⌘Q restent toujours disponibles.",
+    "Show window controls": "Afficher les commandes de fenêtre",
     "Supported": "Pris en charge",
     "Tako & Hachiware": "Tako et Hachiware",
     "Teal": "Bleu canard",
@@ -157,7 +168,8 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "À quoi sert ce bot, ce qu’il doit faire et ce qu’il doit toujours garder en tête.",
     "Yellow": "Jaune",
     "op-session secrets CLI integration agent skill": "op-session secrets CLI intégration agent compétence",
-    "pets tako hachiware companion octopus cat animation mascot": "compagnons tako hachiware animal pieuvre chat animation mascotte"
+    "pets tako hachiware companion octopus cat animation mascot": "compagnons tako hachiware animal pieuvre chat animation mascotte",
+    "traffic lights close minimize maximize zoom dots titlebar buttons macos chrome": "feux tricolores fermer réduire agrandir zoomer points barre titre boutons fenêtre macos"
   },
   "ja": {
     "1Password Environments": "1Password の環境",
@@ -205,7 +217,10 @@
     "Repair": "修復",
     "Repair installation": "インストールを修復する",
     "Reset pet to default": "ペットをデフォルトに戻す",
+    "Reset window controls to default": "ウィンドウコントロールをデフォルトに戻す",
     "Sent with your next message to this bot, and again after you change it. Saved on this device.": "このボットへの次のメッセージと一緒に送信され、変更後にも再送信されます。このデバイスに保存されます。",
+    "Show the macOS close, minimize, and zoom buttons in the title bar. File → Close Window, Window → Minimize, and ⌘Q always remain available.": "タイトルバーに macOS の閉じる・最小化・拡大ボタンを表示します。ファイル → ウィンドウを閉じる、ウィンドウ → 最小化、⌘Q はいつでも利用できます。",
+    "Show window controls": "ウィンドウコントロールを表示",
     "Supported": "対応済み",
     "Tako": "タコ",
     "Tako & Hachiware": "タコとハチワレ",
@@ -214,7 +229,8 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "このボットの目的、やるべきこと、常に意識しておくべきこと。",
     "Yellow": "黄",
     "op-session secrets CLI integration agent skill": "op-session シークレット CLI 連携 エージェント スキル",
-    "pets tako hachiware companion octopus cat animation mascot": "ペット タコ ハチワレ 相棒 猫 アニメーション マスコット pets tako hachiware"
+    "pets tako hachiware companion octopus cat animation mascot": "ペット タコ ハチワレ 相棒 猫 アニメーション マスコット pets tako hachiware",
+    "traffic lights close minimize maximize zoom dots titlebar buttons macos chrome": "信号機 閉じる 最小化 最大化 拡大 タイトルバー ボタン ウィンドウ macos traffic lights"
   },
   "ko": {
     "1Password Environments": "1Password 환경",
@@ -262,7 +278,10 @@
     "Repair": "복구",
     "Repair installation": "설치 복구",
     "Reset pet to default": "펫을 기본값으로 재설정",
+    "Reset window controls to default": "창 컨트롤을 기본값으로 재설정",
     "Sent with your next message to this bot, and again after you change it. Saved on this device.": "이 봇에게 보내는 다음 메시지와 함께 전송되며, 변경한 후에도 다시 전송됩니다. 이 기기에 저장됩니다.",
+    "Show the macOS close, minimize, and zoom buttons in the title bar. File → Close Window, Window → Minimize, and ⌘Q always remain available.": "제목 표시줄에 macOS 닫기, 최소화, 확대 버튼을 표시합니다. 파일 → 창 닫기, 윈도우 → 최소화 및 ⌘Q는 항상 사용할 수 있습니다.",
+    "Show window controls": "창 컨트롤 표시",
     "Supported": "지원됨",
     "Tako": "타코",
     "Tako & Hachiware": "타코와 하치와레",
@@ -271,7 +290,14 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "이 봇의 용도, 해야 할 일, 항상 염두에 둘 내용.",
     "Yellow": "노란색",
     "op-session secrets CLI integration agent skill": "op-session 비밀 CLI 통합 에이전트 스킬",
-    "pets tako hachiware companion octopus cat animation mascot": "펫 타코 하치와레 동반자 문어 고양이 애니메이션 마스코트"
+    "pets tako hachiware companion octopus cat animation mascot": "펫 타코 하치와레 동반자 문어 고양이 애니메이션 마스코트",
+    "traffic lights close minimize maximize zoom dots titlebar buttons macos chrome": "신호등 닫기 최소화 최대화 확대 제목 표시줄 버튼 창 컨트롤 macos"
+  },
+  "pl": {
+    "Reset window controls to default": "Przywróć domyślne przyciski okna",
+    "Show the macOS close, minimize, and zoom buttons in the title bar. File → Close Window, Window → Minimize, and ⌘Q always remain available.": "Pokazuje na pasku tytułu przyciski macOS do zamykania, minimalizowania i powiększania. Plik → Zamknij okno, Okno → Minimalizuj i ⌘Q zawsze pozostają dostępne.",
+    "Show window controls": "Pokaż przyciski okna",
+    "traffic lights close minimize maximize zoom dots titlebar buttons macos chrome": "światła zamknij minimalizuj maksymalizuj powiększ kropki pasek tytułu przyciski okna macos"
   },
   "pt-BR": {
     "1Password Environments": "Ambientes do 1Password",
@@ -318,7 +344,10 @@
     "Repair": "Reparar",
     "Repair installation": "Reparar instalação",
     "Reset pet to default": "Redefinir mascote para o padrão",
+    "Reset window controls to default": "Redefinir controles da janela para o padrão",
     "Sent with your next message to this bot, and again after you change it. Saved on this device.": "Enviadas com sua próxima mensagem para este bot e novamente depois que você as alterar. Salvas neste dispositivo.",
+    "Show the macOS close, minimize, and zoom buttons in the title bar. File → Close Window, Window → Minimize, and ⌘Q always remain available.": "Mostra os botões de fechar, minimizar e ampliar do macOS na barra de título. Arquivo → Fechar Janela, Janela → Minimizar e ⌘Q continuam sempre disponíveis.",
+    "Show window controls": "Mostrar controles da janela",
     "Supported": "Compatível",
     "Tako & Hachiware": "Tako e Hachiware",
     "Teal": "Verde-azulado",
@@ -326,7 +355,8 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "Para que serve este bot, o que ele deve fazer e o que ele deve sempre ter em mente.",
     "Yellow": "Amarelo",
     "op-session secrets CLI integration agent skill": "op-session segredos CLI integração agente habilidade",
-    "pets tako hachiware companion octopus cat animation mascot": "mascotes tako hachiware companheiro polvo gato animação"
+    "pets tako hachiware companion octopus cat animation mascot": "mascotes tako hachiware companheiro polvo gato animação",
+    "traffic lights close minimize maximize zoom dots titlebar buttons macos chrome": "semáforo fechar minimizar maximizar ampliar botões barra título controles janela macos"
   },
   "ru": {
     "1Password Environments": "Окружения 1Password",
@@ -374,7 +404,10 @@
     "Repair": "Восстановить",
     "Repair installation": "Восстановить установку",
     "Reset pet to default": "Сбросить питомца по умолчанию",
+    "Reset window controls to default": "Сбросить кнопки окна по умолчанию",
     "Sent with your next message to this bot, and again after you change it. Saved on this device.": "Отправляются с вашим следующим сообщением этому боту и снова после каждого изменения. Хранятся на этом устройстве.",
+    "Show the macOS close, minimize, and zoom buttons in the title bar. File → Close Window, Window → Minimize, and ⌘Q always remain available.": "Показывать кнопки закрытия, сворачивания и разворачивания macOS в заголовке окна. Файл → Закрыть окно, Окно → Свернуть и ⌘Q всегда остаются доступны.",
+    "Show window controls": "Показывать кнопки окна",
     "Supported": "Поддерживается",
     "Tako": "Тако",
     "Tako & Hachiware": "Тако и Хативаре",
@@ -383,7 +416,8 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "Для чего этот бот, что он должен делать и что всегда учитывать.",
     "Yellow": "Жёлтый",
     "op-session secrets CLI integration agent skill": "op-session секреты CLI интеграция агент навык",
-    "pets tako hachiware companion octopus cat animation mascot": "питомцы тако хативаре компаньон осьминог кот анимация талисман"
+    "pets tako hachiware companion octopus cat animation mascot": "питомцы тако хативаре компаньон осьминог кот анимация талисман",
+    "traffic lights close minimize maximize zoom dots titlebar buttons macos chrome": "светофор закрыть свернуть развернуть кнопки заголовок окно macos"
   },
   "sv": {
     "1Password Environments": "1Password-miljöer",
@@ -429,7 +463,10 @@
     "Repair": "Reparera",
     "Repair installation": "Reparera installationen",
     "Reset pet to default": "Återställ husdjur till standard",
+    "Reset window controls to default": "Återställ fönsterkontroller till standard",
     "Sent with your next message to this bot, and again after you change it. Saved on this device.": "Skickas med ditt nästa meddelande till den här boten och igen efter att du har ändrat dem. Sparas på den här enheten.",
+    "Show the macOS close, minimize, and zoom buttons in the title bar. File → Close Window, Window → Minimize, and ⌘Q always remain available.": "Visar macOS-knapparna för att stänga, minimera och zooma i namnlisten. Arkiv → Stäng fönster, Fönster → Minimera och ⌘Q är alltid tillgängliga.",
+    "Show window controls": "Visa fönsterkontroller",
     "Supported": "Stöds",
     "Tako & Hachiware": "Tako och Hachiware",
     "Teal": "Blågrön",
@@ -437,7 +474,8 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "Vad den här boten är till för, vad den ska göra och vad den alltid ska tänka på.",
     "Yellow": "Gul",
     "op-session secrets CLI integration agent skill": "op-session hemligheter CLI integrering agent färdighet",
-    "pets tako hachiware companion octopus cat animation mascot": "husdjur tako hachiware kompis bläckfisk katt animation maskot"
+    "pets tako hachiware companion octopus cat animation mascot": "husdjur tako hachiware kompis bläckfisk katt animation maskot",
+    "traffic lights close minimize maximize zoom dots titlebar buttons macos chrome": "trafikljus stäng minimera maximera zooma prickar namnlist knappar fönsterkontroller macos"
   },
   "zh": {
     "1Password Environments": "1Password 环境",
@@ -485,7 +523,10 @@
     "Repair": "修复",
     "Repair installation": "修复安装",
     "Reset pet to default": "将宠物重置为默认",
+    "Reset window controls to default": "将窗口控制按钮重置为默认",
     "Sent with your next message to this bot, and again after you change it. Saved on this device.": "会随你发给这个机器人的下一条消息一起发送，修改后会再次发送。保存在此设备上。",
+    "Show the macOS close, minimize, and zoom buttons in the title bar. File → Close Window, Window → Minimize, and ⌘Q always remain available.": "在标题栏中显示 macOS 的关闭、最小化和缩放按钮。文件 → 关闭窗口、窗口 → 最小化和 ⌘Q 始终可用。",
+    "Show window controls": "显示窗口控制按钮",
     "Supported": "受支持",
     "Tako": "章鱼",
     "Tako & Hachiware": "章鱼和小八",
@@ -494,6 +535,7 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "这个机器人的用途、要做什么，以及需要始终牢记的内容。",
     "Yellow": "黄色",
     "op-session secrets CLI integration agent skill": "op-session 密钥 CLI 集成 代理 技能",
-    "pets tako hachiware companion octopus cat animation mascot": "宠物 章鱼 小八 伙伴 猫 动画 吉祥物 tako hachiware"
+    "pets tako hachiware companion octopus cat animation mascot": "宠物 章鱼 小八 伙伴 猫 动画 吉祥物 tako hachiware",
+    "traffic lights close minimize maximize zoom dots titlebar buttons macos chrome": "红绿灯 关闭 最小化 最大化 缩放 标题栏 按钮 窗口控制 macos"
   }
 }

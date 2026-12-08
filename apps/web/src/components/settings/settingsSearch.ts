@@ -423,6 +423,17 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("pets tako hachiware companion octopus cat animation mascot")],
   },
   {
+    // NV-CODE: src/nv/windowControls/WindowControlsSettingsRow.tsx.
+    id: "nv-window-controls",
+    title: msg("Show window controls"),
+    to: "/settings/appearance",
+    searchTerms: [
+      msg("traffic lights close minimize maximize zoom dots titlebar buttons macos chrome"),
+    ],
+    desktopOnly: true,
+    macOnly: true,
+  },
+  {
     id: "html-preview-width",
     title: msg("HTML preview width"),
     to: "/settings/appearance",

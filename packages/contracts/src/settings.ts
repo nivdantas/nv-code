@@ -441,6 +441,8 @@ export const ClientSettingsSchema = Schema.Struct({
   chatWidth: ChatWidth.pipe(Schema.withDecodingDefault(Effect.succeed("comfortable" as const))),
   // NV-CODE: which Tako-theme pet is shown; apps/web/src/nv/tako/pets.ts reads it.
   nvPet: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("all"))),
+  // NV-CODE: show macOS traffic-light window controls; hidden by default.
+  nvShowWindowControls: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   htmlPreviewWidth: HtmlPreviewWidth.pipe(
     Schema.withDecodingDefault(Effect.succeed("chat" as const)),
   ),
@@ -2439,6 +2441,7 @@ export const ClientSettingsPatch = Schema.Struct({
   diffColorScheme: Schema.optionalKey(DiffColorScheme),
   chatWidth: Schema.optionalKey(ChatWidth),
   nvPet: Schema.optionalKey(Schema.String),
+  nvShowWindowControls: Schema.optionalKey(Schema.Boolean),
   htmlPreviewWidth: Schema.optionalKey(HtmlPreviewWidth),
   effortDisplay: Schema.optionalKey(EffortDisplay),
   loadBalancingEnabled: Schema.optionalKey(Schema.Boolean),
