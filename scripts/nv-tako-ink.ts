@@ -15,7 +15,11 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
+import {
+  BUILT_IN_THEMES,
+  MOBILE_DEFAULT_THEME_ID,
+  T3_CODE_LIGHT_THEME_COLORS,
+} from "@t3tools/shared/themePalettes";
 
 const root = NodePath.resolve(import.meta.dirname, "..");
 const generatedFile = NodePath.join(root, "apps/web/src/nv/theme/takoInk.css.generated.ts");
@@ -96,9 +100,10 @@ function oklchToHex(color: Oklch): string {
     )
     .join("")}`;
 }
-function parseOklch(value: string): Oklch {
+function parseAccent(value: string): Oklch {
+  if (/^#[0-9a-f]{6}$/i.test(value)) return hexToOklch(value);
   const match = value.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/);
-  if (!match) throw new Error(`expected an oklch() accent, got ${value}`);
+  if (!match) throw new Error(`expected an oklch() or #rrggbb accent, got ${value}`);
   return { L: Number(match[1]), C: Number(match[2]), h: Number(match[3]) };
 }
 
@@ -1469,11 +1474,18 @@ const RECOLORED = [
   CREAM,
 ] as const;
 const INK_ACCENT = hexToOklch(LIGHT_ACCENT);
-const variants = BUILT_IN_THEMES.map((theme) => {
-  // The light accent plays the role of LIGHT_ACCENT (Phthalo dark) in Tako Ink.
-  const lightAccent =
-    theme.appearance === "light" ? theme.colors.accent : theme.variants?.light?.accent;
-  const accent = parseOklch(lightAccent ?? theme.colors.accent);
+const variantSources: ReadonlyArray<{ readonly id: string; readonly accent: string }> = [
+  { id: MOBILE_DEFAULT_THEME_ID, accent: T3_CODE_LIGHT_THEME_COLORS.accent },
+  ...BUILT_IN_THEMES.map((theme) => ({
+    id: theme.id,
+    // The light accent plays the role of LIGHT_ACCENT (Phthalo dark) in Tako Ink.
+    accent:
+      (theme.appearance === "light" ? theme.colors.accent : theme.variants?.light?.accent) ??
+      theme.colors.accent,
+  })),
+];
+const variants = variantSources.map(({ id, accent: rawAccent }) => {
+  const accent = parseAccent(rawAccent);
   const chroma = Math.max(0.5, Math.min(2.5, accent.C / INK_ACCENT.C));
   const recolor = (hex: string) => {
     const { L, C } = hexToOklch(hex);
@@ -1481,7 +1493,7 @@ const variants = BUILT_IN_THEMES.map((theme) => {
   };
   const colors = Object.fromEntries(RECOLORED.map((hex) => [hex.slice(1), recolor(hex).slice(1)]));
   return {
-    themeId: theme.id,
+    themeId: id,
     colors,
     glowMatrix: glowMatrix(recolor(PHTHALO.dark), recolor(PHTHALO_PALE)),
   };

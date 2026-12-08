@@ -1,5 +1,5 @@
 import type { EnvironmentTheme } from "@t3tools/contracts";
-import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
+import { BUILT_IN_THEMES, MOBILE_DEFAULT_THEME_ID } from "@t3tools/shared/themePalettes";
 
 import type { ThemeAppearance, ThemeColors, ThemeDefinition } from "../../themePalette";
 import {
@@ -37,6 +37,7 @@ export const TAKO_INK_THEME_FILE: EnvironmentTheme = {
 
 /** "Tako Ocean" and friends: Tako Ink's look in one of T3 Code's built-in palettes. */
 export const takoVariantThemeId = (sourceThemeId: string) => `tako-${sourceThemeId}`;
+export const TAKO_DEFAULT_THEME_ID = takoVariantThemeId(MOBILE_DEFAULT_THEME_ID);
 
 type Recolor = (text: string) => string;
 
@@ -52,16 +53,29 @@ function recolorer(palette: (typeof TAKO_VARIANT_PALETTES)[number]): Recolor {
     );
 }
 
-const TAKO_VARIANTS = TAKO_VARIANT_PALETTES.flatMap((palette) => {
-  // A palette upstream removed stays out until the generator runs again.
-  const source = BUILT_IN_THEMES.find((theme) => theme.id === palette.themeId);
-  return source ? [{ source, recolor: recolorer(palette) }] : [];
-});
+interface TakoVariant {
+  readonly id: string;
+  readonly source: ThemeDefinition | null;
+  readonly recolor: Recolor;
+}
+
+const TAKO_VARIANTS: ReadonlyArray<TakoVariant> = TAKO_VARIANT_PALETTES.flatMap(
+  (palette): ReadonlyArray<TakoVariant> => {
+    if (palette.themeId === MOBILE_DEFAULT_THEME_ID) {
+      return [{ id: TAKO_DEFAULT_THEME_ID, source: null, recolor: recolorer(palette) }];
+    }
+    // A palette upstream removed stays out until the generator runs again.
+    const source = BUILT_IN_THEMES.find((theme) => theme.id === palette.themeId);
+    return source
+      ? [{ id: takoVariantThemeId(source.id), source, recolor: recolorer(palette) }]
+      : [];
+  },
+);
 
 /** Themes NV-CODE ships beside upstream's built-ins, in card order. */
 export const NV_BUILT_IN_THEME_IDS: ReadonlySet<string> = new Set([
   TAKO_INK_THEME_ID,
-  ...TAKO_VARIANTS.map(({ source }) => takoVariantThemeId(source.id)),
+  ...TAKO_VARIANTS.map(({ id }) => id),
 ]);
 
 type SpriteMap = Readonly<Record<string, string>>;
@@ -83,7 +97,7 @@ export function takoSpritesFor(themeId: string): TakoSprites | null {
   if (themeId === TAKO_INK_THEME_ID) return TAKO_INK_SPRITES;
   const cached = variantSprites.get(themeId);
   if (cached) return cached;
-  const variant = TAKO_VARIANTS.find(({ source }) => takoVariantThemeId(source.id) === themeId);
+  const variant = TAKO_VARIANTS.find(({ id }) => id === themeId);
   if (!variant) return null;
   const recolorMap = (map: SpriteMap) =>
     Object.fromEntries(Object.entries(map).map(([name, url]) => [name, variant.recolor(url)]));
@@ -109,6 +123,7 @@ export function nvBuiltInThemeDefinitions(palette: {
     canvas: string,
     accent: string,
   ) => ThemeColors;
+  readonly getStandardThemeColors: (appearance: ThemeAppearance) => ThemeColors;
 }): ReadonlyArray<ThemeDefinition> {
   const takoInk = palette.environmentThemeDefinition(TAKO_INK_THEME_FILE);
   return [
@@ -118,11 +133,22 @@ export function nvBuiltInThemeDefinitions(palette: {
         light: palette.createVividThemeColors("light", LIGHT_CANVAS, LIGHT_ACCENT),
       },
     },
-    ...TAKO_VARIANTS.map(({ source, recolor }) => {
-      const { sidebarArtwork: _sidebarArtwork, ...palette } = source;
+    ...TAKO_VARIANTS.map(({ id, source, recolor }) => {
+      if (!source) {
+        return {
+          id,
+          // oxlint-disable-next-line t3code/no-untranslated-copy -- a theme name, untranslated like upstream's palette labels
+          label: "Tako T3 Code",
+          appearance: "light" as const,
+          colors: palette.getStandardThemeColors("light"),
+          variants: { dark: palette.getStandardThemeColors("dark") },
+          css: recolor(TAKO_INK_CSS),
+        };
+      }
+      const { sidebarArtwork: _sidebarArtwork, ...sourcePalette } = source;
       return {
-        ...palette,
-        id: takoVariantThemeId(source.id),
+        ...sourcePalette,
+        id,
         // oxlint-disable-next-line t3code/no-untranslated-copy -- a theme name, untranslated like upstream's palette labels
         label: `Tako ${source.label}`,
         css: recolor(TAKO_INK_CSS),

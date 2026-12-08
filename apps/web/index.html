@@ -116,7 +116,7 @@
               chrome: "oklch(0.245899 0.019144 42.044)",
             },
           },
-          // NV-CODE: Tako Ink (src/nv/theme); src/nv/theme/takoInk.test.ts keeps these in sync.
+          // NV-CODE: Tako Ink & Tako T3 Code (src/nv/theme); src/nv/theme/takoInk.test.ts keeps these in sync.
           "tako-ink": {
             dark: {
               background: "oklch(0.20717 0.025167 204.47)",
@@ -129,6 +129,20 @@
               foreground: "oklch(0.198716 0.017546 209.033)",
               accent: "oklch(0.451523 0.071578 204.144)",
               chrome: "oklch(0.959905 0.006541 208.783)",
+            },
+          },
+          "tako-t3-code": {
+            light: {
+              background: "oklch(0.991069 0 0)",
+              foreground: "oklch(0.273936 0.005477 286.033)",
+              accent: "oklch(0.487701 0.217531 264.105)",
+              chrome: "oklch(0.991069 0 0)",
+            },
+            dark: {
+              background: "oklch(0 0 0)",
+              foreground: "oklch(0.970151 0 0)",
+              accent: "oklch(0.570912 0.210134 263.99)",
+              chrome: "oklch(0.144788 0 0)",
             },
           },
           iris: {
@@ -148,7 +162,7 @@
         };
         // NV-CODE: each Tako variant ("tako-ocean", ...) paints with its source palette.
         for (const id of Object.keys(BUILT_IN_THEME_PALETTES)) {
-          if (id !== "tako-ink")
+          if (!id.startsWith("tako-"))
             BUILT_IN_THEME_PALETTES[`tako-${id}`] = BUILT_IN_THEME_PALETTES[id];
         }
         const BUILT_IN_THEME_MODES = Object.fromEntries(

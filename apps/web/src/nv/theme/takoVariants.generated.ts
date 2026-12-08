@@ -6,6 +6,20 @@ export const TAKO_INK_GLOW_MATRIX =
 /** One per T3 Code built-in palette: [Tako Ink colour, variant colour] as hex without #. */
 export const TAKO_VARIANT_PALETTES = [
   {
+    themeId: "t3-code",
+    colors: [
+      ["126168", "1f4ab7"],
+      ["418186", "426fd5"],
+      ["092d31", "0d2258"],
+      ["0b3337", "0f2762"],
+      ["71a0a4", "6e94e4"],
+      ["a0c0c3", "9db9f2"],
+      ["d0dfe1", "cedcf8"],
+      ["eef4f5", "edf3fe"],
+    ],
+    glowMatrix: "0.898 0 0 0 0.122 0.791 0 0 0 0.290 0.421 0 0 0 0.718 60 -60 0 0 0.5",
+  },
+  {
     themeId: "t3-chat",
     colors: [
       ["126168", "9c0751"],

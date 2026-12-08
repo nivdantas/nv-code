@@ -13,6 +13,7 @@ import { useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
 import { resolveThemeHalf } from "~/themePalette";
 import {
+  TAKO_DEFAULT_THEME_ID,
   TAKO_INK_THEME_ID,
   type TakoSprites,
   takoSpritesFor,
@@ -59,6 +60,9 @@ export function PetSettingsRow() {
   const sprites =
     activeSprites ??
     takoSpritesFor(takoVariantThemeId(activeThemeId)) ??
+    (activeThemeId === "system" || activeThemeId === "light" || activeThemeId === "dark"
+      ? takoSpritesFor(TAKO_DEFAULT_THEME_ID)
+      : null) ??
     takoSpritesFor(TAKO_INK_THEME_ID)!;
   const choice = resolveNvPetChoice(settings.nvPet);
   const label = (option: NvPetChoice) => {

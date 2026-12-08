@@ -1279,6 +1279,7 @@ export function updateThemeColorFamily(
 export const NV_BUILT_IN_THEME_DEFINITIONS = nvBuiltInThemeDefinitions({
   environmentThemeDefinition,
   createVividThemeColors,
+  getStandardThemeColors,
 });
 const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = [
   ...BUILT_IN_THEMES,

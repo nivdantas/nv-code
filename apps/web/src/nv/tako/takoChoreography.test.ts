@@ -85,8 +85,12 @@ describe("takoChoreography", () => {
   it("sizes the companion stage strictly within ChatCanvas's left gutter and hides when cramped", () => {
     // Narrow or details-card-shifted gutters hide the stage rather than overlapping chat.
     expect(resolveTakoStageGeometry(48)).toBeNull();
-    expect(resolveTakoStageGeometry(120)).toBeNull();
-    expect(resolveTakoStageGeometry(159)).toBeNull();
+    expect(resolveTakoStageGeometry(100)).toBeNull();
+    expect(resolveTakoStageGeometry(115)).toBeNull();
+
+    const tight = resolveTakoStageGeometry(152);
+    expect(tight).toEqual({ gutterWidth: 124, petPx: 1.5 });
+    expect(12 + tight!.gutterWidth).toBeLessThanOrEqual(152 - 16);
 
     const compact = resolveTakoStageGeometry(200);
     expect(compact).toEqual({ gutterWidth: 172, petPx: 2 });

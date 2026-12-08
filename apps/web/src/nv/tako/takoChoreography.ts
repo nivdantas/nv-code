@@ -512,7 +512,8 @@ export interface TakoStageGeometry {
 
 const STAGE_LEFT_INSET = 12;
 const STAGE_CHAT_GAP = 16;
-const MIN_STAGE_WIDTH = 132;
+const MIN_STAGE_WIDTH = 88;
+const MEDIUM_STAGE_WIDTH = 132;
 const WIDE_STAGE_WIDTH = 260;
 
 export function resolveTakoStageGeometry(chatLeft: number): TakoStageGeometry | null {
@@ -520,7 +521,7 @@ export function resolveTakoStageGeometry(chatLeft: number): TakoStageGeometry | 
   if (gutterWidth < MIN_STAGE_WIDTH) return null;
   return {
     gutterWidth,
-    petPx: gutterWidth >= WIDE_STAGE_WIDTH ? 2.5 : 2,
+    petPx: gutterWidth >= WIDE_STAGE_WIDTH ? 2.5 : gutterWidth >= MEDIUM_STAGE_WIDTH ? 2 : 1.5,
   };
 }
 
