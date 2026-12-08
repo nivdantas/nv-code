@@ -64,9 +64,10 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
 const DESKTOP_APP_ID = "com.t3tools.t3code";
-const NV_CODE_MAC_APP_ID = "com.nivdantas.nv-code";
-const NV_CODE_MAC_APP_NAME = "NV-CODE";
+const NV_CODE_APP_ID = "com.nivdantas.nv-code";
+const NV_CODE_APP_NAME = "NV-CODE";
 const NV_CODE_ICON = "apps/web/public/nv-code-icon.png";
+const NV_CODE_WINDOWS_ICON = "assets/nv/nv-code-windows.ico";
 const APPLE_TEAM_ID_PATTERN = /^[A-Z0-9]{10}$/u;
 
 const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
@@ -1306,7 +1307,7 @@ export function resolveMacPasskeySigningConfiguration(
   }
 
   return {
-    appId: NV_CODE_MAC_APP_ID,
+    appId: NV_CODE_APP_ID,
     teamId,
     rpDomains: uniqueRpDomains,
     provisioningProfilePath,
@@ -2122,6 +2123,10 @@ const NativeMarkerManifest = Schema.Struct({
   dependencies: Schema.optional(Schema.Record(Schema.String, Schema.String)),
   optionalDependencies: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 });
+const decodeServerSourceMap = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Struct({ sources: Schema.Array(Schema.String) })),
+);
+
 const decodeNativeMarkerManifest = Schema.decodeUnknownOption(
   Schema.fromJsonString(NativeMarkerManifest),
 );
@@ -2780,14 +2785,14 @@ export function resolveDesktopBuildIconAssets(version: string): DesktopBuildIcon
     return {
       macIconPng: NV_CODE_ICON,
       linuxIconPng: BRAND_ASSET_PATHS.nightlyLinuxIconPng,
-      windowsIconIco: BRAND_ASSET_PATHS.nightlyWindowsIconIco,
+      windowsIconIco: NV_CODE_WINDOWS_ICON,
     };
   }
 
   return {
     macIconPng: NV_CODE_ICON,
     linuxIconPng: BRAND_ASSET_PATHS.productionLinuxIconPng,
-    windowsIconIco: BRAND_ASSET_PATHS.productionWindowsIconIco,
+    windowsIconIco: NV_CODE_WINDOWS_ICON,
   };
 }
 
@@ -2806,7 +2811,15 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
   return `${trimmed.slice(0, versionSeparator)}/${trimmed.slice(versionSeparator + 1)}`;
 }
 
-export function resolveDesktopProductName(version: string): string {
+/** NV-CODE brands its macOS and Windows apps; Linux keeps upstream's name for now. */
+const isNvBrandedPlatform = (platform: typeof BuildPlatform.Type) =>
+  platform === "mac" || platform === "win";
+
+export function resolveDesktopProductName(
+  version: string,
+  platform: typeof BuildPlatform.Type,
+): string {
+  if (isNvBrandedPlatform(platform)) return NV_CODE_APP_NAME;
   return resolveDesktopUpdateChannel(version) === "nightly"
     ? "T3 Code (Nightly)"
     : (desktopPackageJson.productName ?? "T3 Code");
@@ -2830,12 +2843,11 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
 ) {
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
-    appId: platform === "mac" ? NV_CODE_MAC_APP_ID : DESKTOP_APP_ID,
-    productName: platform === "mac" ? NV_CODE_MAC_APP_NAME : resolveDesktopProductName(version),
-    artifactName:
-      platform === "mac"
-        ? "NV-CODE-${version}-${arch}.${ext}"
-        : "T3-Code-${version}-${arch}.${ext}",
+    appId: isNvBrandedPlatform(platform) ? NV_CODE_APP_ID : DESKTOP_APP_ID,
+    productName: resolveDesktopProductName(version, platform),
+    artifactName: isNvBrandedPlatform(platform)
+      ? "NV-CODE-${version}-${arch}.${ext}"
+      : "T3-Code-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -2903,15 +2915,15 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       extendInfo: {
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
-        NSLocalNetworkUsageDescription: `${NV_CODE_MAC_APP_NAME} connects to devices on your local network for remote environments and commands run by terminals and coding agents.`,
-        NSCalendarsUsageDescription: `Commands you run in ${NV_CODE_MAC_APP_NAME} may need access to your calendars.`,
-        NSCalendarsFullAccessUsageDescription: `Commands you run in ${NV_CODE_MAC_APP_NAME} may need to read and write your calendar events.`,
-        NSCalendarsWriteOnlyAccessUsageDescription: `Commands you run in ${NV_CODE_MAC_APP_NAME} may need to add events to your calendars.`,
-        NSScreenCaptureUsageDescription: `${NV_CODE_MAC_APP_NAME} captures the active window when you use the window capture shortcut.`,
-        NSCameraUsageDescription: `${NV_CODE_MAC_APP_NAME} lets commands run by terminals and coding agents use the camera.`,
-        NSMicrophoneUsageDescription: `${NV_CODE_MAC_APP_NAME} lets commands run by terminals and coding agents use the microphone.`,
-        NSAppleEventsUsageDescription: `${NV_CODE_MAC_APP_NAME} lets commands run by terminals and coding agents control other apps.`,
-        NSSpeechRecognitionUsageDescription: `${NV_CODE_MAC_APP_NAME} transcribes your dictation on this Mac when you choose Apple Speech.`,
+        NSLocalNetworkUsageDescription: `${NV_CODE_APP_NAME} connects to devices on your local network for remote environments and commands run by terminals and coding agents.`,
+        NSCalendarsUsageDescription: `Commands you run in ${NV_CODE_APP_NAME} may need access to your calendars.`,
+        NSCalendarsFullAccessUsageDescription: `Commands you run in ${NV_CODE_APP_NAME} may need to read and write your calendar events.`,
+        NSCalendarsWriteOnlyAccessUsageDescription: `Commands you run in ${NV_CODE_APP_NAME} may need to add events to your calendars.`,
+        NSScreenCaptureUsageDescription: `${NV_CODE_APP_NAME} captures the active window when you use the window capture shortcut.`,
+        NSCameraUsageDescription: `${NV_CODE_APP_NAME} lets commands run by terminals and coding agents use the camera.`,
+        NSMicrophoneUsageDescription: `${NV_CODE_APP_NAME} lets commands run by terminals and coding agents use the microphone.`,
+        NSAppleEventsUsageDescription: `${NV_CODE_APP_NAME} lets commands run by terminals and coding agents control other apps.`,
+        NSSpeechRecognitionUsageDescription: `${NV_CODE_APP_NAME} transcribes your dictation on this Mac when you choose Apple Speech.`,
         // macOS lists an app under Default web browser only when it opens web
         // pages as documents as well as http and https links (see protocols).
         CFBundleDocumentTypes: [
@@ -2925,7 +2937,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       },
       protocols: [
         {
-          name: NV_CODE_MAC_APP_NAME,
+          name: NV_CODE_APP_NAME,
           schemes: ["t3code", "t3code-dev"],
         },
         {
@@ -2949,7 +2961,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   if (platform === "mac" && target === "dmg") {
     buildConfig.dmg = {
       // Finder caches DMG backgrounds by volume name; give each installer its own.
-      title: `${NV_CODE_MAC_APP_NAME} ${version} Installer`,
+      title: `${NV_CODE_APP_NAME} ${version} Installer`,
       background: `dmg/dmg-background-${updateChannel}.png`,
       window: {
         width: 640,
@@ -3900,16 +3912,19 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
 
   // Inlined native loaders resolve relative to the bundle and can silently fall back to slower JS; reject them.
   {
-    const chunkNames = (yield* fs.readDirectory(distDirs.serverDist)).filter((entry) =>
-      entry.endsWith(".mjs"),
+    // The bundle is minified, so its module paths survive only in the source maps.
+    const sourceMapNames = (yield* fs.readDirectory(distDirs.serverDist)).filter((entry) =>
+      entry.endsWith(".mjs.map"),
     );
-    let totalRegions = 0;
+    let totalModules = 0;
     const inlined = new Set<string>();
     const inlinedPackages = new Set<string>();
-    for (const chunkName of chunkNames) {
-      const source = yield* fs.readFileString(path.join(distDirs.serverDist, chunkName));
-      const scan = findInlinedExternalPackages(source);
-      totalRegions += scan.regionCount;
+    for (const sourceMapName of sourceMapNames) {
+      const sourceMap = yield* decodeServerSourceMap(
+        yield* fs.readFileString(path.join(distDirs.serverDist, sourceMapName)),
+      );
+      const scan = findInlinedExternalPackages(sourceMap.sources);
+      totalModules += scan.moduleCount;
       for (const name of scan.inlined) inlined.add(name);
       for (const name of scan.inlinedPackages) inlinedPackages.add(name);
     }
@@ -3918,10 +3933,10 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
         packages: [...inlined].sort(),
       });
     }
-    // Zero regions means the marker scan failed, not that the bundle is clean.
-    if (totalRegions === 0) {
+    // Zero modules means the scan failed (no source maps), not that the bundle is clean.
+    if (totalModules === 0) {
       return yield* new InlinedExternalPackageError({
-        packages: ["<no module regions found; the bundle scan needs updating>"],
+        packages: ["<no source-mapped modules found; the bundle scan needs updating>"],
       });
     }
     const nativeInlined: string[] = [];
@@ -4088,9 +4103,9 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       ? path.join(stageAppDir, WINDOWS_SERVER_RESOURCE_SOURCE_DIR, WINDOWS_SERVER_ASAR_RESOURCE)
       : undefined;
   const stagePackageJson: StagePackageJson = {
-    ...(options.platform === "mac"
+    ...(isNvBrandedPlatform(options.platform)
       ? // Electron names its Safe Storage keychain item after this before app.setName runs.
-        { name: "nv-code", productName: NV_CODE_MAC_APP_NAME }
+        { name: "nv-code", productName: NV_CODE_APP_NAME }
       : { name: "t3code" }),
     version: appVersion,
     buildVersion: appVersion,
@@ -4281,7 +4296,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   if (options.platform === "win") {
     yield* validateWindowsPackagedPayload({
       stageDistDir,
-      appExecutableName: `${resolveDesktopProductName(appVersion)}.exe`,
+      appExecutableName: `${resolveDesktopProductName(appVersion, options.platform)}.exe`,
       targetArch: options.arch,
       appVersion,
       expectWslRuntime: bundlesWslRuntime({

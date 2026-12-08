@@ -265,7 +265,7 @@ export const resolveAntigravityCaBundle = Effect.fn("resolveAntigravityCaBundle"
   return undefined;
 });
 
-/** `agy usage` ignores GEMINI_HOME and reads its sign-in under `$HOME/.gemini`, so it runs with a private home unless falling back to macOS Keychain. */
+/** `agy usage` ignores GEMINI_HOME and reads its sign-in under `$HOME/.gemini`, so it runs with a private home unless falling back to the OS keyring (macOS Keychain or Windows Credential Manager). */
 export function antigravityUsageEnvironment(
   baseEnv: NodeJS.ProcessEnv,
   home: string,
@@ -277,7 +277,7 @@ export function antigravityUsageEnvironment(
     if (!removedEnvironmentKeys.has(key.toUpperCase())) environment[key] = value;
   }
   if (options?.useKeyring) {
-    // Keep the user's real HOME and clear SSH_CONNECTION so macOS Security.framework finds login.keychain-db.
+    // Keep the user's real HOME/USERPROFILE and clear SSH_CONNECTION so agy uses the OS keyring.
     delete environment.SSH_CONNECTION;
     return {
       ...environment,
