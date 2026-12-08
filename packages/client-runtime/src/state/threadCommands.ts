@@ -54,6 +54,7 @@ import {
   revertThreadCheckpoint,
   setThreadInteractionMode,
   setThreadRuntimeMode,
+  setThreadGroup,
   setThreadToolOverrides,
   pinThread,
   reorderPinnedThread,
@@ -396,8 +397,8 @@ export function createThreadEnvironmentAtoms<R, E>(
       scheduler,
       concurrency,
     }),
-    setGroup: createEnvironmentCommand(runtime, {
-      label: "environment-data:commands:thread:set-group",
+    setWorkerGroup: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:set-worker-group",
       execute: withShellReceipt(
         (input: UpdateThreadMetadataInput & { readonly groupedUnderThreadId: ThreadId | null }) =>
           updateThreadMetadata(input),
@@ -444,6 +445,12 @@ export function createThreadEnvironmentAtoms<R, E>(
     setInteractionMode: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-interaction-mode",
       execute: setThreadInteractionMode,
+      scheduler,
+      concurrency,
+    }),
+    setGroup: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:set-group",
+      execute: setThreadGroup,
       scheduler,
       concurrency,
     }),
@@ -740,7 +747,7 @@ export function createThreadEnvironmentAtoms<R, E>(
       activeOrderKey: input.orderKey,
       activeOrderAt: now,
     })),
-    setGroup: optimistic.wrap(commands.setGroup, (thread, input) => ({
+    setWorkerGroup: optimistic.wrap(commands.setWorkerGroup, (thread, input) => ({
       ...thread,
       groupedUnderThreadId: input.groupedUnderThreadId,
     })),
