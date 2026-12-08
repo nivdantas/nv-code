@@ -59,7 +59,7 @@ Antigravity limits: `antigravityAuthSupport.ts` and `antigravityUsageLimits.ts` 
 
 ## Theme hooks
 
-Tako Ink styles the app only through stable hooks, never Tailwind classes, SVG details or translated labels: `data-workspace-area`, `data-nv-draft`, `data-chat-provider-model-picker`, `data-provider-driver`, `data-thread-details-section`, `data-usage-*`, `data-sidebar-row="shelf:*"`, `data-right-panel-tab-list`, `data-active-tab`, `role="tab"`, `data-slot="scroll-area-thumb"`, `data-chat-width`. If upstream renames one, fix the hook, not the CSS. To change the theme, edit `scripts/nv-tako-ink.ts` and run `vp run theme:nv`. `vp run theme:nv:check` fails when the generated file is stale. `node scripts/nv-tako-ink.ts --json <file>` writes a theme file for stock T3 Code.
+Tako Ink styles the app only through stable hooks, never Tailwind classes, SVG details or translated labels: `data-workspace-area`, `data-nv-draft`, `data-chat-provider-model-picker`, `data-provider-driver`, `data-thread-details-section`, `data-usage-*`, `data-sidebar-row="shelf:*"`, `data-right-panel-tab-list`, `data-active-tab`, `role="tab"`, `data-slot="scroll-area-thumb"`, `data-chat-width`. If upstream renames one, fix the hook, not the CSS. To change the theme, edit `scripts/nv-tako-ink.ts` and run `vp run theme:nv`. `vp run theme:nv:check` fails when the generated file is stale; the root `vite.config.ts` keeps the formatter off it so commits do not reformat it. `node scripts/nv-tako-ink.ts --json <file>` writes a theme file for stock T3 Code.
 
 ## Taking upstream updates
 
