@@ -8,7 +8,13 @@ import {
   resolveThemeAppearance,
   toCanonicalThemeColor,
 } from "../../themePalette";
-import { TAKO_INK_THEME_FILE, TAKO_INK_THEME_ID } from "./takoInk";
+import {
+  NV_BUILT_IN_THEME_IDS,
+  TAKO_INK_THEME_FILE,
+  TAKO_INK_THEME_ID,
+  takoSpritesFor,
+} from "./takoInk";
+import { TAKO_VARIANT_PALETTES } from "./takoVariants.generated";
 
 function scriptBody(pattern: RegExp): string {
   const body = indexHtml.match(pattern)?.[1];
@@ -66,14 +72,14 @@ describe("Tako Ink default", () => {
     expect(result.themeId).toBeUndefined();
   });
 
-  it("keeps the boot splash in sync with the palette", () => {
-    const definition = getThemeDefinition(TAKO_INK_THEME_ID)!;
+  it.each([...NV_BUILT_IN_THEME_IDS])("keeps the %s boot splash in sync with the palette", (id) => {
+    const definition = getThemeDefinition(id)!;
     const actual: Record<string, unknown> = {};
     const expected: Record<string, unknown> = {};
     for (const mode of ["dark", "light"] as const) {
       const colors = getThemeColorsForMode(definition, mode)!;
       const result = boot(
-        { "t3code:theme": TAKO_INK_THEME_ID, "t3code:theme-appearance-mode": mode },
+        { "t3code:theme": id, "t3code:theme-appearance-mode": mode },
         mode === "dark",
       );
       expect(result.isDark).toBe(mode === "dark");
@@ -100,6 +106,17 @@ describe("Tako Ink default", () => {
       expect(hue(light[role])).toBeGreaterThan(190);
       expect(hue(light[role])).toBeLessThan(220);
     }
+  });
+
+  it("has a Tako variant of every built-in palette that repaints all of Tako Ink's greens", () => {
+    const inkGreens = TAKO_VARIANT_PALETTES[0]!.colors.map(([from]) => from);
+    for (const palette of TAKO_VARIANT_PALETTES) {
+      const id = `tako-${palette.themeId}`;
+      const painted = [getThemeDefinition(id)!.css!, ...Object.values(takoSpritesFor(id)!.tako)];
+      for (const text of painted)
+        for (const green of inkGreens) expect(text).not.toMatch(new RegExp(`(#|%23)${green}`));
+    }
+    expect(NV_BUILT_IN_THEME_IDS.size).toBe(TAKO_VARIANT_PALETTES.length + 1);
   });
 
   it("resolves its dark base like the runtime when no mode is stored", () => {

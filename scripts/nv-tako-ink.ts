@@ -6,7 +6,8 @@
 // chat's left gutter.
 //
 //   node scripts/nv-tako-ink.ts                 writes apps/web/src/nv/theme/takoInk.css.generated.ts
-//   node scripts/nv-tako-ink.ts --check         fails when that file is stale
+//                                               and takoVariants.generated.ts
+//   node scripts/nv-tako-ink.ts --check         fails when either file is stale
 //   node scripts/nv-tako-ink.ts --json <file>   also writes a published theme file (any T3 Code build)
 //
 // The CSS styles the app through stable data-* hooks only (see FORK.md, "Theme hooks"), so an
@@ -14,8 +15,11 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
+import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
+
 const root = NodePath.resolve(import.meta.dirname, "..");
 const generatedFile = NodePath.join(root, "apps/web/src/nv/theme/takoInk.css.generated.ts");
+const variantsFile = NodePath.join(root, "apps/web/src/nv/theme/takoVariants.generated.ts");
 
 type Cell = string; // "c,r"
 type Layers = Map<string, Set<Cell>>;
@@ -41,6 +45,62 @@ function bayerMatrix(size: number): number[][] {
 }
 const B16 = bayerMatrix(16);
 const bayer = (x: number, y: number) => (B16[y & 15]![x & 15]! + 0.5) / 256;
+
+// sRGB hex <-> OKLCH, enough to recolour the palette for the Tako variants.
+type Oklch = { readonly L: number; readonly C: number; readonly h: number };
+const hexToRgb = (hex: string) =>
+  [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+const toLinear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const fromLinear = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+function hexToOklch(hex: string): Oklch {
+  const [r, g, b] = hexToRgb(hex).map(toLinear) as [number, number, number];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return { L, C: Math.hypot(A, B), h: ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360 };
+}
+function oklchToLinear({ L, C, h }: Oklch): [number, number, number] {
+  const A = C * Math.cos((h * Math.PI) / 180);
+  const B = C * Math.sin((h * Math.PI) / 180);
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+}
+/** Lowers chroma until the colour fits sRGB, keeping lightness and hue. */
+function oklchToHex(color: Oklch): string {
+  const fits = (c: number) =>
+    oklchToLinear({ ...color, C: c }).every((v) => v >= -1e-4 && v <= 1 + 1e-4);
+  let C = color.C;
+  if (!fits(C)) {
+    let lo = 0;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + C) / 2;
+      if (fits(mid)) lo = mid;
+      else C = mid;
+    }
+    C = lo;
+  }
+  return `#${oklchToLinear({ ...color, C })
+    .map((v) =>
+      Math.round(fromLinear(Math.max(0, Math.min(1, v))) * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+function parseOklch(value: string): Oklch {
+  const match = value.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/);
+  if (!match) throw new Error(`expected an oklch() accent, got ${value}`);
+  return { L: Number(match[1]), C: Number(match[2]), h: Number(match[3]) };
+}
 
 // Colours: Phthalocyanine Green G 5-swatch palette (#126168, #418186, #71a0a4, #a0c0c3, #d0dfe1).
 const PHTHALO = { light: "#71a0a4", mid: "#418186", dark: "#126168" } as const;
@@ -729,6 +789,15 @@ function alertBubbleSvg(art: ReadonlyArray<string>): string {
   return svg(layers, ALERT_ROWS, ALERT_COLS);
 }
 
+/** Glow colour follows coverage R (0..0.55): `edge` at the rim to `centre` in the middle. */
+function glowMatrix(edgeHex: string, centreHex: string): string {
+  const edge = hexToRgb(edgeHex);
+  const centre = hexToRgb(centreHex);
+  const channel = (i: number) =>
+    `${((centre[i]! - edge[i]!) / 0.55).toFixed(3)} 0 0 0 ${edge[i]!.toFixed(3)}`;
+  return [channel(0), channel(1), channel(2), "60 -60 0 0 0.5"].join(" ");
+}
+
 /**
  * The home glow as one SVG: an 8x8 Bayer threshold against an elliptical coverage gradient,
  * binarised by a filter. Same dot size and Phthalocyanine Green G tones as nv-grain.png.
@@ -745,12 +814,7 @@ function glowSvg(alpha: number): string {
     }
   const W = 384;
   const H = 224;
-  // Colour follows coverage R (0..0.55): edge #126168 to centre #a0c0c3 (through #418186 and #71a0a4).
-  const edge = [0x12, 0x61, 0x68].map((v) => v / 255);
-  const centre = [0xa0, 0xc0, 0xc3].map((v) => v / 255);
-  const channel = (i: number) =>
-    `${((centre[i]! - edge[i]!) / 0.55).toFixed(3)} 0 0 0 ${edge[i]!.toFixed(3)}`;
-  const matrix = [channel(0), channel(1), channel(2), "60 -60 0 0 0.5"].join(" ");
+  const matrix = glowMatrix(PHTHALO.dark, PHTHALO_PALE);
   return (
     `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${H}' width='${W}' height='${H}' shape-rendering='crispEdges'>` +
     `<defs><radialGradient id='g'><stop offset='0' stop-color='#9a0000'/><stop offset='.45' stop-color='#620000'/><stop offset='.78' stop-color='#1c0000'/><stop offset='1' stop-color='#000000'/></radialGradient>` +
@@ -1391,6 +1455,60 @@ ${SHELF} > .tabular-nums {
 }
 `;
 
+// Variants: each green moves to a built-in palette's accent hue at the same lightness, chroma
+// scaled by that accent. Cheeks, eyes, water, alerts and provider colours stay. The app rebuilds
+// each variant from Tako Ink's CSS and sprites with these maps instead of shipping copies.
+const RECOLORED = [
+  INK,
+  NORI,
+  PHTHALO.dark,
+  PHTHALO.mid,
+  PHTHALO.light,
+  PHTHALO_PALE,
+  CREAM_SHADE,
+  CREAM,
+] as const;
+const INK_ACCENT = hexToOklch(LIGHT_ACCENT);
+const variants = BUILT_IN_THEMES.map((theme) => {
+  // The light accent plays the role of LIGHT_ACCENT (Phthalo dark) in Tako Ink.
+  const lightAccent =
+    theme.appearance === "light" ? theme.colors.accent : theme.variants?.light?.accent;
+  const accent = parseOklch(lightAccent ?? theme.colors.accent);
+  const chroma = Math.max(0.5, Math.min(2.5, accent.C / INK_ACCENT.C));
+  const recolor = (hex: string) => {
+    const { L, C } = hexToOklch(hex);
+    return oklchToHex({ L, C: C * chroma, h: accent.h });
+  };
+  const colors = Object.fromEntries(RECOLORED.map((hex) => [hex.slice(1), recolor(hex).slice(1)]));
+  return {
+    themeId: theme.id,
+    colors,
+    glowMatrix: glowMatrix(recolor(PHTHALO.dark), recolor(PHTHALO_PALE)),
+  };
+});
+const generatedVariants = `// Generated by scripts/nv-tako-ink.ts (vp run theme:nv). Do not edit.
+/** Tako Ink's glow colours, replaced by each variant's \`glowMatrix\`. */
+export const TAKO_INK_GLOW_MATRIX =
+  ${JSON.stringify(glowMatrix(PHTHALO.dark, PHTHALO_PALE))};
+
+/** One per T3 Code built-in palette: [Tako Ink colour, variant colour] as hex without #. */
+export const TAKO_VARIANT_PALETTES = [
+${variants
+  .map(
+    (v) => `  {
+    themeId: ${JSON.stringify(v.themeId)},
+    colors: [
+${Object.entries(v.colors)
+  .map(([from, to]) => `      [${JSON.stringify(from)}, ${JSON.stringify(to)}],`)
+  .join("\n")}
+    ],
+    glowMatrix: ${JSON.stringify(v.glowMatrix)},
+  },`,
+  )
+  .join("\n")}
+] as const;
+`;
+
 // Output.
 const MAX_THEME_CSS = 100_000;
 if (css.length > MAX_THEME_CSS)
@@ -1415,19 +1533,23 @@ export const ALERT_SPRITES = ${JSON.stringify(toDataUrlMap(alertSprites))} as co
 `;
 
 const args = process.argv.slice(2);
+const outputs: ReadonlyArray<readonly [string, string]> = [
+  [generatedFile, generated],
+  [variantsFile, generatedVariants],
+];
 if (args.includes("--check")) {
-  const current = NodeFS.existsSync(generatedFile)
-    ? NodeFS.readFileSync(generatedFile, "utf8")
-    : "";
-  if (current !== generated) {
-    console.error("takoInk.css.generated.ts is stale: run `vp run theme:nv`.");
-    process.exit(1);
-  }
-  console.log("Tako Ink CSS is up to date.");
+  const stale = outputs.filter(
+    ([file, text]) => !NodeFS.existsSync(file) || NodeFS.readFileSync(file, "utf8") !== text,
+  );
+  for (const [file] of stale)
+    console.error(`${NodePath.basename(file)} is stale: run \`vp run theme:nv\`.`);
+  if (stale.length > 0) process.exit(1);
+  console.log("Tako Ink CSS and variants are up to date.");
 } else {
   NodeFS.mkdirSync(NodePath.dirname(generatedFile), { recursive: true });
-  NodeFS.writeFileSync(generatedFile, generated);
+  for (const [file, text] of outputs) NodeFS.writeFileSync(file, text);
   console.log(`Tako Ink: ${css.length} chars, loop ${duration}`);
+  console.log(`Tako variants: ${variants.map((v) => v.themeId).join(", ")}`);
 }
 
 const jsonAt = args.indexOf("--json");

@@ -63,6 +63,8 @@ export interface ActivitySelectionInput {
   readonly companion: CompanionKind;
   readonly lastActivity: CompanionActivity | null;
   readonly isWorking: boolean;
+  /** No friend on stage, so no visits. */
+  readonly solo?: boolean;
   readonly rng?: () => number;
 }
 
@@ -121,7 +123,10 @@ export function pickNextActivity(input: ActivitySelectionInput): CompanionActivi
   const rng = input.rng ?? Math.random;
   const base = input.companion === "tako" ? TAKO_WEIGHTS : HACHIWARE_WEIGHTS;
   const candidates = base
-    .filter(([activity]) => activity !== input.lastActivity)
+    .filter(
+      ([activity]) =>
+        activity !== input.lastActivity && !(input.solo && activity === "visitFriend"),
+    )
     .map(([activity, weight]) => {
       if (!input.isWorking) return [activity, weight] as const;
       if (activity === "nap") return [activity, Math.max(4, Math.round(weight * 0.45))] as const;

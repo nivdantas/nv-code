@@ -146,6 +146,11 @@
             },
           },
         };
+        // NV-CODE: each Tako variant ("tako-ocean", ...) paints with its source palette.
+        for (const id of Object.keys(BUILT_IN_THEME_PALETTES)) {
+          if (id !== "tako-ink")
+            BUILT_IN_THEME_PALETTES[`tako-${id}`] = BUILT_IN_THEME_PALETTES[id];
+        }
         const BUILT_IN_THEME_MODES = Object.fromEntries(
           Object.entries(BUILT_IN_THEME_PALETTES).map(([id, palettes]) => [
             id,
@@ -161,7 +166,7 @@
           "ocean",
           "ember",
           "iris",
-          "tako-ink",
+          ...Object.keys(BUILT_IN_THEME_PALETTES).filter((id) => id.startsWith("tako-")),
           "t3-chat-dark",
           "t3-grove",
           "t3-ocean",
