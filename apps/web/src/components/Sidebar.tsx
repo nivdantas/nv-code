@@ -290,6 +290,7 @@ import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import { listOrchestratorWorkers } from "~/nv/orchestrator/rows";
 import { SidebarProfileTabs } from "~/nv/profiles/SidebarProfileTabs";
+import { isSameSplitThreadRef, useSplitViewStore } from "~/nv/splitView/splitViewStore";
 import {
   applyProfileScopeKeys,
   profileScopeKey,
@@ -1824,6 +1825,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       rangeSelectTo(threadKey, orderedThreadKeysRef.current, openThreadKey);
       return;
     }
+    if (event.altKey) {
+      event.preventDefault();
+      useSplitViewStore.getState().openSecondary(threadRef, routeThreadRef);
+      return;
+    }
+    const splitState = useSplitViewStore.getState();
+    if (splitState.secondaryThread !== null && splitState.focusedPane === "secondary") {
+      if (isSameSplitThreadRef(threadRef, routeThreadRef)) {
+        splitState.focusPane("primary");
+      } else {
+        splitState.openSecondary(threadRef, routeThreadRef);
+      }
+      return;
+    }
     // macOS keeps counting quick clicks across rows, so only the open row's trailing click is a double-click.
     if (isTrailingDoubleClick(event.detail) && routeThreadKey === threadKey) {
       return;
@@ -3324,6 +3339,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
         const wasPoppedOut = isThreadPoppedOut(threadRef);
+        const wasInSplit = isSameSplitThreadRef(
+          threadRef,
+          useSplitViewStore.getState().secondaryThread,
+        );
+        const canSplit = wasInSplit || threadKey !== routeThreadKey;
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             buildSidebarThreadMenuItems({
@@ -3353,6 +3373,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               canTurnIntoProject: canTurnThreadIntoProject(threadRef),
               canRename: !fromSearch,
               grouping: threadGroupingMenuState(thread),
+              canSplit,
+              isInSplit: wasInSplit,
               // With Labs off, an open window still offers its way back.
               canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
               isPoppedOut: wasPoppedOut,
@@ -3401,6 +3423,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "ungroup":
             void setThreadGroups(ungrouped([thread]));
+            return;
+          case "open-in-split":
+            if (wasInSplit) useSplitViewStore.getState().closeSecondary();
+            else useSplitViewStore.getState().openSecondary(threadRef, routeThreadRef);
             return;
           case "popout":
             if (wasPoppedOut) closeThreadPopout(threadRef);

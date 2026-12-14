@@ -93,6 +93,8 @@ import { openThreadFind } from "./chat/threadFindStore";
 import { opSessionCommandItem } from "~/nv/opSession/opSessionCommand";
 import { OP_SESSION_SETTINGS_PATH } from "~/nv/opSession/opSessionNavigation";
 import { screenshotModeCommandItem } from "~/nv/screenshot/screenshotModeCommand";
+import { splitViewCommandItems } from "~/nv/splitView/splitViewCommands";
+import { useSplitViewStore } from "~/nv/splitView/splitViewStore";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
@@ -476,6 +478,7 @@ function OpenCommandPaletteDialog(props: {
   const gt = useGT();
   const messages = useMessages();
   const router = useRouter();
+  const hasSplitPane = useSplitViewStore((state) => state.secondaryThread !== null);
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
   const { openChildSearch, setOpen } = props;
@@ -2099,6 +2102,15 @@ function OpenCommandPaletteDialog(props: {
   });
 
   actionItems.push(screenshotModeCommandItem(gt));
+  actionItems.push(
+    ...splitViewCommandItems(gt, {
+      router,
+      primaryThreadRef: activeThread
+        ? scopeThreadRef(activeThread.environmentId, activeThread.id)
+        : null,
+      hasSplitPane,
+    }),
+  );
   actionItems.push(opSessionCommandItem(gt, () => navigate({ to: OP_SESSION_SETTINGS_PATH })));
 
   for (const direction of [1, -1] as const) {

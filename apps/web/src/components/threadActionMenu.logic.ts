@@ -8,6 +8,7 @@ import { m, type MessageResolver } from "../i18n/messages";
 export type ThreadActionMenuId =
   | "find"
   | "popout"
+  | "open-in-split"
   | "new-thread-on-branch"
   | "turn-into-project"
   | "project-settings"
@@ -113,6 +114,9 @@ export interface ThreadActionMenuState {
   /** Labs pop-out windows are on, or the thread has a window to return from. */
   readonly canPopout?: boolean;
   readonly isPoppedOut?: boolean;
+  /** Whether this thread can be opened in or closed from NV-CODE's split view. */
+  readonly canSplit?: boolean;
+  readonly isInSplit?: boolean;
   /** False where no inline title editor is rendered, such as sidebar search results. */
   readonly canRename?: boolean;
   readonly grouped?: boolean;
@@ -179,6 +183,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "organize",
     "hand-off",
     "popout",
+    "open-in-split",
     "new-thread-on-branch",
     "project-settings",
     "mark-unread",
@@ -496,6 +501,16 @@ export function buildSidebarThreadMenuItems(
       ),
     ],
     [
+      ...(state.canSplit
+        ? [
+            {
+              id: "open-in-split" as const,
+              label: state.isInSplit
+                ? resolve(msg("Close split pane"))
+                : resolve(msg("Open in split view")),
+            },
+          ]
+        : []),
       ...(state.canPopout
         ? [
             {
@@ -559,6 +574,17 @@ export function buildThreadActionMenuItems(
       : []),
     ...(state.canFind
       ? [{ id: "find" as const, label: resolve(msg("Find in thread")), icon: "text-search" }]
+      : []),
+    ...(state.canSplit
+      ? [
+          {
+            id: "open-in-split" as const,
+            label: state.isInSplit
+              ? resolve(msg("Close split pane"))
+              : resolve(msg("Open in split view")),
+            icon: "columns-2",
+          },
+        ]
       : []),
     ...(state.canPopout && !state.isPoppedOut
       ? [

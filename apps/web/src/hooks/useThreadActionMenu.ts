@@ -24,6 +24,8 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
 
+import { readSplitFallbackCandidates } from "../nv/splitView/splitViewCommands";
+import { isSameSplitThreadRef, useSplitViewStore } from "../nv/splitView/splitViewStore";
 import { pickSnoozePreset, resolveSnoozePresets } from "../components/Sidebar.snooze";
 import {
   buildThreadActionMenuItems,
@@ -161,6 +163,10 @@ export function useThreadActionMenu(input: {
     const groups = joinableGroups([thread]);
     // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
     const wasPoppedOut = isThreadPoppedOut(threadRef);
+    const wasInSplit = isSameSplitThreadRef(
+      threadRef,
+      useSplitViewStore.getState().secondaryThread,
+    );
     const items = buildThreadActionMenuItems({
       canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
       canTriage: threadTriagePermitted(threadRef.environmentId),
@@ -168,6 +174,8 @@ export function useThreadActionMenu(input: {
       // With Labs off, an open window still offers its way back.
       canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
       isPoppedOut: wasPoppedOut,
+      canSplit: true,
+      isInSplit: wasInSplit,
       canRename: onStartRename !== undefined,
       ...(groups ? { grouped: !!thread.group, groups } : {}),
       branch: thread.branch ?? null,
@@ -249,6 +257,13 @@ export function useThreadActionMenu(input: {
           return;
         case "ungroup":
           void setThreadGroups(ungrouped([thread]));
+          return;
+        case "open-in-split":
+          if (wasInSplit) {
+            useSplitViewStore.getState().closeSecondary();
+          } else {
+            useSplitViewStore.getState().toggleSplit(threadRef, readSplitFallbackCandidates());
+          }
           return;
         case "find":
           onFind?.(threadRef);

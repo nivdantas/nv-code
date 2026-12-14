@@ -97,3 +97,26 @@
   background-size: 100% 100%;
   image-rendering: pixelated;
 }
+
+/* Split thread view: contain: layout traps each pane's fixed WorkspaceTitlebarControls inside
+   its own pane bounds while keeping portaled popovers/dialogs in document.body. */
+[data-nv-split-pane] {
+  contain: layout;
+}
+
+[data-nv-split-pane="secondary"] [data-chat-header] {
+  padding-left: 0.75rem;
+  padding-right: calc(var(--workspace-controls-right) + 12rem);
+}
+
+[data-nv-split-pane="secondary"] [data-workspace-titlebar-controls] {
+  right: calc(var(--workspace-controls-right) + 5.75rem);
+}
+
+[data-nv-split-pane="primary"] [data-workspace-titlebar-controls] {
+  right: 0.75rem;
+}
+
+[data-nv-split-pane][data-nv-split-focused="false"] [data-chat-header] {
+  opacity: 0.82;
+}

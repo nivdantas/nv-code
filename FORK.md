@@ -19,6 +19,7 @@ NV-CODE is T3 Code Nightly with a built-in Orchestrator, sidebar profiles, usage
 | `apps/web/src/nv/orchestrator/`   | Orchestrator menu, sidebar, home                                                                                           |
 | `packages/shared/src/nv/`         | `NV_TELEMETRY_ON_BY_DEFAULT`: product analytics and relay tracing are opt-in                                               |
 | `apps/web/src/nv/windowControls/` | macOS Appearance toggle for hiding or showing the native traffic-light window controls                                     |
+| `apps/web/src/nv/splitView/`      | Resizable side-by-side split thread view, persisted layout store, pane focus and command palette entries                   |
 | `apps/desktop/src/nv/`            | Data folder names, pre-rename Nightshift migration, Keychain key copy, and macOS traffic-light visibility sync             |
 | `scripts/nv-*.ts`                 | Fork tools: `i18n:nv`, `theme:nv`, `theme:nv:check`, `nv:touchpoints`, `nv:update` (`check`, `finish`, `build`, `install`) |
 
@@ -27,7 +28,8 @@ NV-CODE is T3 Code Nightly with a built-in Orchestrator, sidebar profiles, usage
 Web hooks, each a few lines:
 
 - `Sidebar.tsx` (profile scope and tabs, Orchestrator workers listed), `SidebarChrome.tsx`, `ChatView.tsx` (glow, widgets, home Orchestrator target, Tako + Hachiware stage), `DraftHeroHeadline.tsx` and `useComposerSend.ts` (home sends to the Orchestrator), `CommandPalette.tsx`, `appInit.tsx`, `__root.tsx`, `index.css`, `branding.ts`, `vite.config.ts`, `T3Wordmark.tsx` (re-exports the NV mark), `standalone-page.tsx`.
-- Keybinding `screenshotMode.toggle`: `packages/contracts/src/keybindings.ts`, `packages/shared/src/keybindings.ts` and `KeybindingsSettings.logic.ts`. One profile test is appended to `Sidebar.browser.test.tsx`.
+- Keybinding `screenshotMode.toggle` and split-view keybindings (`splitView.toggle`, `splitView.swap`, `splitView.focusOther`, `splitView.close`): `packages/contracts/src/keybindings.ts`, `packages/shared/src/keybindings.ts` and `KeybindingsSettings.logic.ts`. One profile test is appended to `Sidebar.browser.test.tsx`.
+- Split thread view: `ThreadRouteView.tsx` wraps the active thread in `SplitThreadLayout`, `Sidebar.tsx` adds Alt+click / focused-pane routing / context-menu entry, `threadActionMenu.logic.ts` and `useThreadActionMenu.ts` expose `"open-in-split"`, and `CommandPalette.tsx` adds the split-view commands.
 - Tako Ink and its variants as built-ins: `themePalette.ts` (reserved ids and built-in list), `ThemeSettings.tsx` (theme cards), `CommandPaletteThemeItems.tsx`, and `apps/web/index.html` (first-launch default, boot palette, dark base, and a `tako-<id>` alias of each built-in palette). `src/nv/theme/takoInk.test.ts` fails if a boot palette drifts from the runtime one.
 - Pet picker: the `nvPet` client setting in `packages/contracts/src/settings.ts`, its row in `AppearanceSettingsPanel.tsx`, its search entry in `settingsSearch.ts`, and the Appearance restore-defaults list in `SettingsPanels.tsx`.
 - macOS window controls toggle: the `nvShowWindowControls` client setting (default off) in `packages/contracts/src/settings.ts`, its row in `AppearanceSettingsPanel.tsx`, search entry in `settingsSearch.ts`, restore-defaults entry in `SettingsPanels.tsx`, titlebar inset gating in `AppSidebarLayout.tsx`, and Electron traffic-light sync in `DesktopWindow.ts` (`DesktopWindow.test.ts`) and `apps/desktop/src/ipc/methods/clientSettings.ts`.
