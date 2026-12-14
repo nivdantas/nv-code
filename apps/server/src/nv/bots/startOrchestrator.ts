@@ -60,13 +60,14 @@ export const startOrchestrator = Effect.gen(function* () {
       Effect.tapError((error) =>
         Effect.logWarning("Could not ensure the NV-CODE Orchestrator", error),
       ),
-      Effect.retry(
-        Schedule.exponential("10 seconds").pipe(
+      Effect.retry({
+        schedule: Schedule.exponential("10 seconds").pipe(
           Schedule.modifyDelay(({ duration }) =>
             Effect.succeed(Duration.min(duration, Duration.minutes(15))),
           ),
         ),
-      ),
+        times: 40,
+      }),
     ),
   );
 });

@@ -9,12 +9,13 @@ import {
 import {
   collectLimitAccounts,
   collectLimitPools,
+  type LimitPace,
   type LimitPoolWindow,
 } from "@t3tools/shared/usageLimits";
 import { formatResetsIn } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
-import { T, useGT, useLocale, useMessages } from "gt-react";
-import { ArrowUpRightIcon } from "lucide-react";
+import { msg, T, useGT, useLocale, useMessages } from "gt-react";
+import { ArrowUpRightIcon, GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useMediaQuery } from "~/hooks/useMediaQuery";
@@ -22,9 +23,40 @@ import { useNowMinute } from "~/hooks/useNowMinute";
 import { environmentPresentations } from "~/state/presentation";
 import { useUsage } from "~/state/usage";
 import { Button } from "~/components/ui/button";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
-import { PaceIcon } from "~/components/usage/UsageLimits";
 import { PROVIDER_PRESENTATION } from "~/components/usage/usageProviders";
+
+const PACE: Record<LimitPace, { readonly label: string; readonly icon: typeof GaugeIcon }> = {
+  ahead: {
+    label: msg("Ahead of pace: spending faster than the window elapses"),
+    icon: TrendingUpIcon,
+  },
+  on: { label: msg("On pace with the window"), icon: GaugeIcon },
+  under: {
+    label: msg("Under pace: headroom left for the rest of the window"),
+    icon: TrendingDownIcon,
+  },
+};
+
+function PaceIcon({ pace }: { readonly pace: LimitPace }) {
+  const Icon = PACE[pace].icon;
+  const m = useMessages();
+  return (
+    <SharedTooltipTrigger
+      render={
+        <span
+          role="img"
+          aria-label={m(PACE[pace].label)}
+          className="inline-flex text-muted-foreground"
+        />
+      }
+      label={m(PACE[pace].label)}
+    >
+      <Icon className="size-3.5" aria-hidden />
+    </SharedTooltipTrigger>
+  );
+}
 
 const ACTIVITY_DAYS = 28;
 const PRIMARY_PROVIDERS = [PROVIDER_PRESENTATION.codex, PROVIDER_PRESENTATION.claude];

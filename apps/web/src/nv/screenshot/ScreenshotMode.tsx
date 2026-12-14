@@ -35,6 +35,7 @@ const STATUS_LABELS = {
   offline: msg`Offline`,
   approval: msg`Needs approval`,
   input: msg`Needs input`,
+  action: msg`Action needed`,
   request: msg({ context: "thread status: guest request" })`Request`,
   preparing: msg`Setting up`,
   working: msg({ context: "thread status" })`Working`,

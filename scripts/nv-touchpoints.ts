@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot fork tool; synchronous Node APIs keep it small.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A one-shot fork tool; synchronous Node APIs keep it small.
 // Lists the upstream files NV-CODE changes and fails when one is missing from FORK.md, so
 // every touch point stays documented and a rebase knows where conflicts can come from.
 //

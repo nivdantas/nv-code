@@ -73,10 +73,13 @@ export function resolveBulkGroupLeader<
   return leadsWorkers ? null : leader;
 }
 
-export type ThreadGroupingAction = Extract<ThreadActionMenuId, "remove-from-group" | "ungroup">;
+export type ThreadGroupingAction = Extract<
+  ThreadActionMenuId,
+  "remove-from-group" | "ungroup-workers"
+>;
 
 export function isThreadGroupingAction(action: ThreadActionMenuId): action is ThreadGroupingAction {
-  return action === "remove-from-group" || action === "ungroup";
+  return action === "remove-from-group" || action === "ungroup-workers";
 }
 
 function reportFailure(title: string, result: Parameters<typeof isAtomCommandInterrupted>[0]) {
@@ -92,7 +95,9 @@ function reportFailure(title: string, result: Parameters<typeof isAtomCommandInt
 }
 
 export function useThreadGroupingActions() {
-  const setGroup = useOrchestrationCommand(threadEnvironment.setGroup, { reportFailure: false });
+  const setGroup = useOrchestrationCommand(threadEnvironment.setWorkerGroup, {
+    reportFailure: false,
+  });
   const setBotMuteChildren = useOrchestrationCommand(threadEnvironment.setBotMuteChildren, {
     reportFailure: false,
   });
@@ -115,7 +120,7 @@ export function useThreadGroupingActions() {
     switch (action) {
       case "remove-from-group":
         return reportFailure(m(msg("Failed to update group")), await group(threadRef, null));
-      case "ungroup": {
+      case "ungroup-workers": {
         const workers = workersOf(
           { environmentId: threadRef.environmentId, id: threadRef.threadId },
           readThreadShells(),

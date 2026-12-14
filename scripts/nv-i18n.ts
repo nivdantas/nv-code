@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot fork tool; synchronous Node APIs keep it small.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A one-shot fork tool; synchronous Node APIs keep it small.
 // Re-applies NV-CODE's own translations after `vp run i18n:generate`, so a rebase can take
 // upstream's catalogs as they are. Translations are keyed by their English source text.
 import * as NodeFS from "node:fs";

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off - install spawns a detached swap that outlives NV-CODE, which effect/process cannot do.
+// oxlint-disable effecttsgo/node-builtin-import -- install spawns a detached swap that outlives NV-CODE, which effect/process cannot do.
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
