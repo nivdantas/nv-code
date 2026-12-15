@@ -3,6 +3,7 @@ import { render } from "../../../test/render";
 import { ChatCanvasContext } from "~/components/chat/ChatCanvasContext";
 import { resolveChatCanvasLayout } from "~/components/chat/chatCanvasLayout";
 import { TAKO_INK_THEME_ID } from "../theme/takoInk";
+import { refreshTheme } from "~/hooks/useTheme";
 import { TakoStage } from "./TakoStage";
 
 function mountStage(input: {
@@ -54,6 +55,8 @@ function mountStage(input: {
 
 it("keeps TakoStage strictly inside the left gutter without widening the conversation container", async () => {
   localStorage.setItem("t3code:theme", TAKO_INK_THEME_ID);
+  // useTheme caches its snapshot at import.
+  refreshTheme();
   try {
     const wide = mountStage({ width: 1360 });
     await using wideScreen = await render(wide.element);
@@ -93,5 +96,6 @@ it("keeps TakoStage strictly inside the left gutter without widening the convers
     expect(shiftedConv.scrollWidth).toBe(shiftedConv.clientWidth);
   } finally {
     localStorage.removeItem("t3code:theme");
+    refreshTheme();
   }
 });

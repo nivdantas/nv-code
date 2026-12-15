@@ -6,14 +6,13 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { isListedThreadLineage, type ScopedThreadRef, type ThreadId } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { type M, msg, useMessages } from "gt-react";
 
 import type {
   ThreadActionMenuId,
   ThreadActionMenuState,
 } from "../components/threadActionMenu.logic";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
-import { m } from "../i18n/messages";
 import { readThreadShells } from "../state/entities";
 import { threadEnvironment } from "../state/threads";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
@@ -82,7 +81,11 @@ export function isThreadGroupingAction(action: ThreadActionMenuId): action is Th
   return action === "remove-from-group" || action === "ungroup-workers";
 }
 
-function reportFailure(title: string, result: Parameters<typeof isAtomCommandInterrupted>[0]) {
+function reportFailure(
+  title: string,
+  result: Parameters<typeof isAtomCommandInterrupted>[0],
+  m: M,
+) {
   if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
   toastManager.add(
     stackedThreadToast({
@@ -95,6 +98,7 @@ function reportFailure(title: string, result: Parameters<typeof isAtomCommandInt
 }
 
 export function useThreadGroupingActions() {
+  const m = useMessages();
   const setGroup = useOrchestrationCommand(threadEnvironment.setWorkerGroup, {
     reportFailure: false,
   });
@@ -113,13 +117,13 @@ export function useThreadGroupingActions() {
       environmentId: threadRef.environmentId,
       input: { threadId: threadRef.threadId, botMuteChildren: muted },
     });
-    reportFailure(m(msg("Failed to update Bot")), result);
+    reportFailure(m(msg("Failed to update Bot")), result, m);
   };
 
   const run = async (action: ThreadGroupingAction, threadRef: ScopedThreadRef) => {
     switch (action) {
       case "remove-from-group":
-        return reportFailure(m(msg("Failed to update group")), await group(threadRef, null));
+        return reportFailure(m(msg("Failed to update group")), await group(threadRef, null), m);
       case "ungroup-workers": {
         const workers = workersOf(
           { environmentId: threadRef.environmentId, id: threadRef.threadId },
@@ -130,7 +134,7 @@ export function useThreadGroupingActions() {
             { environmentId: member.environmentId, threadId: member.id },
             null,
           );
-          reportFailure(m(msg("Failed to update group")), result);
+          reportFailure(m(msg("Failed to update group")), result, m);
         }
         return;
       }
@@ -146,7 +150,7 @@ export function useThreadGroupingActions() {
       if (member.environmentId !== leader.environmentId || member.threadId === leader.threadId) {
         continue;
       }
-      reportFailure(m(msg("Failed to update group")), await group(member, leader.threadId));
+      reportFailure(m(msg("Failed to update group")), await group(member, leader.threadId), m);
     }
   };
 

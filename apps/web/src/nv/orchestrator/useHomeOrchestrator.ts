@@ -9,13 +9,12 @@ import type { EnvironmentId, ModelSelection } from "@t3tools/contracts";
 import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
 import { useNavigate } from "@tanstack/react-router";
 import { Atom } from "effect/reactivity";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 import { useState } from "react";
 
 import type { SideChatMessage } from "~/components/chat/useSideChat";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { useComposerDraftStore, type DraftId } from "~/composerDraftStore";
-import { m } from "~/i18n/messages";
 import { newMessageId } from "~/lib/utils";
 import { threadEnvironment, environmentThreadShells } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
@@ -37,6 +36,7 @@ export function useHomeOrchestrator(
   environmentId: EnvironmentId,
   isScratchDraft: boolean,
 ) {
+  const m = useMessages();
   const orchestrator = useAtomValue(orchestratorAtom(draftId === null ? null : environmentId));
   const isTriageDraft = useComposerDraftStore(
     (store) =>
