@@ -120,3 +120,9 @@
 [data-nv-split-pane][data-nv-split-focused="false"] [data-chat-header] {
   opacity: 0.82;
 }
+
+/* Electron drag hit-testing ignores z-index, so the floating split controls lose to the
+   titlebar drag region unless a no-drag strip inside that region covers them. */
+[data-nv-split-pane="secondary"] .drag-region > [data-nv-split-drag-hole] {
+  display: block;
+}

@@ -4093,6 +4093,13 @@ export default function ChatView(props: ChatViewProps) {
               COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
             )}
           >
+            {isElectron ? (
+              <span
+                aria-hidden
+                data-nv-split-drag-hole=""
+                className="pointer-events-none absolute inset-y-0 right-0 z-40 hidden w-32 [-webkit-app-region:no-drag]"
+              />
+            ) : null}
             {isElectron && rightPanelControlsAtRoot ? (
               <span
                 aria-hidden
