@@ -81,6 +81,7 @@ export function BotBoardPanel(
   props: Pick<ComponentProps<typeof ThreadDetailsCard>, "anchor" | "handle"> & {
     threadRef: ScopedThreadRef;
     usage: ThreadDetailsUsageInput;
+    cwd: string | null;
   },
 ) {
   const gt = useGT();
@@ -138,7 +139,11 @@ export function BotBoardPanel(
               </Menu>
             </ThreadDetailsSection>
           )}
-          <ThreadDetailsUsage {...props.usage} environmentId={props.threadRef.environmentId} />
+          <ThreadDetailsUsage
+            {...props.usage}
+            environmentId={props.threadRef.environmentId}
+            cwd={props.cwd}
+          />
           {props.usage.contextWindow ? (
             <ThreadDetailsContext usage={props.usage.contextWindow} />
           ) : null}

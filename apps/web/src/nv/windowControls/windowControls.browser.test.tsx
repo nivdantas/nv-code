@@ -36,6 +36,21 @@ describe("macOS window controls", () => {
     using _reset = useClientSettingsReset();
     await page.viewport(1280, 800);
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const previousBridge = window.desktopBridge;
+    using _bridge = {
+      [Symbol.dispose]: () => {
+        if (previousBridge === undefined) delete window.desktopBridge;
+        else window.desktopBridge = previousBridge;
+      },
+    };
+    // Every bridge listener returns an unsubscribe; the window starts windowed.
+    window.desktopBridge = new Proxy(
+      {},
+      {
+        get: (_target, key) =>
+          key === "getWindowFullscreenState" ? () => false : () => () => undefined,
+      },
+    ) as NonNullable<typeof window.desktopBridge>;
     __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, nvShowWindowControls: false });
 
     await using screen = await render(

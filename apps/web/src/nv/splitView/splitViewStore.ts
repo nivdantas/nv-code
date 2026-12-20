@@ -228,3 +228,24 @@ useSplitViewStore.subscribe((state) => debouncedPersistSplitViewState.maybeExecu
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("beforeunload", () => debouncedPersistSplitViewState.flush());
 }
+
+/**
+ * Sidebar click routing for split view: Alt-click opens the thread beside the current one, and
+ * while the secondary pane has focus a click opens there. Returns true when it handled the click.
+ */
+export function openThreadInSplitView(
+  event: { readonly altKey: boolean; preventDefault: () => void },
+  threadRef: ScopedThreadRef,
+  routeThreadRef: ScopedThreadRef | null,
+): boolean {
+  const state = useSplitViewStore.getState();
+  if (event.altKey) {
+    event.preventDefault();
+    state.openSecondary(threadRef, routeThreadRef);
+    return true;
+  }
+  if (state.secondaryThread === null || state.focusedPane !== "secondary") return false;
+  if (isSameSplitThreadRef(threadRef, routeThreadRef)) state.focusPane("primary");
+  else state.openSecondary(threadRef, routeThreadRef);
+  return true;
+}
