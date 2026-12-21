@@ -43,6 +43,7 @@ import {
   groupThreads,
 } from "@t3tools/client-runtime/state/thread-grouping";
 import {
+  createMemoizedSettledThreadSorter,
   deriveThreadListShelves,
   filterVisibleThreadListThreads,
   partitionThreadList,
@@ -451,6 +452,7 @@ const WORKER_FOLDS_KEY = "t3code:sidebar:worker-folds";
 const WorkerFolds = Schema.Record(Schema.String, Schema.Boolean);
 
 const inboxReturns = createInboxReturnTracker();
+const sortSettled = createMemoizedSettledThreadSorter<EnvironmentThreadShell>();
 
 type SidebarOptimisticDrop = {
   readonly key: string;
@@ -822,6 +824,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     sortActiveBySend,
     isWorking: inboxObservation.isWorking,
     inboxReturnAt: inboxObservation.returnedAt,
+    sortSettled,
     overrideThread: (thread, threadKey) => {
       if (optimisticDrop === null) {
         // Workers at work keep their group in view, even when the leader is settled or snoozed.

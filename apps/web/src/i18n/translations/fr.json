@@ -2660,6 +2660,166 @@
       }
     ]
   ],
+  "915d9a9dc953cf20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read its memory ", ["count"], " time"],
+        "other": ["Read its memory ", ["count"], " times"]
+      }
+    ]
+  ],
+  "40927bdea935a9e4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read its memory ", ["count"], " time"],
+        "other": ["Tried to read its memory ", ["count"], " times"]
+      }
+    ]
+  ],
+  "6a014a06cb98e191": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read ", ["count"], " note"],
+        "other": ["Read ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "b73fb377762b63b2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read ", ["count"], " note"],
+        "other": ["Tried to read ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "302d2da5ebb0e0f1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Saved ", ["count"], " note"],
+        "other": ["Saved ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "1c295c8936c2d947": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to save ", ["count"], " note"],
+        "other": ["Tried to save ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "6b9a1834238e150f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted ", ["count"], " note"],
+        "other": ["Deleted ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "8239e2a73ef525da": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete ", ["count"], " note"],
+        "other": ["Tried to delete ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "55f5c0bef715e69a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched notes ", ["count"], " time"],
+        "other": ["Searched notes ", ["count"], " times"]
+      }
+    ]
+  ],
+  "d96103f28ca96f3a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search notes ", ["count"], " time"],
+        "other": ["Tried to search notes ", ["count"], " times"]
+      }
+    ]
+  ],
+  "26cf39ccf1cd1210": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Saved ", ["count"], " preference"],
+        "other": ["Saved ", ["count"], " preferences"]
+      }
+    ]
+  ],
+  "6d768f7854d9565c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to save ", ["count"], " preference"],
+        "other": ["Tried to save ", ["count"], " preferences"]
+      }
+    ]
+  ],
+  "d8d62aef09b6d539": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Watching ", ["count"], " thread or run"],
+        "other": ["Watching ", ["count"], " threads or runs"]
+      }
+    ]
+  ],
+  "f94a98f4c152998c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to watch ", ["count"], " thread or run"],
+        "other": ["Tried to watch ", ["count"], " threads or runs"]
+      }
+    ]
+  ],
+  "7626eb200cba9d92": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Stopped watching ", ["count"], " thread or run"],
+        "other": ["Stopped watching ", ["count"], " threads or runs"]
+      }
+    ]
+  ],
+  "e21cb712bd40a8a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to stop watching ", ["count"], " thread or run"],
+        "other": ["Tried to stop watching ", ["count"], " threads or runs"]
+      }
+    ]
+  ],
   "5887433c45d03e78": "Fil copié",
   "f8dd92a3549f906f": "Échec de la copie du fil",
   "86dc00963b0c0848": "Lien de la PR copié",
@@ -3692,10 +3852,6 @@
   "b194c0c461e28712": ["Commentaires envoyés à OpenAI.\n\nID du fil : `", ["feedbackId"], "`"],
   "a1dbcb6bfbe48af8": ["Impossible d’envoyer les commentaires à OpenAI.\n\n", ["errorMessage"]],
   "4f6f8b15315d1da7": "Une erreur s’est produite.",
-  "7c3356f5c9b20257": "<1 min",
-  "be0b1613de92e6ea": [["count"], " min"],
-  "2623428ac6566efa": [["count"], " h"],
-  "0494da6b334ce1dc": [["count"], " j"],
   "99176868269d7231": "Plus",
   "768276567a03861e": "Clore",
   "9d8419ae066f8832": "Réordonner",
@@ -5932,6 +6088,14 @@
   "80aef62df7099103": "Prévisualiser une page HTML",
   "adc1435d48c7bf60": "Rendre une page HTML",
   "badd5d18a9ce67c5": "Envoyer un message",
+  "2f83ce13aa10c4fe": "Read its memory",
+  "27e48ed7764f838d": "Read a note",
+  "0588936a6d12708b": "Save a note",
+  "3bacebb5ee444caa": "Delete a note",
+  "dac859f03d2eab0b": "Search notes",
+  "074b75ea9d5148b4": "Save a preference",
+  "c549a7ebc4ec6412": "Start watching a thread or run",
+  "585760f634ead2a1": "Stop watching a thread or run",
   "0a88f7770070aeed": ["Terminal ", ["number"]],
   "c6fd2848c9e031cd": ["L’entrée de licence ", ["number"], " n’est pas un objet."],
   "2b05c9878fcc5d2a": ["L’entrée de licence ", ["number"], " a une forme non valide."],
@@ -6838,6 +7002,13 @@
   "769c0da063acca07": "Appuyez sur Enter pour créer ce dossier et l’ajouter comme projet.",
   "265b5694c307f960": "Recherche dans les messages des fils…",
   "e51036642a853dac": "Impossible de rechercher dans les messages des fils.",
+  "e1dd7ca180533eb6": "Enter screenshot mode",
+  "2098421588a72bac": "Close split view",
+  "b480ed20ee87970d": "Toggle split view",
+  "89d0d1a273e45b82": "Swap split panes",
+  "343a729ff057b931": "Switch split pane focus",
+  "a01f1fc1b433fa1c": "Close split pane",
+  "2961fdf4085aeb75": "Ouvrir les paramètres de 1Password",
   "1fe6afb5ec4534b7": "Configuration requise",
   "f94fbc833a41a38e": [
     "Nouveau fil dans",
@@ -7962,6 +8133,7 @@
   "09c559484f1464e3": ["Reporter (", ["count"], ")"],
   "bc5ec5a92e253965": "Personnalisé…",
   "0dd9c50df357f591": ["Marquer comme non lu (", ["count"], ")"],
+  "a6b711b5f6d0a0ae": ["Group under ", ["title"]],
   "fc5b2a4b55f5fcc0": ["Supprimer (", ["count"], ")"],
   "0deb66c028bd202e": [
     [
@@ -8727,6 +8899,7 @@
   "acddde18cffaf642": "Déplacer vers un groupe",
   "f5abe37d221769d7": "Nouveau groupe…",
   "8b6b79702f5776bd": "Renommer le fil",
+  "f871bbe3acab5bf4": "Ungroup",
   "3c857a9759c68dc6": "Régénération…",
   "a63790d180d14271": "Régénérer le titre",
   "9d28d58651b90271": "Marquer comme non lu",
@@ -9039,6 +9212,8 @@
   "f61766fb193b1c87": "Échec de l’annulation du désépinglage",
   "94a54b6af4ff09a7": "Échec de l’annulation de la clôture",
   "d87195520fdeccd9": "Supprimer le fil « ce fil » ?",
+  "c64696eb860498c7": "Failed to update Bot",
+  "6d88b02223c97898": "Failed to update group",
   "73ea724d46b688d0": "Barre latérale affichée",
   "1ed74c01ee24f8c4": "Barre latérale masquée",
   "6df8a4887307f8cb": "Trop volumineux pour être copié.",
@@ -9470,6 +9645,46 @@
   "984c25ffcae69300": "Ajouter le backend",
   "08570ee0982df89d": "Appairage...",
   "3bbae7c96b6cbfc3": "Ouvrir l’app",
+  "ee0436bc4d711620": "Instructions & notes",
+  "5a42afbd6757501c": "Workers",
+  "112f361b16e694b2": ["Workers · ", ["count"]],
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " needs you"],
+        "other": [["count"], " need you"]
+      }
+    ]
+  ],
+  "b880c8a2e7e2c56e": "Failed to save Bot instructions",
+  "816ef1d3aed6f78b": "How you like the Bot to work.",
+  "58946ec66c244662": "Give the note a title.",
+  "014e7dc644cc0a52": ["Delete note \"", ["title"], "\"?"],
+  "9d8c9ba70c462b1a": "One line, so the Bot knows when to read it.",
+  "d4b3fe97dd0501a8": "Instructions",
+  "3ac8ed47fe50bd34": "Title",
+  "c710ee112651e1dd": "Summary",
+  "16062ac4bcd9ab9e": "Note",
+  "aba29e77e52bca46": "Delete",
+  "58e20fe508eef1a3": "All notes",
+  "2f4ef70d15027bb0": "Notes",
+  "e807fee27e5cd426": "New note",
+  "61a43a89f093e3f0": "The Bot keeps its notes here.",
+  "6d6ebf5193fc1046": "Mute worker updates",
+  "a7ec0882338effb2": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is typing…"
+  ],
+  "b2df1f5aabfaddb7": "Ajouter au message",
+  "27418c5d14b935cf": "Utilisez des lettres, des chiffres et des tirets bas, en commençant par une lettre ou un tiret bas.",
+  "706af922fb7e59d9": "Ce message contient déjà une clé portant ce nom.",
+  "cabc718fa1a5c436": "Valeur",
+  "34aabf4a37fed1e5": "Ajouter un secret",
   "4ece402ab42212cd": [["seconds"], " s"],
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "bd43ef78050fc7b2": [["hours"], " h ", ["minutes"], " min"],
@@ -9693,11 +9908,13 @@
   ],
   "a13e3bbafd7c8946": "Joindre des fichiers",
   "0ebf9046d78c81e0": "Joindre des fichiers ou un dossier",
+  "6b9a9acebe42c1e4": "Joindre",
+  "e5c66582b2bd9e12": "Joindre des fichiers ou un secret",
   "3e04fb123bbf31b4": "La pièce jointe du brouillon n’a pas pu être enregistrée localement et risque d’être perdue en changeant de page.",
   "81709882b9996586": "Joindre des fichiers",
-  "4b560e8031503fc3": "Joindre des fichiers ou un dossier",
   "5f1018e6ac1d0b37": "Fichiers…",
   "5170ee5a3814cc69": "Dossier…",
+  "faa1b39d65f7cb62": "Secret…",
   "7f8baa751c911108": "Détails de l’avis",
   "40a8b4e2270637a2": ["Afficher le titre complet : ", ["title"]],
   "2deeb2e7526036bb": "Afficher les détails du titre",
@@ -11581,6 +11798,7 @@
   "0eb20c05c6f7254f": "La limite de pièces jointes est atteinte.",
   "ee0fa654072fd5eb": "Le brouillon a refusé cette pièce jointe (doublon ou limite de pièces jointes atteinte).",
   "9b9e4718603d7ee4": "Changer le modèle de réponse de ce fil",
+  "d081e3732b61a373": "Ajouter une clé ou un mot de passe, gardé hors du chat",
   "7622fc5f36567f48": "Poser une question annexe dans une nouvelle discussion annexe",
   "fc03ea4f0b8998b7": "Identique à /side",
   "18617c48ad63b6fb": "Créer un fork depuis la dernière réponse",
@@ -11743,6 +11961,26 @@
   "04cc8c241c47c990": "Attendez la fin de l’envoi des pièces jointes, ou retirez les envois en échec.",
   "cf08e690c050c0af": "Échec de l’envoi de la réponse.",
   "23461ee9ffbb6b52": "Échec de l’abandon de la question.",
+  "2809aeaf6482b9b8": "Your answer",
+  "8de7a40d851b1df9": "Type your own answer",
+  "f333888c960dffb1": ["Request from ", ["title"]],
+  "5536b6ffc0e02e95": "Send answer",
+  "d1e8193d100f34c0": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "needs your approval"
+  ],
+  "3826481cb3a9866a": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "has a question"
+  ],
   "d048d81935bf7670": "Votre texte saisi a été mis de côté",
   "ef734a83cd2b189e": "Il reviendra dans la zone de saisie une fois la question répondue.",
   "8b16abf8ce40a955": "Clonage du dépôt",
@@ -17600,6 +17838,11 @@
   "51bd15d8252ba5c0": "Sélecteur de fichiers : afficher/masquer",
   "cee9ef2f56b8a6fe": "Recherche dans le projet : afficher/masquer",
   "f5ba039534aba954": "Utilisation : Afficher ou masquer",
+  "813a5cef58c50b4c": "Screenshot Mode: Toggle",
+  "e0659379062a7b4a": "Split View: Toggle",
+  "6ed9a134f80b154a": "Split View: Swap Panes",
+  "7bbb9b1a0379d429": "Split View: Switch Focused Pane",
+  "524d4322107983e9": "Split View: Close Pane",
   "29da4b42e31e8c18": "Thème : sélectionner",
   "3c179a2c2a4a2564": "Apparence : alterner",
   "5e3be85aabbe71d4": "Éditeur de thème : afficher/masquer",
@@ -19286,9 +19529,12 @@
   "0acdabe0cc54abe7": "Suivre le système",
   "a0e2f0f6d62630a3": "Mélange du thème",
   "7be755d463d8e89c": "Couleurs du diff",
+  "444954f936b8541a": "Compagnon",
+  "1282b73d0245c881": "Afficher les commandes de fenêtre",
   "8093a166374c3111": "Animations des panneaux",
   "4289aa2fe13992f5": "Langue",
   "3ac964c639e5b2de": "Format de l’heure",
+  "652e3e4292197762": "Seulement quand un fil a besoin de vous",
   "6a994710fa6038b8": "Notifications dans l’app",
   "34e6a30e96e3a25c": "Regroupement des projets",
   "c1ad7ceaf68ebad5": "Ordre des projets",
@@ -19468,6 +19714,7 @@
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Dernière",
+  "80a5a5cada75eaa6": "Approbations, questions et échecs. Les tours terminés restent silencieux.",
   "cbf6a6bbc17e75e1": "Affiche une notification quand un autre fil se termine, échoue ou attend une réponse ou une approbation pendant que l’app est active.",
   "83ca942c7163904f": "Regroupe les dépôts identiques de tous les environnements.",
   "609da998ca13521e": "Ordre des projets dans le sélecteur de la barre latérale et dans la palette de commandes.",
@@ -21400,6 +21647,8 @@
   "b6ed2aab885b4c44": "transparent transparence opaque menus boîtes de dialogue zone de saisie",
   "621bd3cfb98d4ac9": "rouge vert bleu orange ajouts suppressions modifications compteurs palette daltonien",
   "a85e5014889a9732": "large pleine largeur colonne mise en page messages zone de saisie écran",
+  "2dc9184562d486d7": "compagnons tako hachiware animal pieuvre chat animation mascotte",
+  "53a5c40eea34d94a": "feux tricolores fermer réduire agrandir zoomer points barre titre boutons fenêtre macos",
   "43641551d79f7e37": "large pleine largeur intégré page rendu graphique tableau de bord artefact centré",
   "817c75fd131771b6": "personnaliser afficher masquer panneau carte environnement éditeur scripts branche pull request modifications git serveurs automatisations lignée utilisation limites 5 heures hebdomadaire quota jetons fenêtre de contexte",
   "b5c67211f1634ede": "personnaliser disposition barre latérale fil ligne carte branche worktree environnement machine projet pull request tickets terminaux agents masquer déplacer",
@@ -21459,6 +21708,7 @@
   "6481013eafb34fdb": "pull request inactivité clôture automatique fusion fermeture barre latérale",
   "f1c5283ef348ebb4": "fil délai activité barre latérale",
   "06fc34ffaa476b64": "notification son alerte fin saisie approbation bureau",
+  "0aa70bdc67e51816": "notification son silencieux fin terminé approbation saisie échec",
   "e53926e46882fb86": "notification toast popup fin saisie approbation échec",
   "5ac8ffe5a0115823": "langue traduction locale english anglais deutsch allemand español espagnol français french português portugais brasil brésilien chinois 中文 japonais 日本語 coréen 한국어 russe русский suédois swedish svenska sprache idioma langue 语言 言語 언어 язык",
   "c07429ef849c64c3": "horodatage horloge locale système navigateur os 12 heures 24 heures",
@@ -21641,8 +21891,22 @@
   "a294d1740aa48375": "Appuyez sur le raccourci…",
   "9648647691fbd9e4": "Changer le raccourci",
   "5d79960ab601b701": "Choisir un raccourci",
+  "d6dc2a931555e9fb": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Needs you",
+        "other": [["count"], " need you"]
+      }
+    ]
+  ],
+  "03027d58fe8e299a": "Bots",
+  "7cda14a9e8aaefb0": "Stopped",
+  "ff1728d6a7065373": "Working",
   "2fbd421139ce3c29": "Revenir en arrière",
   "c4828c33d09ed09c": "Avancer",
+  "9e9cf54808a7ff24": [["app"], " home"],
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -21717,6 +21981,7 @@
   "67f766e89d72d0c8": "Dissocier les fils",
   "fff4e0dabbb7668d": "Nouveau fil dans le groupe",
   "3054a3b9fe618eeb": ["Dans le groupe ", ["name"]],
+  "126cbf095a74fc95": "Orchestrateur",
   "689aaab6a2ebc383": ["Nouveau fil (", ["shortcut"], ")"],
   "ec7b0cdfbad3781b": "Recherches récentes",
   "864ca44018ff0359": "Effacer l'historique de recherche",
@@ -21757,6 +22022,7 @@
   "615d2fdc0a93bb24": "Réveillé",
   "3289313a9cc92802": "Terminé",
   "915c92ecde05b381": "En attente",
+  "fdb07d6509f37d90": "Bot",
   "231c9f85d96ddef0": ["Ticket ", ["key"], " : ", ["title"], ", ", ["state"]],
   "aa39617918698ec0": [
     [
@@ -21898,6 +22164,17 @@
       "v": "v"
     }
   ],
+  "46a2d073f3013cb7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " worker"],
+        "other": [["count"], " workers"]
+      }
+    ]
+  ],
+  "172ee7dc19a55aea": "Workers muted",
   "bd552766bcbbe3b3": "App de bureau",
   "d34613bf880c6c24": "Rien à mettre à jour",
   "9f1635a2f4fa4dad": [
@@ -23050,6 +23327,97 @@
   "eeb1387135b7fac1": "Délai dépassé en attendant la session authentifiée après l’amorçage.",
   "aee0d3fc14ca731a": "Saisissez un jeton d’appairage pour continuer.",
   "819c3ca502415a0b": "L’environnement local est désactivé.",
+  "c6d821c5a4ebd3ab": "Connectez un environnement pour vérifier sa configuration de 1Password.",
+  "0a92c4f246157d2e": "Impossible de vérifier 1Password sur cet hôte.",
+  "3d5e2d3c6c76043e": "Vérifiez la connexion et assurez-vous que l’hôte exécute une version de NV-CODE compatible avec 1Password.",
+  "24dba99d18a813da": "Vérification de 1Password sur l’hôte…",
+  "8f3afe051154109f": "Les sessions 1Password sont disponibles sur les hôtes macOS et Linux.",
+  "20081735812349cb": "Activer op-session",
+  "693ea2b78c273b2a": "Installé",
+  "8538f1cf12d47683": "Configuration de 1Password requise sur l’hôte",
+  "2ff53a19819ca357": "Intégration à l’interface en ligne de commande requise",
+  "69a4ae2525273a49": "Dans l’application 1Password, ouvrez Paramètres → Développeur et activez l’intégration à 1Password CLI.",
+  "78c5c18c7a2f80fc": "La première commande d’un environnement vous demande d’autoriser l’accès dans l’application de bureau.",
+  "eecf1993b493c3b6": "Installer ou mettre à jour 1Password CLI",
+  "f05d1bef289c1ef1": "Impossible de modifier l’installation d’op-session sur cet hôte.",
+  "da4e60a2da5b34a3": "Compétence de l’agent",
+  "2a11183226a80b85": "Installez la compétence sur cet hôte, puis demandez à votre agent d’utiliser op-session avec un environnement 1Password.",
+  "bf10a512bff4922b": "Seule une personne autorisée à gérer les fournisseurs sur cet hôte peut modifier ce réglage.",
+  "25866d39cfad4fab": "Réparer l’installation",
+  "98e1fb88ba1fc3b8": "Réparer",
+  "fc207336c59de417": "Prérequis de l’hôte",
+  "9688172198d319d0": "1Password CLI",
+  "e2bb3b43072f2845": "Manquant",
+  "2dfbd9a27636ec02": "Environnements 1Password",
+  "8b1043da9b164f49": "Pris en charge",
+  "3553c364bba48807": "Application de bureau 1Password",
+  "e34502868f3df927": "Node.js 18 ou version ultérieure",
+  "e154b62dcf8d27bc": "Compétences par fournisseur",
+  "01820ea24f0fe647": "Installé par vos soins",
+  "da3fd814b5664648": "Réparation nécessaire",
+  "628ca87b31ea4204": "Sessions 1Password",
+  "40d0f91b4c7744a3": "op-session secrets CLI intégration agent compétence",
+  "3b948110c7489a10": "Impossible d’envoyer à l’Orchestrateur.",
+  "1cc0f3ddca490b5f": "Bleu",
+  "5f4606866cf58b5f": "Violet",
+  "4765c26f3c0df655": "Vert",
+  "6fbe0780b2d1dc2e": "Bleu canard",
+  "bafa61aa4a1ae84c": "Rose",
+  "b32b65fa2a092bf0": "Rouge",
+  "111d23613508a6a3": "Jaune",
+  "2df2a81364669977": "Orange",
+  "05b37f84f4d90203": "Gris",
+  "6f39d95a6c0b8a1a": "Sidebar profiles",
+  "a132f783b3f42c9d": "Edit profile",
+  "9da6536d88c81f79": "Add profile",
+  "42c550438a206e01": "Couleur",
+  "17ca0f44e7617fb5": "Choose which projects appear in this sidebar profile.",
+  "d57ea23193345f66": "Profile name",
+  "3a16e63273d7d383": "Projects",
+  "0630a4909b1632be": "Remove profile",
+  "8c30ddf6dd76a319": "Save profile",
+  "23f23c55a721fd00": "Action needed",
+  "0a5ad5a705e64c32": "Prêt",
+  "2a126b9276c24f82": "Could you review the release and check what still needs attention?",
+  "24472b7703c582d9": "That looks good. Please run the verification checks.",
+  "28e66f7657d11082": "I reviewed the changes and traced the new behavior through the main workflow. I found two edge cases and updated the implementation to handle both.",
+  "4e4ccca416a408d1": "The focused checks passed. The release is ready for a final review.",
+  "5ec5ac049a785b4b": ["Assistant ", ["number"]],
+  "374b766ae17c6542": ["Thread ", ["number"]],
+  "732efed1180f8b44": ["Project ", ["number"]],
+  "6e72526459f954a6": "Thread preview",
+  "fe5fb06713a139dd": "Screenshot mode",
+  "4f94fdfb0f0fb1aa": ["Profile ", ["number"]],
+  "e93f131aa1518668": [["project"], " · ", ["status"]],
+  "9eda62107551fc6d": "All projects",
+  "35f0c6c6c09ec3fa": "Screenshot mode",
+  "cf3971c814b839fd": "Exit screenshot mode",
+  "c1e6e79f0dd65d6c": "What would you like to work on?",
+  "7c44117c7c75cae6": "Write a message…",
+  "e3aab5cb1d4009fd": "Resize split view",
+  "4c24d6d81b927c16": "Move to main pane",
+  "c8b3ce0bd2ee5629": "Close split pane",
+  "22a4d86fa00e2c9f": "This thread was archived, deleted, or could not be loaded.",
+  "d2db481168877f50": "Tako et Hachiware",
+  "725881824c65909d": "Tako",
+  "4bed15e048456c85": "Hachiware",
+  "6f008a224411c25c": "Choisissez qui joue à côté du chat quand la fenêtre laisse de la place.",
+  "f5db37bce89c5a95": "Les compagnons jouent à côté du chat avec les thèmes Tako. Choisissez-en un ci-dessus pour les voir.",
+  "71be020c481d9e3a": "Rétablir le compagnon par défaut",
+  "dc2dba10a4ff852d": [["percent"], "% left"],
+  "c420a558d0fc459a": [["provider"], " weekly limit remaining"],
+  "7739af6e7ed34319": [["day"], ": ", ["tokens"], " tokens"],
+  "0613528c9510be3a": "Daily token activity",
+  "09781528c877a0e8": "Usage overview",
+  "2d9155fda4c3ec38": "Weekly limits",
+  "0f643ff304356577": "Token activity",
+  "7cfd321d052c5fe2": "Loading usage…",
+  "1e4d6b52d7190153": "No usage reported in the last 28 days.",
+  "46b2528f9d20ba39": "tokens · 28 days",
+  "275025d564d4e88c": "Partial usage data",
+  "8255451194795cb6": "Open usage",
+  "d8046ffd907a20a0": "Affiche les boutons macOS de fermeture, réduction et agrandissement dans la barre de titre. Fichier → Fermer la fenêtre, Fenêtre → Réduire et ⌘Q restent toujours disponibles.",
+  "5851565ee71f7b67": "Rétablir les commandes de fenêtre par défaut",
   "79183ccad52902e4": "Saisie du terminal",
   "44d5235a44eca3e1": "Historique du terminal",
   "b10c32722fb81062": ["Diapositive ", ["number"]],
@@ -23678,6 +24046,7 @@
   "f9849d33b5718e2e": "Désépingler",
   "3929694003d683ca": "Supprimer…",
   "fcdec2506ba52c87": "Organiser",
+  "b00b84fd46d9ecba": "Open in split view",
   "73d28359cd450c43": "Renommer…",
   "1d0c0c1419decff5": "Épingler",
   "aefb74928bd5de6a": "Clore",
@@ -23953,366 +24322,125 @@
   "d474542c17ada902": "Ajouter un remplacement",
   "8077d6efcae6cf94": "Chargement des tickets",
   "cd87cdd348f8dc82": "Impossible de charger les tickets",
-  "915d9a9dc953cf20": [
+  "8d152cc8a5489b5d": "Valeur",
+  "9f42ea1a264a99bd": [
+    "Ouvert ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Read its memory ", ["count"], " time"],
-        "other": ["Read its memory ", ["count"], " times"]
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
       }
     ]
   ],
-  "40927bdea935a9e4": [
+  "dd64ea6549b72a54": [
+    "Fermé ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Tried to read its memory ", ["count"], " time"],
-        "other": ["Tried to read its memory ", ["count"], " times"]
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
       }
     ]
   ],
-  "6a014a06cb98e191": [
+  "0ae5631a48a3f69f": [
+    "Mis à jour ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Read ", ["count"], " note"],
-        "other": ["Read ", ["count"], " notes"]
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
       }
     ]
   ],
-  "b73fb377762b63b2": [
+  "9da2c420fd6b4f71": [
+    "Demandé ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Tried to read ", ["count"], " note"],
-        "other": ["Tried to read ", ["count"], " notes"]
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
       }
     ]
   ],
-  "302d2da5ebb0e0f1": [
+  "6788f89a9d8b676d": [
+    "demandé ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Saved ", ["count"], " note"],
-        "other": ["Saved ", ["count"], " notes"]
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
       }
     ]
   ],
-  "1c295c8936c2d947": [
+  "82db057fe2984d62": [
+    "répondu ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Tried to save ", ["count"], " note"],
-        "other": ["Tried to save ", ["count"], " notes"]
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
       }
     ]
   ],
-  "6b9a1834238e150f": [
+  "87b26e723e2264c4": [
+    "par vous, ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Deleted ", ["count"], " note"],
-        "other": ["Deleted ", ["count"], " notes"]
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
       }
     ]
   ],
-  "8239e2a73ef525da": [
+  "f1acf6250b2122a1": [
+    "par ",
+    ["who"],
+    ", ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Tried to delete ", ["count"], " note"],
-        "other": ["Tried to delete ", ["count"], " notes"]
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
       }
     ]
   ],
-  "55f5c0bef715e69a": [
+  "0423fedc1a75d222": [
+    ["workflow"],
+    " · démarré ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Searched notes ", ["count"], " time"],
-        "other": ["Searched notes ", ["count"], " times"]
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
       }
     ]
-  ],
-  "d96103f28ca96f3a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to search notes ", ["count"], " time"],
-        "other": ["Tried to search notes ", ["count"], " times"]
-      }
-    ]
-  ],
-  "26cf39ccf1cd1210": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Saved ", ["count"], " preference"],
-        "other": ["Saved ", ["count"], " preferences"]
-      }
-    ]
-  ],
-  "6d768f7854d9565c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to save ", ["count"], " preference"],
-        "other": ["Tried to save ", ["count"], " preferences"]
-      }
-    ]
-  ],
-  "d8d62aef09b6d539": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Watching ", ["count"], " thread or run"],
-        "other": ["Watching ", ["count"], " threads or runs"]
-      }
-    ]
-  ],
-  "f94a98f4c152998c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to watch ", ["count"], " thread or run"],
-        "other": ["Tried to watch ", ["count"], " threads or runs"]
-      }
-    ]
-  ],
-  "7626eb200cba9d92": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Stopped watching ", ["count"], " thread or run"],
-        "other": ["Stopped watching ", ["count"], " threads or runs"]
-      }
-    ]
-  ],
-  "e21cb712bd40a8a9": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to stop watching ", ["count"], " thread or run"],
-        "other": ["Tried to stop watching ", ["count"], " threads or runs"]
-      }
-    ]
-  ],
-  "2f83ce13aa10c4fe": "Read its memory",
-  "27e48ed7764f838d": "Read a note",
-  "0588936a6d12708b": "Save a note",
-  "3bacebb5ee444caa": "Delete a note",
-  "dac859f03d2eab0b": "Search notes",
-  "074b75ea9d5148b4": "Save a preference",
-  "c549a7ebc4ec6412": "Start watching a thread or run",
-  "585760f634ead2a1": "Stop watching a thread or run",
-  "e1dd7ca180533eb6": "Enter screenshot mode",
-  "2098421588a72bac": "Close split view",
-  "b480ed20ee87970d": "Toggle split view",
-  "89d0d1a273e45b82": "Swap split panes",
-  "343a729ff057b931": "Switch split pane focus",
-  "a01f1fc1b433fa1c": "Close split pane",
-  "2961fdf4085aeb75": "Ouvrir les paramètres de 1Password",
-  "a6b711b5f6d0a0ae": ["Group under ", ["title"]],
-  "b00b84fd46d9ecba": "Open in split view",
-  "f871bbe3acab5bf4": "Ungroup",
-  "c64696eb860498c7": "Failed to update Bot",
-  "6d88b02223c97898": "Failed to update group",
-  "ee0436bc4d711620": "Instructions & notes",
-  "5a42afbd6757501c": "Workers",
-  "112f361b16e694b2": ["Workers · ", ["count"]],
-  "eb61a3b5f74c6a29": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " needs you"],
-        "other": [["count"], " need you"]
-      }
-    ]
-  ],
-  "b880c8a2e7e2c56e": "Failed to save Bot instructions",
-  "816ef1d3aed6f78b": "How you like the Bot to work.",
-  "58946ec66c244662": "Give the note a title.",
-  "014e7dc644cc0a52": ["Delete note \"", ["title"], "\"?"],
-  "9d8c9ba70c462b1a": "One line, so the Bot knows when to read it.",
-  "d4b3fe97dd0501a8": "Instructions",
-  "3ac8ed47fe50bd34": "Title",
-  "c710ee112651e1dd": "Summary",
-  "16062ac4bcd9ab9e": "Note",
-  "aba29e77e52bca46": "Delete",
-  "58e20fe508eef1a3": "All notes",
-  "2f4ef70d15027bb0": "Notes",
-  "e807fee27e5cd426": "New note",
-  "61a43a89f093e3f0": "The Bot keeps its notes here.",
-  "6d6ebf5193fc1046": "Mute worker updates",
-  "a7ec0882338effb2": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " is typing…"
-  ],
-  "2809aeaf6482b9b8": "Your answer",
-  "8de7a40d851b1df9": "Type your own answer",
-  "f333888c960dffb1": ["Request from ", ["title"]],
-  "5536b6ffc0e02e95": "Send answer",
-  "d1e8193d100f34c0": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "needs your approval"
-  ],
-  "3826481cb3a9866a": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "has a question"
-  ],
-  "126cbf095a74fc95": "Orchestrateur",
-  "813a5cef58c50b4c": "Screenshot Mode: Toggle",
-  "e0659379062a7b4a": "Split View: Toggle",
-  "6ed9a134f80b154a": "Split View: Swap Panes",
-  "7bbb9b1a0379d429": "Split View: Switch Focused Pane",
-  "524d4322107983e9": "Split View: Close Pane",
-  "444954f936b8541a": "Compagnon",
-  "1282b73d0245c881": "Afficher les commandes de fenêtre",
-  "2dc9184562d486d7": "compagnons tako hachiware animal pieuvre chat animation mascotte",
-  "53a5c40eea34d94a": "feux tricolores fermer réduire agrandir zoomer points barre titre boutons fenêtre macos",
-  "d6dc2a931555e9fb": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Needs you",
-        "other": [["count"], " need you"]
-      }
-    ]
-  ],
-  "03027d58fe8e299a": "Bots",
-  "7cda14a9e8aaefb0": "Stopped",
-  "ff1728d6a7065373": "Working",
-  "9e9cf54808a7ff24": [["app"], " home"],
-  "fdb07d6509f37d90": "Bot",
-  "46a2d073f3013cb7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " worker"],
-        "other": [["count"], " workers"]
-      }
-    ]
-  ],
-  "172ee7dc19a55aea": "Workers muted",
-  "c6d821c5a4ebd3ab": "Connectez un environnement pour vérifier sa configuration de 1Password.",
-  "0a92c4f246157d2e": "Impossible de vérifier 1Password sur cet hôte.",
-  "3d5e2d3c6c76043e": "Vérifiez la connexion et assurez-vous que l’hôte exécute une version de NV-CODE compatible avec 1Password.",
-  "24dba99d18a813da": "Vérification de 1Password sur l’hôte…",
-  "8f3afe051154109f": "Les sessions 1Password sont disponibles sur les hôtes macOS et Linux.",
-  "20081735812349cb": "Activer op-session",
-  "693ea2b78c273b2a": "Installé",
-  "8538f1cf12d47683": "Configuration de 1Password requise sur l’hôte",
-  "2ff53a19819ca357": "Intégration à l’interface en ligne de commande requise",
-  "69a4ae2525273a49": "Dans l’application 1Password, ouvrez Paramètres → Développeur et activez l’intégration à 1Password CLI.",
-  "78c5c18c7a2f80fc": "La première commande d’un environnement vous demande d’autoriser l’accès dans l’application de bureau.",
-  "eecf1993b493c3b6": "Installer ou mettre à jour 1Password CLI",
-  "f05d1bef289c1ef1": "Impossible de modifier l’installation d’op-session sur cet hôte.",
-  "da4e60a2da5b34a3": "Compétence de l’agent",
-  "2a11183226a80b85": "Installez la compétence sur cet hôte, puis demandez à votre agent d’utiliser op-session avec un environnement 1Password.",
-  "bf10a512bff4922b": "Seule une personne autorisée à gérer les fournisseurs sur cet hôte peut modifier ce réglage.",
-  "25866d39cfad4fab": "Réparer l’installation",
-  "98e1fb88ba1fc3b8": "Réparer",
-  "fc207336c59de417": "Prérequis de l’hôte",
-  "9688172198d319d0": "1Password CLI",
-  "e2bb3b43072f2845": "Manquant",
-  "2dfbd9a27636ec02": "Environnements 1Password",
-  "8b1043da9b164f49": "Pris en charge",
-  "3553c364bba48807": "Application de bureau 1Password",
-  "e34502868f3df927": "Node.js 18 ou version ultérieure",
-  "e154b62dcf8d27bc": "Compétences par fournisseur",
-  "01820ea24f0fe647": "Installé par vos soins",
-  "da3fd814b5664648": "Réparation nécessaire",
-  "628ca87b31ea4204": "Sessions 1Password",
-  "40d0f91b4c7744a3": "op-session secrets CLI intégration agent compétence",
-  "3b948110c7489a10": "Impossible d’envoyer à l’Orchestrateur.",
-  "1cc0f3ddca490b5f": "Bleu",
-  "5f4606866cf58b5f": "Violet",
-  "4765c26f3c0df655": "Vert",
-  "6fbe0780b2d1dc2e": "Bleu canard",
-  "bafa61aa4a1ae84c": "Rose",
-  "b32b65fa2a092bf0": "Rouge",
-  "111d23613508a6a3": "Jaune",
-  "2df2a81364669977": "Orange",
-  "05b37f84f4d90203": "Gris",
-  "6f39d95a6c0b8a1a": "Sidebar profiles",
-  "a132f783b3f42c9d": "Edit profile",
-  "9da6536d88c81f79": "Add profile",
-  "42c550438a206e01": "Couleur",
-  "17ca0f44e7617fb5": "Choose which projects appear in this sidebar profile.",
-  "d57ea23193345f66": "Profile name",
-  "3a16e63273d7d383": "Projects",
-  "0630a4909b1632be": "Remove profile",
-  "8c30ddf6dd76a319": "Save profile",
-  "23f23c55a721fd00": "Action needed",
-  "0a5ad5a705e64c32": "Prêt",
-  "2a126b9276c24f82": "Could you review the release and check what still needs attention?",
-  "24472b7703c582d9": "That looks good. Please run the verification checks.",
-  "28e66f7657d11082": "I reviewed the changes and traced the new behavior through the main workflow. I found two edge cases and updated the implementation to handle both.",
-  "4e4ccca416a408d1": "The focused checks passed. The release is ready for a final review.",
-  "5ec5ac049a785b4b": ["Assistant ", ["number"]],
-  "374b766ae17c6542": ["Thread ", ["number"]],
-  "732efed1180f8b44": ["Project ", ["number"]],
-  "6e72526459f954a6": "Thread preview",
-  "fe5fb06713a139dd": "Screenshot mode",
-  "4f94fdfb0f0fb1aa": ["Profile ", ["number"]],
-  "e93f131aa1518668": [["project"], " · ", ["status"]],
-  "9eda62107551fc6d": "All projects",
-  "35f0c6c6c09ec3fa": "Screenshot mode",
-  "cf3971c814b839fd": "Exit screenshot mode",
-  "c1e6e79f0dd65d6c": "What would you like to work on?",
-  "7c44117c7c75cae6": "Write a message…",
-  "e3aab5cb1d4009fd": "Resize split view",
-  "4c24d6d81b927c16": "Move to main pane",
-  "c8b3ce0bd2ee5629": "Close split pane",
-  "22a4d86fa00e2c9f": "This thread was archived, deleted, or could not be loaded.",
-  "d2db481168877f50": "Tako et Hachiware",
-  "725881824c65909d": "Tako",
-  "4bed15e048456c85": "Hachiware",
-  "6f008a224411c25c": "Choisissez qui joue à côté du chat quand la fenêtre laisse de la place.",
-  "f5db37bce89c5a95": "Les compagnons jouent à côté du chat avec les thèmes Tako. Choisissez-en un ci-dessus pour les voir.",
-  "71be020c481d9e3a": "Rétablir le compagnon par défaut",
-  "dc2dba10a4ff852d": [["percent"], "% left"],
-  "c420a558d0fc459a": [["provider"], " weekly limit remaining"],
-  "7739af6e7ed34319": [["day"], ": ", ["tokens"], " tokens"],
-  "0613528c9510be3a": "Daily token activity",
-  "09781528c877a0e8": "Usage overview",
-  "2d9155fda4c3ec38": "Weekly limits",
-  "0f643ff304356577": "Token activity",
-  "7cfd321d052c5fe2": "Loading usage…",
-  "1e4d6b52d7190153": "No usage reported in the last 28 days.",
-  "46b2528f9d20ba39": "tokens · 28 days",
-  "275025d564d4e88c": "Partial usage data",
-  "8255451194795cb6": "Open usage",
-  "d8046ffd907a20a0": "Affiche les boutons macOS de fermeture, réduction et agrandissement dans la barre de titre. Fichier → Fermer la fenêtre, Fenêtre → Réduire et ⌘Q restent toujours disponibles.",
-  "5851565ee71f7b67": "Rétablir les commandes de fenêtre par défaut"
+  ]
 }

@@ -2666,6 +2666,166 @@
       }
     ]
   ],
+  "915d9a9dc953cf20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read its memory ", ["count"], " time"],
+        "other": ["Read its memory ", ["count"], " times"]
+      }
+    ]
+  ],
+  "40927bdea935a9e4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read its memory ", ["count"], " time"],
+        "other": ["Tried to read its memory ", ["count"], " times"]
+      }
+    ]
+  ],
+  "6a014a06cb98e191": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read ", ["count"], " note"],
+        "other": ["Read ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "b73fb377762b63b2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read ", ["count"], " note"],
+        "other": ["Tried to read ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "302d2da5ebb0e0f1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Saved ", ["count"], " note"],
+        "other": ["Saved ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "1c295c8936c2d947": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to save ", ["count"], " note"],
+        "other": ["Tried to save ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "6b9a1834238e150f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted ", ["count"], " note"],
+        "other": ["Deleted ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "8239e2a73ef525da": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete ", ["count"], " note"],
+        "other": ["Tried to delete ", ["count"], " notes"]
+      }
+    ]
+  ],
+  "55f5c0bef715e69a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched notes ", ["count"], " time"],
+        "other": ["Searched notes ", ["count"], " times"]
+      }
+    ]
+  ],
+  "d96103f28ca96f3a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search notes ", ["count"], " time"],
+        "other": ["Tried to search notes ", ["count"], " times"]
+      }
+    ]
+  ],
+  "26cf39ccf1cd1210": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Saved ", ["count"], " preference"],
+        "other": ["Saved ", ["count"], " preferences"]
+      }
+    ]
+  ],
+  "6d768f7854d9565c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to save ", ["count"], " preference"],
+        "other": ["Tried to save ", ["count"], " preferences"]
+      }
+    ]
+  ],
+  "d8d62aef09b6d539": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Watching ", ["count"], " thread or run"],
+        "other": ["Watching ", ["count"], " threads or runs"]
+      }
+    ]
+  ],
+  "f94a98f4c152998c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to watch ", ["count"], " thread or run"],
+        "other": ["Tried to watch ", ["count"], " threads or runs"]
+      }
+    ]
+  ],
+  "7626eb200cba9d92": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Stopped watching ", ["count"], " thread or run"],
+        "other": ["Stopped watching ", ["count"], " threads or runs"]
+      }
+    ]
+  ],
+  "e21cb712bd40a8a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to stop watching ", ["count"], " thread or run"],
+        "other": ["Tried to stop watching ", ["count"], " threads or runs"]
+      }
+    ]
+  ],
   "5887433c45d03e78": "Thread kopiert",
   "f8dd92a3549f906f": "Thread konnte nicht kopiert werden",
   "86dc00963b0c0848": "PR-Link kopiert",
@@ -3704,10 +3864,6 @@
   "b194c0c461e28712": ["Feedback an OpenAI gesendet.\n\nThread-ID: `", ["feedbackId"], "`"],
   "a1dbcb6bfbe48af8": ["Feedback konnte nicht an OpenAI gesendet werden.\n\n", ["errorMessage"]],
   "4f6f8b15315d1da7": "Ein Fehler ist aufgetreten.",
-  "7c3356f5c9b20257": "<1 Min.",
-  "be0b1613de92e6ea": [["count"], " Min."],
-  "2623428ac6566efa": [["count"], " Std."],
-  "0494da6b334ce1dc": [["count"], " T."],
   "99176868269d7231": "Mehr",
   "768276567a03861e": "Erledigen",
   "9d8419ae066f8832": "Neu anordnen",
@@ -5964,6 +6120,14 @@
   "80aef62df7099103": "Vorschau einer HTML-Seite anzeigen",
   "adc1435d48c7bf60": "HTML-Seite rendern",
   "badd5d18a9ce67c5": "Nachricht senden",
+  "2f83ce13aa10c4fe": "Read its memory",
+  "27e48ed7764f838d": "Read a note",
+  "0588936a6d12708b": "Save a note",
+  "3bacebb5ee444caa": "Delete a note",
+  "dac859f03d2eab0b": "Search notes",
+  "074b75ea9d5148b4": "Save a preference",
+  "c549a7ebc4ec6412": "Start watching a thread or run",
+  "585760f634ead2a1": "Stop watching a thread or run",
   "0a88f7770070aeed": ["Terminal ", ["number"]],
   "c6fd2848c9e031cd": ["Lizenzeintrag ", ["number"], " ist kein Objekt."],
   "2b05c9878fcc5d2a": ["Lizenzeintrag ", ["number"], " hat eine ungültige Struktur."],
@@ -6864,6 +7028,13 @@
   "769c0da063acca07": "Drücke Enter, um diesen Ordner zu erstellen und als Projekt hinzuzufügen.",
   "265b5694c307f960": "Thread-Nachrichten werden durchsucht…",
   "e51036642a853dac": "Thread-Nachrichten konnten nicht durchsucht werden.",
+  "e1dd7ca180533eb6": "Enter screenshot mode",
+  "2098421588a72bac": "Close split view",
+  "b480ed20ee87970d": "Toggle split view",
+  "89d0d1a273e45b82": "Swap split panes",
+  "343a729ff057b931": "Switch split pane focus",
+  "a01f1fc1b433fa1c": "Close split pane",
+  "2961fdf4085aeb75": "1Password-Einstellungen öffnen",
   "1fe6afb5ec4534b7": "Einrichtung erforderlich",
   "f94fbc833a41a38e": [
     "Neuer Thread in",
@@ -7977,6 +8148,7 @@
   "09c559484f1464e3": ["Zurückstellen (", ["count"], ")"],
   "bc5ec5a92e253965": "Benutzerdefiniert…",
   "0dd9c50df357f591": ["Als ungelesen markieren (", ["count"], ")"],
+  "a6b711b5f6d0a0ae": ["Group under ", ["title"]],
   "fc5b2a4b55f5fcc0": ["Löschen (", ["count"], ")"],
   "0deb66c028bd202e": [
     [
@@ -8731,6 +8903,7 @@
   "acddde18cffaf642": "In Gruppe verschieben",
   "f5abe37d221769d7": "Neue Gruppe…",
   "8b6b79702f5776bd": "Thread umbenennen",
+  "f871bbe3acab5bf4": "Ungroup",
   "3c857a9759c68dc6": "Wird neu erzeugt…",
   "a63790d180d14271": "Titel neu erzeugen",
   "9d28d58651b90271": "Als ungelesen markieren",
@@ -9067,6 +9240,8 @@
   "f61766fb193b1c87": "Loslösen konnte nicht rückgängig gemacht werden",
   "94a54b6af4ff09a7": "Erledigen konnte nicht rückgängig gemacht werden",
   "d87195520fdeccd9": "Thread „dieser Thread“ löschen?",
+  "c64696eb860498c7": "Failed to update Bot",
+  "6d88b02223c97898": "Failed to update group",
   "73ea724d46b688d0": "Seitenleiste eingeblendet",
   "1ed74c01ee24f8c4": "Seitenleiste ausgeblendet",
   "6df8a4887307f8cb": "Zu groß zum Kopieren.",
@@ -9494,6 +9669,46 @@
   "984c25ffcae69300": "Backend hinzufügen",
   "08570ee0982df89d": "Wird gekoppelt...",
   "3bbae7c96b6cbfc3": "App öffnen",
+  "ee0436bc4d711620": "Instructions & notes",
+  "5a42afbd6757501c": "Workers",
+  "112f361b16e694b2": ["Workers · ", ["count"]],
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " needs you"],
+        "other": [["count"], " need you"]
+      }
+    ]
+  ],
+  "b880c8a2e7e2c56e": "Failed to save Bot instructions",
+  "816ef1d3aed6f78b": "How you like the Bot to work.",
+  "58946ec66c244662": "Give the note a title.",
+  "014e7dc644cc0a52": ["Delete note \"", ["title"], "\"?"],
+  "9d8c9ba70c462b1a": "One line, so the Bot knows when to read it.",
+  "d4b3fe97dd0501a8": "Instructions",
+  "3ac8ed47fe50bd34": "Title",
+  "c710ee112651e1dd": "Summary",
+  "16062ac4bcd9ab9e": "Note",
+  "aba29e77e52bca46": "Delete",
+  "58e20fe508eef1a3": "All notes",
+  "2f4ef70d15027bb0": "Notes",
+  "e807fee27e5cd426": "New note",
+  "61a43a89f093e3f0": "The Bot keeps its notes here.",
+  "6d6ebf5193fc1046": "Mute worker updates",
+  "a7ec0882338effb2": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is typing…"
+  ],
+  "b2df1f5aabfaddb7": "Zur Nachricht hinzufügen",
+  "27418c5d14b935cf": "Verwende Buchstaben, Ziffern und Unterstriche, beginnend mit einem Buchstaben oder Unterstrich.",
+  "706af922fb7e59d9": "Diese Nachricht hat bereits einen Schlüssel mit diesem Namen.",
+  "cabc718fa1a5c436": "Wert",
+  "34aabf4a37fed1e5": "Secret hinzufügen",
   "4ece402ab42212cd": [["seconds"], " s"],
   "8e4c1631604e90ae": [["minutes"], " Min. ", ["seconds"], " s"],
   "bd43ef78050fc7b2": [["hours"], " Std. ", ["minutes"], " Min."],
@@ -9717,11 +9932,13 @@
   ],
   "a13e3bbafd7c8946": "Dateien anhängen",
   "0ebf9046d78c81e0": "Dateien oder einen Ordner anhängen",
+  "6b9a9acebe42c1e4": "Anhängen",
+  "e5c66582b2bd9e12": "Dateien oder ein Secret anhängen",
   "3e04fb123bbf31b4": "Der Entwurfsanhang konnte nicht lokal gespeichert werden und geht beim Navigieren möglicherweise verloren.",
   "81709882b9996586": "Dateien anhängen",
-  "4b560e8031503fc3": "Dateien oder einen Ordner anhängen",
   "5f1018e6ac1d0b37": "Dateien…",
   "5170ee5a3814cc69": "Ordner…",
+  "faa1b39d65f7cb62": "Secret…",
   "7f8baa751c911108": "Hinweisdetails",
   "40a8b4e2270637a2": ["Vollständigen Titel anzeigen: ", ["title"]],
   "2deeb2e7526036bb": "Titeldetails anzeigen",
@@ -11630,6 +11847,7 @@
   "0eb20c05c6f7254f": "Das Limit für Anhänge ist erreicht.",
   "ee0fa654072fd5eb": "Der Entwurf hat diesen Anhang abgelehnt (Duplikat oder Limit für Anhänge erreicht).",
   "9b9e4718603d7ee4": "Antwortmodell für diesen Thread wechseln",
+  "d081e3732b61a373": "Schlüssel oder Passwort hinzufügen, außerhalb des Chats gespeichert",
   "7622fc5f36567f48": "Eine Nebenfrage in einem neuen Nebenchat stellen",
   "fc03ea4f0b8998b7": "Wie /side",
   "18617c48ad63b6fb": "Ab der letzten Antwort forken",
@@ -11796,6 +12014,26 @@
   "04cc8c241c47c990": "Warte, bis die Anhänge hochgeladen sind, oder entferne fehlgeschlagene Uploads.",
   "cf08e690c050c0af": "Benutzereingabe konnte nicht übermittelt werden.",
   "23461ee9ffbb6b52": "Die Frage konnte nicht geschlossen werden.",
+  "2809aeaf6482b9b8": "Your answer",
+  "8de7a40d851b1df9": "Type your own answer",
+  "f333888c960dffb1": ["Request from ", ["title"]],
+  "5536b6ffc0e02e95": "Send answer",
+  "d1e8193d100f34c0": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "needs your approval"
+  ],
+  "3826481cb3a9866a": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "has a question"
+  ],
   "d048d81935bf7670": "Dein eingegebener Text wurde zur Seite gelegt",
   "ef734a83cd2b189e": "Er kehrt ins Eingabefeld zurück, sobald die Frage beantwortet ist.",
   "8b16abf8ce40a955": "Repository wird geklont",
@@ -17595,6 +17833,11 @@
   "51bd15d8252ba5c0": "Dateiauswahl: Umschalten",
   "cee9ef2f56b8a6fe": "Projektsuche: Umschalten",
   "f5ba039534aba954": "Nutzung: Umschalten",
+  "813a5cef58c50b4c": "Screenshot Mode: Toggle",
+  "e0659379062a7b4a": "Split View: Toggle",
+  "6ed9a134f80b154a": "Split View: Swap Panes",
+  "7bbb9b1a0379d429": "Split View: Switch Focused Pane",
+  "524d4322107983e9": "Split View: Close Pane",
   "29da4b42e31e8c18": "Design: Auswählen",
   "3c179a2c2a4a2564": "Darstellung: Wechseln",
   "5e3be85aabbe71d4": "Design-Editor: Umschalten",
@@ -19247,9 +19490,12 @@
   "0acdabe0cc54abe7": "System folgen",
   "a0e2f0f6d62630a3": "Design-Mischung",
   "7be755d463d8e89c": "Diff-Farben",
+  "444954f936b8541a": "Haustier",
+  "1282b73d0245c881": "Fenstersteuerelemente anzeigen",
   "8093a166374c3111": "Panel-Animationen",
   "4289aa2fe13992f5": "Sprache",
   "3ac964c639e5b2de": "Uhrzeitformat",
+  "652e3e4292197762": "Nur wenn ein Thread dich braucht",
   "6a994710fa6038b8": "In-App-Benachrichtigungen",
   "34e6a30e96e3a25c": "Projektgruppierung",
   "c1ad7ceaf68ebad5": "Projektreihenfolge",
@@ -19429,6 +19675,7 @@
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Neueste",
+  "80a5a5cada75eaa6": "Genehmigungen, Fragen und Fehler. Fertige Durchläufe bleiben still.",
   "cbf6a6bbc17e75e1": "Einen Hinweis anzeigen, wenn ein anderer Thread fertig ist, fehlschlägt oder auf Eingabe oder Genehmigung wartet, während die App aktiv ist.",
   "83ca942c7163904f": "Gleiche Repositorys aus verschiedenen Umgebungen zusammenfassen.",
   "609da998ca13521e": "Reihenfolge der Projekte in der Projektauswahl der Seitenleiste und in der Befehlspalette.",
@@ -21354,6 +21601,8 @@
   "b6ed2aab885b4c44": "transparent transparenz deckend menüs dialoge eingabefeld",
   "621bd3cfb98d4ac9": "rot grün blau orange hinzufügungen löschungen änderungen anzahl palette farbenblind",
   "a85e5014889a9732": "breit volle breite spalte layout nachrichten eingabefeld monitor",
+  "2dc9184562d486d7": "haustiere tako hachiware begleiter krake katze animation maskottchen",
+  "53a5c40eea34d94a": "ampel schließen minimieren maximieren zoomen punkte titelleiste tasten fenstersteuerelemente macos",
   "43641551d79f7e37": "breit volle breite inline seite rendern diagramm dashboard artefakt zentriert",
   "817c75fd131771b6": "anpassen anzeigen ausblenden panel karte umgebung editor skripte branch pull request git änderungen server automatisierungen herkunft nutzung limits 5 stunden wöchentlich kontingent tokens kontextfenster",
   "b5c67211f1634ede": "anpassen layout seitenleiste thread zeile karte branch worktree umgebung rechner projekt pull request issues terminals agenten ausblenden verschieben",
@@ -21413,6 +21662,7 @@
   "6481013eafb34fdb": "pull request inaktivität automatisch erledigen merge schließen seitenleiste",
   "f1c5283ef348ebb4": "thread zeitlimit aktivität seitenleiste",
   "06fc34ffaa476b64": "benachrichtigung ton hinweis abschluss eingabe genehmigung desktop",
+  "0aa70bdc67e51816": "benachrichtigung ton still abschluss fertig genehmigung eingabe fehler",
   "e53926e46882fb86": "benachrichtigung toast popup abschluss eingabe genehmigung fehler",
   "5ac8ffe5a0115823": "locale translation english deutsch german español spanish français french português portuguese brasil brazilian chinese 中文 japanese 日本語 korean 한국어 russian русский schwedisch swedish svenska sprache idioma langue 语言 言語 언어 язык",
   "c07429ef849c64c3": "zeitstempel uhr gebietsschema system browser betriebssystem 12 stunden 24 stunden",
@@ -21605,8 +21855,22 @@
   "a294d1740aa48375": "Tastenkürzel drücken…",
   "9648647691fbd9e4": "Tastenkürzel ändern",
   "5d79960ab601b701": "Tastenkürzel wählen",
+  "d6dc2a931555e9fb": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Needs you",
+        "other": [["count"], " need you"]
+      }
+    ]
+  ],
+  "03027d58fe8e299a": "Bots",
+  "7cda14a9e8aaefb0": "Stopped",
+  "ff1728d6a7065373": "Working",
   "2fbd421139ce3c29": "Zurück",
   "c4828c33d09ed09c": "Vorwärts",
+  "9e9cf54808a7ff24": [["app"], " home"],
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -21681,6 +21945,7 @@
   "67f766e89d72d0c8": "Gruppierung aufheben",
   "fff4e0dabbb7668d": "Neuer Thread in Gruppe",
   "3054a3b9fe618eeb": ["In Gruppe ", ["name"]],
+  "126cbf095a74fc95": "Orchestrator",
   "689aaab6a2ebc383": ["Neuer Thread (", ["shortcut"], ")"],
   "ec7b0cdfbad3781b": "Letzte Suchanfragen",
   "864ca44018ff0359": "Suchverlauf löschen",
@@ -21721,6 +21986,7 @@
   "615d2fdc0a93bb24": "Aufgeweckt",
   "3289313a9cc92802": "Fertig",
   "915c92ecde05b381": "Ausstehend",
+  "fdb07d6509f37d90": "Bot",
   "231c9f85d96ddef0": ["Issue ", ["key"], ": ", ["title"], ", ", ["state"]],
   "aa39617918698ec0": [
     [
@@ -21862,6 +22128,17 @@
       "v": "v"
     }
   ],
+  "46a2d073f3013cb7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " worker"],
+        "other": [["count"], " workers"]
+      }
+    ]
+  ],
+  "172ee7dc19a55aea": "Workers muted",
   "bd552766bcbbe3b3": "Desktop-App",
   "d34613bf880c6c24": "Nichts zu aktualisieren",
   "9f1635a2f4fa4dad": [
@@ -23011,6 +23288,97 @@
   "eeb1387135b7fac1": "Zeitüberschreitung beim Warten auf eine authentifizierte Sitzung nach dem Bootstrap.",
   "aee0d3fc14ca731a": "Gib ein Kopplungstoken ein, um fortzufahren.",
   "819c3ca502415a0b": "Die lokale Umgebung ist deaktiviert.",
+  "c6d821c5a4ebd3ab": "Verbinde eine Umgebung, um ihre 1Password-Einrichtung zu prüfen.",
+  "0a92c4f246157d2e": "1Password konnte auf diesem Host nicht geprüft werden.",
+  "3d5e2d3c6c76043e": "Prüfe die Verbindung und stelle sicher, dass NV-CODE auf dem Host 1Password unterstützt.",
+  "24dba99d18a813da": "1Password auf dem Host wird geprüft …",
+  "8f3afe051154109f": "1Password-Sitzungen werden auf macOS- und Linux-Hosts unterstützt.",
+  "20081735812349cb": "op-session aktivieren",
+  "693ea2b78c273b2a": "Installiert",
+  "8538f1cf12d47683": "1Password muss auf dem Host eingerichtet werden",
+  "2ff53a19819ca357": "CLI-Integration erforderlich",
+  "69a4ae2525273a49": "Öffne in der 1Password-Desktop-App Einstellungen → Entwickler und aktiviere „In 1Password CLI integrieren“.",
+  "78c5c18c7a2f80fc": "Beim ersten Befehl für eine Umgebung musst du den Zugriff in der Desktop-App bestätigen.",
+  "eecf1993b493c3b6": "1Password CLI installieren oder aktualisieren",
+  "f05d1bef289c1ef1": "Die op-session-Installation auf diesem Host konnte nicht geändert werden.",
+  "da4e60a2da5b34a3": "Agenten-Skill",
+  "2a11183226a80b85": "Installiere den Skill auf diesem Host. Bitte dann deinen Agenten, op-session mit einer 1Password-Umgebung zu verwenden.",
+  "bf10a512bff4922b": "Nur wer auf diesem Host Anbieter verwalten darf, kann das ändern.",
+  "25866d39cfad4fab": "Installation reparieren",
+  "98e1fb88ba1fc3b8": "Reparieren",
+  "fc207336c59de417": "Host-Anforderungen",
+  "9688172198d319d0": "1Password CLI",
+  "e2bb3b43072f2845": "Fehlt",
+  "2dfbd9a27636ec02": "1Password Environments",
+  "8b1043da9b164f49": "Unterstützt",
+  "3553c364bba48807": "1Password-Desktop-App",
+  "e34502868f3df927": "Node.js 18 oder neuer",
+  "e154b62dcf8d27bc": "Provider-Skills",
+  "01820ea24f0fe647": "Von dir installiert",
+  "da3fd814b5664648": "Reparatur erforderlich",
+  "628ca87b31ea4204": "1Password-Sitzungen",
+  "40d0f91b4c7744a3": "op-session Geheimnisse CLI Integration Agent Skill",
+  "3b948110c7489a10": "Senden an den Orchestrator fehlgeschlagen.",
+  "1cc0f3ddca490b5f": "Blau",
+  "5f4606866cf58b5f": "Lila",
+  "4765c26f3c0df655": "Grün",
+  "6fbe0780b2d1dc2e": "Türkis",
+  "bafa61aa4a1ae84c": "Pink",
+  "b32b65fa2a092bf0": "Rot",
+  "111d23613508a6a3": "Gelb",
+  "2df2a81364669977": "Orange",
+  "05b37f84f4d90203": "Grau",
+  "6f39d95a6c0b8a1a": "Sidebar profiles",
+  "a132f783b3f42c9d": "Edit profile",
+  "9da6536d88c81f79": "Add profile",
+  "42c550438a206e01": "Farbe",
+  "17ca0f44e7617fb5": "Choose which projects appear in this sidebar profile.",
+  "d57ea23193345f66": "Profile name",
+  "3a16e63273d7d383": "Projects",
+  "0630a4909b1632be": "Remove profile",
+  "8c30ddf6dd76a319": "Save profile",
+  "23f23c55a721fd00": "Action needed",
+  "0a5ad5a705e64c32": "Bereit",
+  "2a126b9276c24f82": "Could you review the release and check what still needs attention?",
+  "24472b7703c582d9": "That looks good. Please run the verification checks.",
+  "28e66f7657d11082": "I reviewed the changes and traced the new behavior through the main workflow. I found two edge cases and updated the implementation to handle both.",
+  "4e4ccca416a408d1": "The focused checks passed. The release is ready for a final review.",
+  "5ec5ac049a785b4b": ["Assistant ", ["number"]],
+  "374b766ae17c6542": ["Thread ", ["number"]],
+  "732efed1180f8b44": ["Project ", ["number"]],
+  "6e72526459f954a6": "Thread preview",
+  "fe5fb06713a139dd": "Screenshot mode",
+  "4f94fdfb0f0fb1aa": ["Profile ", ["number"]],
+  "e93f131aa1518668": [["project"], " · ", ["status"]],
+  "9eda62107551fc6d": "All projects",
+  "35f0c6c6c09ec3fa": "Screenshot mode",
+  "cf3971c814b839fd": "Exit screenshot mode",
+  "c1e6e79f0dd65d6c": "What would you like to work on?",
+  "7c44117c7c75cae6": "Write a message…",
+  "e3aab5cb1d4009fd": "Resize split view",
+  "4c24d6d81b927c16": "Move to main pane",
+  "c8b3ce0bd2ee5629": "Close split pane",
+  "22a4d86fa00e2c9f": "This thread was archived, deleted, or could not be loaded.",
+  "d2db481168877f50": "Tako & Hachiware",
+  "725881824c65909d": "Tako",
+  "4bed15e048456c85": "Hachiware",
+  "6f008a224411c25c": "Wähle, wer neben dem Chat spielt, wenn das Fenster Platz dafür lässt.",
+  "f5db37bce89c5a95": "Haustiere spielen bei Tako-Designs neben dem Chat. Wähle oben eines, um sie zu sehen.",
+  "71be020c481d9e3a": "Haustier auf Standard zurücksetzen",
+  "dc2dba10a4ff852d": [["percent"], "% left"],
+  "c420a558d0fc459a": [["provider"], " weekly limit remaining"],
+  "7739af6e7ed34319": [["day"], ": ", ["tokens"], " tokens"],
+  "0613528c9510be3a": "Daily token activity",
+  "09781528c877a0e8": "Usage overview",
+  "2d9155fda4c3ec38": "Weekly limits",
+  "0f643ff304356577": "Token activity",
+  "7cfd321d052c5fe2": "Loading usage…",
+  "1e4d6b52d7190153": "No usage reported in the last 28 days.",
+  "46b2528f9d20ba39": "tokens · 28 days",
+  "275025d564d4e88c": "Partial usage data",
+  "8255451194795cb6": "Open usage",
+  "d8046ffd907a20a0": "Zeigt die macOS-Tasten zum Schließen, Minimieren und Zoomen in der Titelleiste an. Ablage → Fenster schließen, Fenster → Minimieren und ⌘Q bleiben immer verfügbar.",
+  "5851565ee71f7b67": "Fenstersteuerelemente auf Standard zurücksetzen",
   "79183ccad52902e4": "Terminal-Eingabe",
   "44d5235a44eca3e1": "Terminal-Verlauf",
   "b10c32722fb81062": ["Folie ", ["number"]],
@@ -23637,6 +24005,7 @@
   "f9849d33b5718e2e": "Loslösen",
   "3929694003d683ca": "Löschen…",
   "fcdec2506ba52c87": "Organisieren",
+  "b00b84fd46d9ecba": "Open in split view",
   "73d28359cd450c43": "Umbenennen…",
   "1d0c0c1419decff5": "Anheften",
   "aefb74928bd5de6a": "Erledigen",
@@ -23908,366 +24277,125 @@
   "d474542c17ada902": "Überschreibung hinzufügen",
   "8077d6efcae6cf94": "Issues werden geladen",
   "cd87cdd348f8dc82": "Issues konnten nicht geladen werden",
-  "915d9a9dc953cf20": [
+  "8d152cc8a5489b5d": "Wert",
+  "9f42ea1a264a99bd": [
+    "Geöffnet ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Read its memory ", ["count"], " time"],
-        "other": ["Read its memory ", ["count"], " times"]
+        "hours": ["vor ", ["count"], " Std."],
+        "minutes": ["vor ", ["count"], " Min."],
+        "now": "gerade eben",
+        "other": ["vor ", ["count"], " T."]
       }
     ]
   ],
-  "40927bdea935a9e4": [
+  "dd64ea6549b72a54": [
+    "Geschlossen ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Tried to read its memory ", ["count"], " time"],
-        "other": ["Tried to read its memory ", ["count"], " times"]
+        "hours": ["vor ", ["count"], " Std."],
+        "minutes": ["vor ", ["count"], " Min."],
+        "now": "gerade eben",
+        "other": ["vor ", ["count"], " T."]
       }
     ]
   ],
-  "6a014a06cb98e191": [
+  "0ae5631a48a3f69f": [
+    "Aktualisiert ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Read ", ["count"], " note"],
-        "other": ["Read ", ["count"], " notes"]
+        "hours": ["vor ", ["count"], " Std."],
+        "minutes": ["vor ", ["count"], " Min."],
+        "now": "gerade eben",
+        "other": ["vor ", ["count"], " T."]
       }
     ]
   ],
-  "b73fb377762b63b2": [
+  "9da2c420fd6b4f71": [
+    "Angefragt ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Tried to read ", ["count"], " note"],
-        "other": ["Tried to read ", ["count"], " notes"]
+        "hours": ["vor ", ["count"], " Std."],
+        "minutes": ["vor ", ["count"], " Min."],
+        "now": "gerade eben",
+        "other": ["vor ", ["count"], " T."]
       }
     ]
   ],
-  "302d2da5ebb0e0f1": [
+  "6788f89a9d8b676d": [
+    "gefragt ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Saved ", ["count"], " note"],
-        "other": ["Saved ", ["count"], " notes"]
+        "hours": ["vor ", ["count"], " Std."],
+        "minutes": ["vor ", ["count"], " Min."],
+        "now": "gerade eben",
+        "other": ["vor ", ["count"], " T."]
       }
     ]
   ],
-  "1c295c8936c2d947": [
+  "82db057fe2984d62": [
+    "beantwortet ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Tried to save ", ["count"], " note"],
-        "other": ["Tried to save ", ["count"], " notes"]
+        "hours": ["vor ", ["count"], " Std."],
+        "minutes": ["vor ", ["count"], " Min."],
+        "now": "gerade eben",
+        "other": ["vor ", ["count"], " T."]
       }
     ]
   ],
-  "6b9a1834238e150f": [
+  "87b26e723e2264c4": [
+    "von dir, ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Deleted ", ["count"], " note"],
-        "other": ["Deleted ", ["count"], " notes"]
+        "hours": ["vor ", ["count"], " Std."],
+        "minutes": ["vor ", ["count"], " Min."],
+        "now": "gerade eben",
+        "other": ["vor ", ["count"], " T."]
       }
     ]
   ],
-  "8239e2a73ef525da": [
+  "f1acf6250b2122a1": [
+    "von ",
+    ["who"],
+    ", ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Tried to delete ", ["count"], " note"],
-        "other": ["Tried to delete ", ["count"], " notes"]
+        "hours": ["vor ", ["count"], " Std."],
+        "minutes": ["vor ", ["count"], " Min."],
+        "now": "gerade eben",
+        "other": ["vor ", ["count"], " T."]
       }
     ]
   ],
-  "55f5c0bef715e69a": [
+  "0423fedc1a75d222": [
+    ["workflow"],
+    " · gestartet ",
     [
-      "count",
-      "plural",
+      "unit",
+      "select",
       {
-        "one": ["Searched notes ", ["count"], " time"],
-        "other": ["Searched notes ", ["count"], " times"]
+        "hours": ["vor ", ["count"], " Std."],
+        "minutes": ["vor ", ["count"], " Min."],
+        "now": "gerade eben",
+        "other": ["vor ", ["count"], " T."]
       }
     ]
-  ],
-  "d96103f28ca96f3a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to search notes ", ["count"], " time"],
-        "other": ["Tried to search notes ", ["count"], " times"]
-      }
-    ]
-  ],
-  "26cf39ccf1cd1210": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Saved ", ["count"], " preference"],
-        "other": ["Saved ", ["count"], " preferences"]
-      }
-    ]
-  ],
-  "6d768f7854d9565c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to save ", ["count"], " preference"],
-        "other": ["Tried to save ", ["count"], " preferences"]
-      }
-    ]
-  ],
-  "d8d62aef09b6d539": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Watching ", ["count"], " thread or run"],
-        "other": ["Watching ", ["count"], " threads or runs"]
-      }
-    ]
-  ],
-  "f94a98f4c152998c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to watch ", ["count"], " thread or run"],
-        "other": ["Tried to watch ", ["count"], " threads or runs"]
-      }
-    ]
-  ],
-  "7626eb200cba9d92": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Stopped watching ", ["count"], " thread or run"],
-        "other": ["Stopped watching ", ["count"], " threads or runs"]
-      }
-    ]
-  ],
-  "e21cb712bd40a8a9": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to stop watching ", ["count"], " thread or run"],
-        "other": ["Tried to stop watching ", ["count"], " threads or runs"]
-      }
-    ]
-  ],
-  "2f83ce13aa10c4fe": "Read its memory",
-  "27e48ed7764f838d": "Read a note",
-  "0588936a6d12708b": "Save a note",
-  "3bacebb5ee444caa": "Delete a note",
-  "dac859f03d2eab0b": "Search notes",
-  "074b75ea9d5148b4": "Save a preference",
-  "c549a7ebc4ec6412": "Start watching a thread or run",
-  "585760f634ead2a1": "Stop watching a thread or run",
-  "e1dd7ca180533eb6": "Enter screenshot mode",
-  "2098421588a72bac": "Close split view",
-  "b480ed20ee87970d": "Toggle split view",
-  "89d0d1a273e45b82": "Swap split panes",
-  "343a729ff057b931": "Switch split pane focus",
-  "a01f1fc1b433fa1c": "Close split pane",
-  "2961fdf4085aeb75": "1Password-Einstellungen öffnen",
-  "a6b711b5f6d0a0ae": ["Group under ", ["title"]],
-  "b00b84fd46d9ecba": "Open in split view",
-  "f871bbe3acab5bf4": "Ungroup",
-  "c64696eb860498c7": "Failed to update Bot",
-  "6d88b02223c97898": "Failed to update group",
-  "ee0436bc4d711620": "Instructions & notes",
-  "5a42afbd6757501c": "Workers",
-  "112f361b16e694b2": ["Workers · ", ["count"]],
-  "eb61a3b5f74c6a29": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " needs you"],
-        "other": [["count"], " need you"]
-      }
-    ]
-  ],
-  "b880c8a2e7e2c56e": "Failed to save Bot instructions",
-  "816ef1d3aed6f78b": "How you like the Bot to work.",
-  "58946ec66c244662": "Give the note a title.",
-  "014e7dc644cc0a52": ["Delete note \"", ["title"], "\"?"],
-  "9d8c9ba70c462b1a": "One line, so the Bot knows when to read it.",
-  "d4b3fe97dd0501a8": "Instructions",
-  "3ac8ed47fe50bd34": "Title",
-  "c710ee112651e1dd": "Summary",
-  "16062ac4bcd9ab9e": "Note",
-  "aba29e77e52bca46": "Delete",
-  "58e20fe508eef1a3": "All notes",
-  "2f4ef70d15027bb0": "Notes",
-  "e807fee27e5cd426": "New note",
-  "61a43a89f093e3f0": "The Bot keeps its notes here.",
-  "6d6ebf5193fc1046": "Mute worker updates",
-  "a7ec0882338effb2": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " is typing…"
-  ],
-  "2809aeaf6482b9b8": "Your answer",
-  "8de7a40d851b1df9": "Type your own answer",
-  "f333888c960dffb1": ["Request from ", ["title"]],
-  "5536b6ffc0e02e95": "Send answer",
-  "d1e8193d100f34c0": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "needs your approval"
-  ],
-  "3826481cb3a9866a": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "has a question"
-  ],
-  "126cbf095a74fc95": "Orchestrator",
-  "813a5cef58c50b4c": "Screenshot Mode: Toggle",
-  "e0659379062a7b4a": "Split View: Toggle",
-  "6ed9a134f80b154a": "Split View: Swap Panes",
-  "7bbb9b1a0379d429": "Split View: Switch Focused Pane",
-  "524d4322107983e9": "Split View: Close Pane",
-  "444954f936b8541a": "Haustier",
-  "1282b73d0245c881": "Fenstersteuerelemente anzeigen",
-  "2dc9184562d486d7": "haustiere tako hachiware begleiter krake katze animation maskottchen",
-  "53a5c40eea34d94a": "ampel schließen minimieren maximieren zoomen punkte titelleiste tasten fenstersteuerelemente macos",
-  "d6dc2a931555e9fb": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Needs you",
-        "other": [["count"], " need you"]
-      }
-    ]
-  ],
-  "03027d58fe8e299a": "Bots",
-  "7cda14a9e8aaefb0": "Stopped",
-  "ff1728d6a7065373": "Working",
-  "9e9cf54808a7ff24": [["app"], " home"],
-  "fdb07d6509f37d90": "Bot",
-  "46a2d073f3013cb7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " worker"],
-        "other": [["count"], " workers"]
-      }
-    ]
-  ],
-  "172ee7dc19a55aea": "Workers muted",
-  "c6d821c5a4ebd3ab": "Verbinde eine Umgebung, um ihre 1Password-Einrichtung zu prüfen.",
-  "0a92c4f246157d2e": "1Password konnte auf diesem Host nicht geprüft werden.",
-  "3d5e2d3c6c76043e": "Prüfe die Verbindung und stelle sicher, dass NV-CODE auf dem Host 1Password unterstützt.",
-  "24dba99d18a813da": "1Password auf dem Host wird geprüft …",
-  "8f3afe051154109f": "1Password-Sitzungen werden auf macOS- und Linux-Hosts unterstützt.",
-  "20081735812349cb": "op-session aktivieren",
-  "693ea2b78c273b2a": "Installiert",
-  "8538f1cf12d47683": "1Password muss auf dem Host eingerichtet werden",
-  "2ff53a19819ca357": "CLI-Integration erforderlich",
-  "69a4ae2525273a49": "Öffne in der 1Password-Desktop-App Einstellungen → Entwickler und aktiviere „In 1Password CLI integrieren“.",
-  "78c5c18c7a2f80fc": "Beim ersten Befehl für eine Umgebung musst du den Zugriff in der Desktop-App bestätigen.",
-  "eecf1993b493c3b6": "1Password CLI installieren oder aktualisieren",
-  "f05d1bef289c1ef1": "Die op-session-Installation auf diesem Host konnte nicht geändert werden.",
-  "da4e60a2da5b34a3": "Agenten-Skill",
-  "2a11183226a80b85": "Installiere den Skill auf diesem Host. Bitte dann deinen Agenten, op-session mit einer 1Password-Umgebung zu verwenden.",
-  "bf10a512bff4922b": "Nur wer auf diesem Host Anbieter verwalten darf, kann das ändern.",
-  "25866d39cfad4fab": "Installation reparieren",
-  "98e1fb88ba1fc3b8": "Reparieren",
-  "fc207336c59de417": "Host-Anforderungen",
-  "9688172198d319d0": "1Password CLI",
-  "e2bb3b43072f2845": "Fehlt",
-  "2dfbd9a27636ec02": "1Password Environments",
-  "8b1043da9b164f49": "Unterstützt",
-  "3553c364bba48807": "1Password-Desktop-App",
-  "e34502868f3df927": "Node.js 18 oder neuer",
-  "e154b62dcf8d27bc": "Provider-Skills",
-  "01820ea24f0fe647": "Von dir installiert",
-  "da3fd814b5664648": "Reparatur erforderlich",
-  "628ca87b31ea4204": "1Password-Sitzungen",
-  "40d0f91b4c7744a3": "op-session Geheimnisse CLI Integration Agent Skill",
-  "3b948110c7489a10": "Senden an den Orchestrator fehlgeschlagen.",
-  "1cc0f3ddca490b5f": "Blau",
-  "5f4606866cf58b5f": "Lila",
-  "4765c26f3c0df655": "Grün",
-  "6fbe0780b2d1dc2e": "Türkis",
-  "bafa61aa4a1ae84c": "Pink",
-  "b32b65fa2a092bf0": "Rot",
-  "111d23613508a6a3": "Gelb",
-  "2df2a81364669977": "Orange",
-  "05b37f84f4d90203": "Grau",
-  "6f39d95a6c0b8a1a": "Sidebar profiles",
-  "a132f783b3f42c9d": "Edit profile",
-  "9da6536d88c81f79": "Add profile",
-  "42c550438a206e01": "Farbe",
-  "17ca0f44e7617fb5": "Choose which projects appear in this sidebar profile.",
-  "d57ea23193345f66": "Profile name",
-  "3a16e63273d7d383": "Projects",
-  "0630a4909b1632be": "Remove profile",
-  "8c30ddf6dd76a319": "Save profile",
-  "23f23c55a721fd00": "Action needed",
-  "0a5ad5a705e64c32": "Bereit",
-  "2a126b9276c24f82": "Could you review the release and check what still needs attention?",
-  "24472b7703c582d9": "That looks good. Please run the verification checks.",
-  "28e66f7657d11082": "I reviewed the changes and traced the new behavior through the main workflow. I found two edge cases and updated the implementation to handle both.",
-  "4e4ccca416a408d1": "The focused checks passed. The release is ready for a final review.",
-  "5ec5ac049a785b4b": ["Assistant ", ["number"]],
-  "374b766ae17c6542": ["Thread ", ["number"]],
-  "732efed1180f8b44": ["Project ", ["number"]],
-  "6e72526459f954a6": "Thread preview",
-  "fe5fb06713a139dd": "Screenshot mode",
-  "4f94fdfb0f0fb1aa": ["Profile ", ["number"]],
-  "e93f131aa1518668": [["project"], " · ", ["status"]],
-  "9eda62107551fc6d": "All projects",
-  "35f0c6c6c09ec3fa": "Screenshot mode",
-  "cf3971c814b839fd": "Exit screenshot mode",
-  "c1e6e79f0dd65d6c": "What would you like to work on?",
-  "7c44117c7c75cae6": "Write a message…",
-  "e3aab5cb1d4009fd": "Resize split view",
-  "4c24d6d81b927c16": "Move to main pane",
-  "c8b3ce0bd2ee5629": "Close split pane",
-  "22a4d86fa00e2c9f": "This thread was archived, deleted, or could not be loaded.",
-  "d2db481168877f50": "Tako & Hachiware",
-  "725881824c65909d": "Tako",
-  "4bed15e048456c85": "Hachiware",
-  "6f008a224411c25c": "Wähle, wer neben dem Chat spielt, wenn das Fenster Platz dafür lässt.",
-  "f5db37bce89c5a95": "Haustiere spielen bei Tako-Designs neben dem Chat. Wähle oben eines, um sie zu sehen.",
-  "71be020c481d9e3a": "Haustier auf Standard zurücksetzen",
-  "dc2dba10a4ff852d": [["percent"], "% left"],
-  "c420a558d0fc459a": [["provider"], " weekly limit remaining"],
-  "7739af6e7ed34319": [["day"], ": ", ["tokens"], " tokens"],
-  "0613528c9510be3a": "Daily token activity",
-  "09781528c877a0e8": "Usage overview",
-  "2d9155fda4c3ec38": "Weekly limits",
-  "0f643ff304356577": "Token activity",
-  "7cfd321d052c5fe2": "Loading usage…",
-  "1e4d6b52d7190153": "No usage reported in the last 28 days.",
-  "46b2528f9d20ba39": "tokens · 28 days",
-  "275025d564d4e88c": "Partial usage data",
-  "8255451194795cb6": "Open usage",
-  "d8046ffd907a20a0": "Zeigt die macOS-Tasten zum Schließen, Minimieren und Zoomen in der Titelleiste an. Ablage → Fenster schließen, Fenster → Minimieren und ⌘Q bleiben immer verfügbar.",
-  "5851565ee71f7b67": "Fenstersteuerelemente auf Standard zurücksetzen"
+  ]
 }
