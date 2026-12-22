@@ -1,5 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  type EnvironmentId,
+  type ScopedThreadRef,
+  type ThreadId,
+} from "@t3tools/contracts";
 import type {
   ChildThreadApproval,
   ThreadPendingApproval,
@@ -18,11 +23,23 @@ import { useEnvironmentScope } from "../../state/session";
 import { childThreadApprovalsAtom, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { ApprovalText } from "./ApprovalText";
+import { InlineButton } from "../ui/button";
 import { ComposerPendingApprovalActions } from "./ComposerPendingApprovalActions";
 import { PushHooksApprovalDetails } from "./PushHooksApprovalDetails";
 
-function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
+function ChildApproval({
+  entry,
+  onOpenThread,
+}: {
+  entry: ChildThreadApproval;
+  onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
+}) {
   const gt = useGT();
+  const childLink = (
+    <InlineButton onClick={() => onOpenThread(entry.thread.threadId, entry.thread.environmentId)}>
+      {entry.title}
+    </InlineButton>
+  );
   return (
     <section
       aria-label={gt`Approval from ${{ title: entry.title }}`}
@@ -30,7 +47,7 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
     >
       <p className="mb-2 font-medium">
         <T>
-          Approval needed from <Var>{entry.title}</Var>
+          Approval needed from <Var>{childLink}</Var>
         </T>
       </p>
       <OtherThreadApproval thread={entry.thread} approval={entry.approval} />
@@ -115,10 +132,12 @@ export function OtherThreadApproval({
 export function ChildThreadApprovals({
   threadRef,
   hideWorkers = false,
+  onOpenThread,
 }: {
   threadRef: ScopedThreadRef | null;
   /** A Bot's chat shows its workers' requests itself. */
   hideWorkers?: boolean;
+  onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
 }) {
   const allApprovals = useAtomValue(childThreadApprovalsAtom(threadRef));
   const approvals = hideWorkers ? allApprovals.filter((entry) => !entry.worker) : allApprovals;
@@ -133,6 +152,7 @@ export function ChildThreadApprovals({
             entry.approval.requestId,
           ])}
           entry={entry}
+          onOpenThread={onOpenThread}
         />
       ))}
     </div>
