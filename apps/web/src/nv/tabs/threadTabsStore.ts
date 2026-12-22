@@ -23,7 +23,7 @@ export function threadTabKey(tab: ThreadTab | ThreadRouteTarget): string {
   return tab.kind === "server" ? scopedThreadKey(tab.threadRef) : `draft:${tab.draftId}`;
 }
 
-function toTab(target: ThreadRouteTarget): ThreadTab {
+export function toTab(target: ThreadRouteTarget): ThreadTab {
   return target.kind === "server" ? { ...target, title: null, settled: null } : target;
 }
 
@@ -93,6 +93,32 @@ export function tabAfterClose(
     tabs.slice(0, activeIndex).findLast(survives) ??
     null
   );
+}
+
+export type TabSplitSide = "left" | "right";
+
+/**
+ * The two threads to show once `dragged` drops on a side of the main pane: it takes that side and
+ * the thread it does not replace takes the other. Null when that cannot be shown, because only the
+ * left pane holds drafts or there is no other tab.
+ */
+export function resolveTabSplit(
+  tabs: ReadonlyArray<ThreadTab>,
+  dragged: ThreadTab,
+  shown: { readonly left: ThreadTab; readonly right: ThreadTab | null },
+  side: TabSplitSide,
+): { readonly left: ThreadTab; readonly right: ScopedThreadRef } | null {
+  const key = threadTabKey(dragged);
+  const isOther = (tab: ThreadTab | null) => tab !== null && threadTabKey(tab) !== key;
+  const other =
+    (side === "left" ? [shown.right, shown.left] : [shown.left, shown.right]).find(isOther) ??
+    tabAfterClose(
+      tabs.filter((tab) => tab.kind === "server" || !isOther(tab)),
+      key,
+      new Set([key]),
+    );
+  const [left, right] = side === "left" ? [dragged, other] : [other, dragged];
+  return left && right?.kind === "server" ? { left, right: right.threadRef } : null;
 }
 
 export function parseThreadTabs(value: unknown): ReadonlyArray<ThreadTab> {

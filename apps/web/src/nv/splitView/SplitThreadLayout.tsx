@@ -28,7 +28,6 @@ import {
 } from "~/components/ui/empty";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { ComposerHandleContext, useComposerHandleContext } from "~/composerHandleContext";
-import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import type { AppRouter } from "~/router";
 import { registerCommands } from "~/shortcuts/dispatcher";
@@ -52,10 +51,12 @@ import {
   isSameSplitThreadRef,
   MAX_SPLIT_RATIO,
   MIN_SPLIT_RATIO,
-  SPLIT_MIN_CONTAINER_WIDTH_PX,
   type SplitPaneSide,
   useSplitViewStore,
 } from "./splitViewStore";
+import { afterPaint } from "../tabs/tabSwitchMotion";
+import { focusComposerInPane } from "./focusComposerInPane";
+import { useSplitPanes } from "./useSplitPanes";
 
 const RESERVED_TOP_SEGMENTS = new Set([
   "draft",
@@ -107,19 +108,6 @@ function createSplitPaneRouter(router: AppRouter): AppRouter {
     return router.navigate(options);
   };
   return Object.create(router, { navigate: { value: navigate } });
-}
-
-function focusComposerInPane(container: HTMLElement | null, side: SplitPaneSide) {
-  const pane = container?.querySelector<HTMLElement>(`[data-nv-split-pane="${side}"]`);
-  if (!pane) return;
-  const editable = pane.querySelector<HTMLElement>(
-    '.ProseMirror[contenteditable="true"], textarea:not([disabled]), [contenteditable="true"]',
-  );
-  if (editable) {
-    editable.focus();
-  } else {
-    pane.focus();
-  }
 }
 
 export function SecondaryThreadPaneContent({
@@ -219,7 +207,6 @@ export function SplitThreadLayout({
   const gt = useGT();
   const router = useRouter();
   const parentComposerHandle = useComposerHandleContext();
-  const secondaryThread = useSplitViewStore((state) => state.secondaryThread);
   const ratio = useSplitViewStore((state) => state.ratio);
   const focusedPane = useSplitViewStore((state) => state.focusedPane);
   const focusPane = useSplitViewStore((state) => state.focusPane);
@@ -237,31 +224,23 @@ export function SplitThreadLayout({
   const [splitPaneRouter] = useState(() => createSplitPaneRouter(router));
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [containerWidth, setContainerWidth] = useState<number>(() =>
-    typeof window === "undefined" ? 1280 : window.innerWidth,
-  );
+  const {
+    containerWidth,
+    canSplit,
+    secondary: effectiveSecondary,
+  } = useSplitPanes(containerRef, primaryRef);
+  // Fitting the left thread and drawing the right one take a while, so an empty pane first opens
+  // over the left one, which costs next to nothing.
+  const [drawnSecondary, setDrawnSecondary] = useState(effectiveSecondary);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- waits for the browser to show the empty pane; a deferred value draws the thread twice, because its stores change meanwhile
+  useEffect(() => afterPaint(() => setDrawnSecondary(effectiveSecondary)), [effectiveSecondary]);
+  // A thread takes focus when it is drawn, so one that opens beside the focused pane starts inert.
+  const [settledSecondary, setSettledSecondary] = useState(effectiveSecondary);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- waits for the drawn thread's own mount effects, which ask for focus
+  useEffect(() => afterPaint(() => setSettledSecondary(drawnSecondary)), [drawnSecondary]);
+  const secondaryContent = isSameSplitThreadRef(drawnSecondary, primaryRef) ? null : drawnSecondary;
   const [dragging, setDragging] = useState(false);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks container width via observeResize to collapse split view on narrow viewports
-  useEffect(() => {
-    const element = containerRef.current;
-    if (!element) return;
-    const updateWidth = (width: number) => {
-      if (width > 0) setContainerWidth(width);
-    };
-    updateWidth(element.getBoundingClientRect().width);
-    return observeResize(element, (entries) => {
-      const entry = entries[0];
-      if (entry) updateWidth(entry.contentRect.width);
-    });
-  }, []);
-
-  const effectiveSecondary =
-    secondaryThread !== null && !isSameSplitThreadRef(primaryRef, secondaryThread)
-      ? secondaryThread
-      : null;
-  const canSplit = containerWidth >= SPLIT_MIN_CONTAINER_WIDTH_PX;
-  const splitVisible = effectiveSecondary !== null && canSplit;
+  const splitVisible = effectiveSecondary !== null && drawnSecondary !== null;
   const effectiveRatio = clampSplitRatio(ratio, canSplit ? containerWidth : undefined);
   const effectiveFocusedPane: SplitPaneSide = splitVisible ? focusedPane : "primary";
 
@@ -395,31 +374,33 @@ export function SplitThreadLayout({
         </ComposerHandleContext>
       </div>
 
-      {splitVisible && effectiveSecondary !== null ? (
+      {effectiveSecondary !== null ? (
         <>
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label={gt`Resize split view`}
-            aria-valuenow={Math.round(effectiveRatio * 100)}
-            aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)}
-            aria-valuemax={Math.round(MAX_SPLIT_RATIO * 100)}
-            tabIndex={0}
-            data-nv-split-divider
-            data-dragging={dragging ? "true" : "false"}
-            onPointerDown={handleDividerPointerDown}
-            onPointerMove={handleDividerPointerMove}
-            onPointerUp={handleDividerPointerUp}
-            onPointerCancel={handleDividerPointerUp}
-            onDoubleClick={resetRatio}
-            onKeyDown={handleDividerKeyDown}
-            className="group relative z-40 flex w-px shrink-0 cursor-col-resize items-center justify-center bg-border outline-hidden focus-visible:bg-primary"
-          >
-            <span
-              aria-hidden
-              className="absolute inset-y-0 -inset-x-1.5 transition-colors group-hover:bg-primary/20 group-data-[dragging=true]:bg-primary/30"
-            />
-          </div>
+          {splitVisible ? (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={gt`Resize split view`}
+              aria-valuenow={Math.round(effectiveRatio * 100)}
+              aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)}
+              aria-valuemax={Math.round(MAX_SPLIT_RATIO * 100)}
+              tabIndex={0}
+              data-nv-split-divider
+              data-dragging={dragging ? "true" : "false"}
+              onPointerDown={handleDividerPointerDown}
+              onPointerMove={handleDividerPointerMove}
+              onPointerUp={handleDividerPointerUp}
+              onPointerCancel={handleDividerPointerUp}
+              onDoubleClick={resetRatio}
+              onKeyDown={handleDividerKeyDown}
+              className="group relative z-40 flex w-px shrink-0 cursor-col-resize items-center justify-center bg-border outline-hidden focus-visible:bg-primary"
+            >
+              <span
+                aria-hidden
+                className="absolute inset-y-0 -inset-x-1.5 transition-colors group-hover:bg-primary/20 group-data-[dragging=true]:bg-primary/30"
+              />
+            </div>
+          ) : null}
 
           <div
             data-nv-split-pane="secondary"
@@ -427,7 +408,13 @@ export function SplitThreadLayout({
             tabIndex={-1}
             onPointerDownCapture={() => focusPane("secondary")}
             onFocusCapture={() => focusPane("secondary")}
-            className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden outline-hidden"
+            style={splitVisible ? undefined : { width: `${(1 - effectiveRatio) * 100}%` }}
+            className={cn(
+              "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background outline-hidden transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none starting:scale-[0.98] starting:opacity-0",
+              splitVisible
+                ? "relative flex-1"
+                : "absolute inset-y-0 right-0 z-50 border-l border-border",
+            )}
           >
             <span
               aria-hidden
@@ -491,14 +478,21 @@ export function SplitThreadLayout({
               >
                 <BackgroundThreadContext value={secondaryBackground}>
                   <HiddenThreadContext value={background}>
-                    {renderSecondaryPane ? (
-                      renderSecondaryPane(effectiveSecondary, closeSecondary)
-                    ) : (
-                      <SecondaryThreadPaneContent
-                        threadRef={effectiveSecondary}
-                        onClose={closeSecondary}
-                      />
-                    )}
+                    {secondaryContent ? (
+                      <div
+                        inert={focusedPane === "primary" && settledSecondary !== drawnSecondary}
+                        className="flex min-h-0 flex-1 flex-col transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none starting:translate-x-4 starting:opacity-0"
+                      >
+                        {renderSecondaryPane ? (
+                          renderSecondaryPane(secondaryContent, closeSecondary)
+                        ) : (
+                          <SecondaryThreadPaneContent
+                            threadRef={secondaryContent}
+                            onClose={closeSecondary}
+                          />
+                        )}
+                      </div>
+                    ) : null}
                   </HiddenThreadContext>
                 </BackgroundThreadContext>
               </ComposerHandleContext>

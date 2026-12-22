@@ -59,7 +59,6 @@ import { useUiStateStore } from "../uiStateStore";
 import { useNvStore } from "../nv/nvStore";
 import type { Project } from "../types";
 import Sidebar from "./Sidebar";
-import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
 import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
 import { SidebarProvider } from "./ui/sidebar";
@@ -324,9 +323,9 @@ it("offers a way back when the environment filter hides every thread", async () 
   expect(useUiStateStore.getState().sidebarExcludedEnvironmentIds).toEqual([]);
 });
 
-// regression: #38623 unsent drafts are listed above threads but mod+1..9 skipped them
-describe("sidebar numbered jumps", () => {
-  it("numbers the unsent draft at the top before the threads below it", async () => {
+// regression: #38623 unsent drafts are listed above threads but shortcuts skipped them
+describe("sidebar traversal", () => {
+  it("steps up to the unsent draft above the threads", async () => {
     const initial = useComposerDraftStore.getState();
     using stack = new DisposableStack();
     stack.defer(() => useComposerDraftStore.setState(initial, true));
@@ -364,22 +363,8 @@ describe("sidebar numbered jumps", () => {
     const draftRow = screen.getByTestId("sidebar-draft-row");
     await expect.element(draftRow).toBeInTheDocument();
     await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
-    await userEvent.keyboard("{Control>}");
-    await expect.element(screen.getByText("Ctrl+1")).toBeVisible();
-    await expect.element(draftRow.getByText("Ctrl+1")).toBeVisible();
-    await expect.element(screen.getByText("Ctrl+2")).toBeVisible();
-    await userEvent.keyboard("{/Control}");
-
     // Previous thread from the open thread steps up to the draft above it.
     await userEvent.keyboard("{Control>}{Shift>}{BracketLeft}{/Shift}{/Control}");
-    await vi.waitFor(() =>
-      expect(screen.router!.state.location.pathname).toBe(`/draft/${draftId}`),
-    );
-    await userEvent.keyboard("{Control>}2{/Control}");
-    await vi.waitFor(() =>
-      expect(screen.router!.state.location.pathname).not.toBe(`/draft/${draftId}`),
-    );
-    await userEvent.keyboard("{Control>}1{/Control}");
     await vi.waitFor(() =>
       expect(screen.router!.state.location.pathname).toBe(`/draft/${draftId}`),
     );
@@ -451,21 +436,11 @@ describe("sidebar render isolation", () => {
       "thread rows re-rendered while opening the terminal with a quick Mod shortcut",
     ).toBe(0);
 
-    const jumpLabelsSince = (start: number) =>
-      vi
-        .mocked(SortableThreadRow)
-        .mock.calls.slice(start)
-        .map(([props]) => props.jumpLabel)
-        .filter((label) => label !== null);
     const beforeHold = rowRenders();
     await userEvent.keyboard(`{${modifier}>}`);
-    await act(() => vi.advanceTimersByTime(THREAD_JUMP_HINT_SHOW_DELAY_MS));
-    expect(jumpLabelsSince(beforeHold), "holding Mod showed no jump hints").toHaveLength(2);
-    expect(rowRenders() - beforeHold, "rows without a jump hint re-rendered").toBe(2);
-    const beforeRelease = rowRenders();
+    // The numbers show on the top tabs, never on the rows.
+    expect(rowRenders() - beforeHold, "holding Mod re-rendered sidebar rows").toBe(0);
     await userEvent.keyboard(`{/${modifier}}`);
-    expect(rowRenders()).toBeGreaterThan(beforeRelease);
-    expect(jumpLabelsSince(beforeRelease)).toEqual([]);
   });
 
   it("reuses the sorted Settled shelf while only an active thread changes", async () => {

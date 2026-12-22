@@ -34,6 +34,7 @@ vi.mock(import("~/state/server"), async (original) => {
   const keybindings = compileResolvedKeybindingsConfig([
     { key: "mod+shift+]", command: "thread.next", when: "!previewFocus && !previewOpen" },
     { key: "mod+1", command: "thread.jump.1", when: "!previewFocus" },
+    { key: "mod+9", command: "thread.jump.9" },
     { key: "ctrl+e", command: "thread.next", when: "!terminalFocus" },
     { key: "ctrl+q", command: "thread.previous", when: "!terminalFocus" },
   ]);
@@ -80,6 +81,20 @@ it("keeps custom thread shortcuts working after the composer takes focus", async
     expect(router.history.location.pathname).toBe(path(second.id));
     input.removeAttribute(attribute);
   }
+
+  // Jump keys number the top tabs, and the ninth always shows the last one.
+  const tabs = page.getByRole("navigation", { name: "Open threads" });
+  await userEvent.keyboard("{Meta>}");
+  await expect.element(tabs.getByText("⌘1")).toBeVisible();
+  await expect.element(tabs.getByText("⌘9")).not.toBeInTheDocument();
+  await userEvent.keyboard("{/Meta}");
+  await userEvent.click(composer);
+  await userEvent.keyboard("{Meta>}1{/Meta}");
+  await vi.waitFor(() => expect(router.history.location.pathname).toBe(path(first.id)));
+  await userEvent.keyboard("{Meta>}9{/Meta}");
+  await vi.waitFor(() => expect(router.history.location.pathname).toBe(path(third.id)));
+  await userEvent.keyboard("{Control>}q{/Control}");
+  await vi.waitFor(() => expect(router.history.location.pathname).toBe(path(second.id)));
 
   // A focused widget that claims a thread jump (the SSH host suggestions) keeps it.
   input.addEventListener("keydown", (event) => event.stopPropagation());

@@ -7,6 +7,7 @@ import {
   closesWhenSettled,
   openThreadTab,
   parseThreadTabs,
+  resolveTabSplit,
   tabAfterClose,
   type ThreadTab,
   threadTabKey,
@@ -54,6 +55,34 @@ describe("thread tabs", () => {
     expect(tabAfterClose(tabs, active, closing("b"))).toEqual(tab("c"));
     expect(tabAfterClose(tabs, active, closing("b", "c"))).toEqual(tab("a"));
     expect(tabAfterClose(tabs, active, closing("a", "b", "c"))).toBeNull();
+  });
+
+  it("splits a dragged tab with the thread it does not replace", () => {
+    const tabs = [draft("d"), tab("a"), tab("b"), tab("c")];
+    const split = (
+      dragged: ThreadTab,
+      side: "left" | "right",
+      left: ThreadTab,
+      right?: ThreadTab,
+    ) => {
+      const next = resolveTabSplit(tabs, dragged, { left, right: right ?? null }, side);
+      return next && [threadTabKey(next.left), next.right.threadId];
+    };
+    const shows = (left: ThreadTab, right: string) => [threadTabKey(left), right];
+    expect(split(tab("b"), "right", tab("a"))).toEqual(shows(tab("a"), "b"));
+    expect(split(tab("b"), "left", tab("a"))).toEqual(shows(tab("b"), "a"));
+    // The shown tab itself splits with its neighbor.
+    expect(split(tab("a"), "right", tab("a"))).toEqual(shows(tab("b"), "a"));
+    // In a split, only the pane under the drop changes, and its own tab swaps the panes.
+    expect(split(tab("c"), "left", tab("a"), tab("b"))).toEqual(shows(tab("c"), "b"));
+    expect(split(tab("a"), "right", tab("a"), tab("b"))).toEqual(shows(tab("b"), "a"));
+    // Only the left pane holds a draft.
+    expect(split(tab("b"), "right", draft("d"))).toEqual(shows(draft("d"), "b"));
+    expect(split(tab("b"), "left", draft("d"))).toBeNull();
+    expect(split(draft("d"), "right", tab("a"))).toBeNull();
+    expect(
+      resolveTabSplit([tab("a")], tab("a"), { left: tab("a"), right: null }, "right"),
+    ).toBeNull();
   });
 
   it("closes a tab when its thread settles, once it is not on screen", () => {
