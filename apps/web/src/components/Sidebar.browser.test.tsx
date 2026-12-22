@@ -188,7 +188,16 @@ it("filters threads when switching sidebar profiles", async () => {
     projectId: home.id,
     title: "Notes",
   });
-  vi.mocked(useQuietThreadShells).mockReturnValue([assistant, regular]);
+  // More rows than a switch mounts at first.
+  const older = Array.from({ length: 80 }, (_, index) =>
+    makeThreadFixture({
+      environmentId: home.environmentId,
+      id: ThreadId.make(`older-${index}`),
+      projectId: home.id,
+      title: `Older note ${index}`,
+    }),
+  );
+  vi.mocked(useQuietThreadShells).mockReturnValue([assistant, regular, ...older]);
   vi.mocked(useThreadRouteTarget).mockReturnValue({
     kind: "server",
     threadRef: scopeThreadRef(home.environmentId, regular.id),
@@ -225,6 +234,7 @@ it("filters threads when switching sidebar profiles", async () => {
   await expect.element(allRadio).toHaveAttribute("aria-checked", "true");
   await expect.element(screen.getByRole("button", { name: "Profile: All projects" })).toBeVisible();
   await expect.element(screen.getByText("Notes", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("Older note", { exact: false })).toHaveLength(80);
 
   await userEvent.hover(workRadio);
   await userEvent.click(page.getByRole("button", { name: "Edit Work" }));

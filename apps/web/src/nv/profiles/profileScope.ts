@@ -20,7 +20,7 @@ export function applyProfileScopeKeys(
     useNvStore.getState().selectSidebarProfile(null);
     return false;
   }
-  useNvStore.getState().saveSidebarProfile({ ...profile, projectKeys: keys });
+  useNvStore.getState().setSidebarProfileProjects(profile.id, keys);
   return true;
 }
 

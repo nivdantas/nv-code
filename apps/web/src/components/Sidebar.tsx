@@ -289,6 +289,7 @@ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import { listOrchestratorWorkers } from "~/nv/orchestrator/rows";
+import { ProfileThreadRows } from "~/nv/profiles/ProfileThreadRows";
 import { SidebarProfileOrb } from "~/nv/profiles/SidebarProfileOrb";
 import { showTabAfterSettling } from "~/nv/tabs/threadTabsStore";
 import {
@@ -2135,6 +2136,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       if (shiftGuardRef.current === shiftGuard) shiftGuardRef.current = null;
       if (threadListRef.current === node) threadListRef.current = null;
     };
+  };
+
+  // A profile switch has its own motion, so its rows are recorded in place instead of animated.
+  const recordProfileRows = () => {
+    shiftGuardRef.current?.update();
+    listMotionRef.current?.update(false);
   };
 
   const attachTreeRef = (node: HTMLUListElement) => {
@@ -4095,7 +4102,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
           {showEmptyState ? (
-            <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
+            <div
+              data-nv-sidebar-empty=""
+              className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60"
+            >
               {projects.length === 0 ? (
                 <>
                   <span>
@@ -4616,7 +4626,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           break;
                       }
                     }
-                    return items;
+                    return (
+                      <ProfileThreadRows
+                        rows={items}
+                        listRef={threadListRef}
+                        onRowsMounted={recordProfileRows}
+                      />
+                    );
                   })()}
                   {settledShelfExpanded && hiddenSettledCount > 0 ? (
                     <li className="list-none">

@@ -89,31 +89,85 @@ export function persistNvState(state: NvState): void {
   } catch {}
 }
 
+/**
+ * The latest swap of the listed threads for another profile's. A new object is a new swap, so the
+ * list can tell one from its other changes. `direction` is where the profile sits in the menu
+ * relative to the one before it, or 0 when the open profile itself was edited.
+ */
+export interface SidebarProfileSwitch {
+  readonly direction: -1 | 0 | 1;
+}
+
 interface NvStore extends NvState {
+  sidebarProfileSwitch: SidebarProfileSwitch;
   selectSidebarProfile: (id: string | null) => void;
   saveSidebarProfile: (profile: SidebarProfile) => void;
+  /** Narrows or widens the open profile from the project filter, which is not a profile switch. */
+  setSidebarProfileProjects: (id: string, projectKeys: readonly string[]) => void;
   removeSidebarProfile: (id: string) => void;
 }
 
+function menuDirection(
+  profiles: readonly SidebarProfile[],
+  from: string | null,
+  to: string | null,
+): SidebarProfileSwitch["direction"] {
+  // "All projects" leads the menu, where findIndex puts a null id at -1.
+  const position = (id: string | null) => profiles.findIndex((profile) => profile.id === id);
+  return Math.sign(position(to) - position(from)) as SidebarProfileSwitch["direction"];
+}
+
+const sameKeys = (left: readonly string[], right: readonly string[]) =>
+  left.length === right.length && left.every((key, index) => key === right[index]);
+
 export const useNvStore = create<NvStore>((set) => ({
   ...readNvState(),
+  sidebarProfileSwitch: { direction: 0 },
   selectSidebarProfile: (id) =>
-    set((state) => ({
-      sidebarActiveProfileId:
-        state.sidebarProfiles.find((profile) => profile.id === id)?.id ?? null,
-    })),
+    set(({ sidebarProfiles, sidebarActiveProfileId: from }) => {
+      const to = sidebarProfiles.find((profile) => profile.id === id)?.id ?? null;
+      if (to === from) return {};
+      return {
+        sidebarActiveProfileId: to,
+        sidebarProfileSwitch: { direction: menuDirection(sidebarProfiles, from, to) },
+      };
+    }),
   saveSidebarProfile: (profile) =>
+    set((state) => {
+      const from = state.sidebarActiveProfileId;
+      const saved = state.sidebarProfiles.find(({ id }) => id === profile.id);
+      const sidebarProfiles = saved
+        ? state.sidebarProfiles.map((entry) => (entry === saved ? profile : entry))
+        : [...state.sidebarProfiles, profile];
+      const listStays =
+        from === profile.id && saved && sameKeys(saved.projectKeys, profile.projectKeys);
+      return {
+        sidebarProfiles,
+        sidebarActiveProfileId: profile.id,
+        ...(listStays
+          ? {}
+          : {
+              sidebarProfileSwitch: {
+                direction: menuDirection(sidebarProfiles, from, profile.id),
+              },
+            }),
+      };
+    }),
+  setSidebarProfileProjects: (id, projectKeys) =>
     set((state) => ({
-      sidebarProfiles: state.sidebarProfiles.some(({ id }) => id === profile.id)
-        ? state.sidebarProfiles.map((entry) => (entry.id === profile.id ? profile : entry))
-        : [...state.sidebarProfiles, profile],
-      sidebarActiveProfileId: profile.id,
+      sidebarProfiles: state.sidebarProfiles.map((entry) =>
+        entry.id === id ? { ...entry, projectKeys } : entry,
+      ),
     })),
   removeSidebarProfile: (id) =>
     set((state) => ({
       sidebarProfiles: state.sidebarProfiles.filter((profile) => profile.id !== id),
-      sidebarActiveProfileId:
-        state.sidebarActiveProfileId === id ? null : state.sidebarActiveProfileId,
+      ...(state.sidebarActiveProfileId === id
+        ? {
+            sidebarActiveProfileId: null,
+            sidebarProfileSwitch: { direction: menuDirection(state.sidebarProfiles, id, null) },
+          }
+        : {}),
     })),
 }));
 
