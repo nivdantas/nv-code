@@ -90,11 +90,11 @@ Translate new NV-CODE strings in `apps/web/src/nv/i18n/translations.json`. Run `
 - `nv-update check` only reports whether a newer nightly exists.
 - `nv-update install` (`vp run nv:update install`) installs the current checkout. It builds a zip only when none is newer than the last commit that changes the app. `--rebuild` forces a build, `--dry-run` builds and verifies without touching the installed app, `--no-open` leaves it closed.
 
-Installing quits NV-CODE, replaces `/Applications/NV-CODE.app` and reopens it. A detached script does the swap, so it works from an NV-CODE terminal. The previous app stays at `~/.nv-code/previous/NV-CODE.app`, and the log is `~/.nv-code/install.log`. The build warns when `.env` has no T3 Connect config, since a build without it has no Connect.
+Installing quits NV-CODE, replaces `/Applications/NV-CODE.app` and reopens it. A detached script does the swap, so it works from an NV-CODE terminal. The previous app stays at `~/.nv-code/previous/NV-CODE.app`, and the log is `~/.nv-code/install.log`. When this Mac has an Apple Development or Developer ID certificate, the installed copy is signed with it, so the Keychain and macOS privacy permissions survive updates; release builds stay ad-hoc signed because the certificate names its owner. The build warns when `.env` has no T3 Connect config, since a build without it has no Connect.
 
 On Windows, run `vp run nv:update install` (there is no `nv-update` wrapper). It builds `release/nv-code/NV-CODE-<version>-<arch>.exe` for the host's architecture, closes NV-CODE's window, copies the installed app to `~/.nv-code/previous/NV-CODE`, runs the installer silently and reopens NV-CODE. A detached PowerShell script does this, so it also works from an NV-CODE terminal. If NV-CODE does not close within 60 seconds, nothing changes; if the installer fails, the copy is put back. The log is the same `~/.nv-code/install.log`.
 
-The in-app updater stays off on both platforms: builds have no update feed, the macOS app is ad-hoc signed (macOS only applies updates signed by the same Developer ID), and the Windows installer is unsigned.
+The in-app updater stays off on both platforms: builds have no update feed, released macOS apps are ad-hoc signed (macOS only applies updates signed by the same Developer ID), and the Windows installer is unsigned.
 
 ## Releasing
 

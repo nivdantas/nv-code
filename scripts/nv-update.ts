@@ -144,16 +144,18 @@ export const makeUpdateCommands = (root: string) => {
     });
   });
 
-  const readGit = Effect.fn("NvUpdate.readGit")(function* (args: string[]) {
+  const read = Effect.fn("NvUpdate.read")(function* (program: string, args: string[]) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const child = yield* spawner.spawn(yield* command("git", args, {}));
+    const child = yield* spawner.spawn(yield* command(program, args, {}));
     const [output, code] = yield* Effect.all(
       [Stream.mkString(Stream.decodeText(child.stdout)), child.exitCode],
       { concurrency: 2 },
     );
-    if (code !== 0) return yield* updateError(`git ${args.join(" ")} exited with status ${code}.`);
+    if (code !== 0)
+      return yield* updateError(`${program} ${args.join(" ")} exited with status ${code}.`);
     return output;
   }, Effect.scoped);
+  const readGit = (args: string[]) => read("git", args);
 
   const run = Effect.fn("NvUpdate.run")(function* (program: string, args: string[]) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -348,6 +350,40 @@ export const makeUpdateCommands = (root: string) => {
     );
   });
 
+  /**
+   * Builds are ad-hoc signed, so macOS takes each one for a different app and asks again for the
+   * Keychain and privacy permissions. A certificate of this Mac's owner keeps the identity stable.
+   * Only the installed copy gets it: the certificate names its owner, so releases stay ad-hoc.
+   */
+  const signForThisMac = Effect.fn("NvUpdate.signForThisMac")(function* (app: string) {
+    const identities = [
+      ...(yield* read("security", ["find-identity", "-v", "-p", "codesigning"])).matchAll(
+        /^\s*\d+\) ([0-9A-F]{40}) "(Developer ID Application|Apple Development): /gm,
+      ),
+    ];
+    const identity =
+      identities.find(([, , kind]) => kind === "Developer ID Application") ?? identities[0];
+    if (!identity) {
+      yield* Console.log(
+        "No Apple signing certificate on this Mac, so macOS will ask for the Keychain again.",
+      );
+      return true;
+    }
+    yield* Console.log(
+      "Signing with this Mac's Apple certificate. If macOS asks for codesign, choose Always Allow.",
+    );
+    const code = yield* run("codesign", [
+      "--force",
+      "--deep",
+      "--timestamp=none",
+      "--preserve-metadata=identifier,entitlements,flags",
+      "--sign",
+      identity[1]!,
+      app,
+    ]);
+    return code === 0;
+  });
+
   const install = Effect.fn("NvUpdate.install")(function* (options: {
     readonly rebuild: boolean;
     readonly open: boolean;
@@ -381,7 +417,12 @@ export const makeUpdateCommands = (root: string) => {
     yield* requireSuccess("ditto", ["-x", "-k", artifact, stage]);
     const app = NodePath.join(stage, `${appName}.app`);
     if (!NodeFS.existsSync(app)) return yield* updateError(`${artifact} has no ${appName}.app.`);
-    yield* requireSuccess("codesign", ["--verify", "--deep", app]);
+    if (!(yield* signForThisMac(app))) {
+      yield* Console.log("Signing failed; installing the build as it is.");
+      NodeFS.rmSync(app, { recursive: true, force: true });
+      yield* requireSuccess("ditto", ["-x", "-k", artifact, stage]);
+    }
+    yield* requireSuccess("codesign", ["--verify", "--deep", "--strict", app]);
 
     const state = NodePath.join(NodeOS.homedir(), ".nv-code");
     const previous = NodePath.join(state, "previous", `${appName}.app`);
