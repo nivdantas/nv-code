@@ -58,7 +58,9 @@ import { useSplitViewStore } from "../splitView/splitViewStore";
 import { TakoAvatar } from "../tako/TakoAvatar";
 import {
   type DraftTabLookup,
+  closesWhenSettled,
   promoteDraftTabs,
+  registerShowTabAfterClosing,
   tabAfterClose,
   type ThreadTab,
   threadTabKey,
@@ -173,6 +175,16 @@ export function ThreadTabStrip({
     closeTabs(new Set([activeKey]));
     return true;
   });
+  const showAfterClosing = useEffectEvent((closing: ReadonlySet<string>) => {
+    const next = closing.has(activeKey) ? tabAfterClose(tabs, activeKey, closing) : null;
+    if (next) showTab(next);
+    return next !== null;
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- lets the sidebar's settle action move to a neighboring tab while the main pane is in front
+  useEffect(() => {
+    if (background) return;
+    return registerShowTabAfterClosing((closing) => showAfterClosing(closing));
+  }, [background]);
   const rightPanelOpen = useEffectEvent(
     () => target.kind === "server" && isRightPanelOpen(target.threadRef),
   );
@@ -233,6 +245,7 @@ export function ThreadTabStrip({
                   {...shared}
                   threadRef={tab.threadRef}
                   savedTitle={tab.title}
+                  seenSettled={tab.settled}
                 />
               ) : (
                 <DraftThreadTab key={key} {...shared} />
@@ -272,8 +285,13 @@ interface SharedTabProps {
 function ServerThreadTab({
   threadRef,
   savedTitle,
+  seenSettled,
   ...props
-}: SharedTabProps & { readonly threadRef: ScopedThreadRef; readonly savedTitle: string | null }) {
+}: SharedTabProps & {
+  readonly threadRef: ScopedThreadRef;
+  readonly savedTitle: string | null;
+  readonly seenSettled: boolean | null;
+}) {
   const gt = useGT();
   const shell = useQuietThreadShell(threadRef);
   const localLastVisitedAt = useUiStateStore(
@@ -281,13 +299,16 @@ function ServerThreadTab({
   );
   const title = shell?.title ?? null;
   const gone = shell !== null && (shell.archivedAt !== null || shell.deletedAt !== null);
-  const { tabKey } = props;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the live thread list decides when a tab's thread is gone and what title a restart restores
+  const settled = shell?.settledOverride === "settled";
+  const { active, tabKey } = props;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the live thread list decides when a tab's thread is gone or settled and what a restart restores
   useEffect(() => {
     const store = useThreadTabsStore.getState();
-    if (gone) store.remove(new Set([tabKey]));
-    else if (title !== null) store.rememberTitle(tabKey, title);
-  }, [gone, tabKey, title]);
+    if (gone || closesWhenSettled(seenSettled, settled, active)) store.remove(new Set([tabKey]));
+    // A tab on screen when its thread settles stays unmarked, so leaving it closes it.
+    else if (title !== null)
+      store.remember(tabKey, { title, settled: settled && seenSettled !== false });
+  }, [active, gone, seenSettled, settled, tabKey, title]);
   if (gone) return null;
 
   const topStatus =

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { DraftId } from "~/composerDraftStore";
 import {
+  closesWhenSettled,
   openThreadTab,
   parseThreadTabs,
   tabAfterClose,
@@ -12,7 +13,12 @@ import {
 } from "./threadTabsStore";
 
 const thread = (id: string) => scopeThreadRef(EnvironmentId.make("env"), ThreadId.make(id));
-const tab = (id: string): ThreadTab => ({ kind: "server", threadRef: thread(id), title: id });
+const tab = (id: string): ThreadTab => ({
+  kind: "server",
+  threadRef: thread(id),
+  title: id,
+  settled: false,
+});
 const draft = (id: string): ThreadTab => ({ kind: "draft", draftId: DraftId.make(id) });
 const target = (id: string) => ({ kind: "server" as const, threadRef: thread(id) });
 const keys = (tabs: ReadonlyArray<ThreadTab>) => tabs.map(threadTabKey);
@@ -48,6 +54,15 @@ describe("thread tabs", () => {
     expect(tabAfterClose(tabs, active, closing("b"))).toEqual(tab("c"));
     expect(tabAfterClose(tabs, active, closing("b", "c"))).toEqual(tab("a"));
     expect(tabAfterClose(tabs, active, closing("a", "b", "c"))).toBeNull();
+  });
+
+  it("closes a tab when its thread settles, once it is not on screen", () => {
+    expect(closesWhenSettled(false, true, false)).toBe(true);
+    expect(closesWhenSettled(false, true, true)).toBe(false);
+    expect(closesWhenSettled(false, false, false)).toBe(false);
+    // Opened from the settled shelf.
+    expect(closesWhenSettled(null, true, false)).toBe(false);
+    expect(closesWhenSettled(true, true, false)).toBe(false);
   });
 
   it("drops malformed and repeated stored tabs", () => {

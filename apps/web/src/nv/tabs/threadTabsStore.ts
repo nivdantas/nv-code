@@ -12,6 +12,8 @@ export type ThreadTab =
       readonly threadRef: ScopedThreadRef;
       /** The last title seen, for a tab restored before its machine connects. */
       readonly title: string | null;
+      /** Whether the thread was settled when last seen; null before its first look. */
+      readonly settled: boolean | null;
     }
   | { readonly kind: "draft"; readonly draftId: DraftId };
 
@@ -22,7 +24,7 @@ export function threadTabKey(tab: ThreadTab | ThreadRouteTarget): string {
 }
 
 function toTab(target: ThreadRouteTarget): ThreadTab {
-  return target.kind === "server" ? { ...target, title: null } : target;
+  return target.kind === "server" ? { ...target, title: null, settled: null } : target;
 }
 
 export interface DraftTabLookup {
@@ -40,7 +42,7 @@ export function promoteDraftTabs(
   const next = tabs.flatMap((tab) => {
     const threadRef = tab.kind === "draft" ? drafts.promotedTo(tab.draftId) : null;
     const resolved: ThreadTab =
-      threadRef === null ? tab : { kind: "server", threadRef, title: null };
+      threadRef === null ? tab : { kind: "server", threadRef, title: null, settled: null };
     const key = threadTabKey(resolved);
     if (seen.has(key)) return [];
     seen.add(key);
@@ -64,6 +66,18 @@ export function openThreadTab(
     (tab) => tab.kind === "draft" && !drafts.hasContent(tab.draftId),
   );
   return blankIndex === -1 ? [...tabs, toTab(target)] : tabs.with(blankIndex, toTab(target));
+}
+
+/**
+ * Settling a thread closes its tab, also when that happened while the app was closed. A thread
+ * opened from the settled shelf keeps its tab, and so does the one on screen until it is left.
+ */
+export function closesWhenSettled(
+  seenSettled: boolean | null,
+  settled: boolean,
+  active: boolean,
+): boolean {
+  return settled && seenSettled === false && !active;
 }
 
 /** The tab to show once `closing` closes: the nearest survivor on the right, then on the left. */
@@ -98,6 +112,7 @@ export function parseThreadTabs(value: unknown): ReadonlyArray<ThreadTab> {
           kind: "server",
           threadRef: scopeThreadRef(EnvironmentId.make(environmentId), ThreadId.make(threadId)),
           title: typeof raw.title === "string" ? raw.title : null,
+          settled: typeof raw.settled === "boolean" ? raw.settled : null,
         };
       }
     }
@@ -127,7 +142,7 @@ interface ThreadTabsStore {
   open: (target: ThreadRouteTarget, drafts: DraftTabLookup) => void;
   remove: (keys: ReadonlySet<string>) => void;
   move: (key: string, overKey: string) => void;
-  rememberTitle: (key: string, title: string) => void;
+  remember: (key: string, seen: { readonly title: string; readonly settled: boolean }) => void;
 }
 
 export const useThreadTabsStore = create<ThreadTabsStore>((set) => ({
@@ -150,14 +165,31 @@ export const useThreadTabsStore = create<ThreadTabsStore>((set) => ({
       if (!moved || to === -1 || from === to) return state;
       return { tabs: state.tabs.toSpliced(from, 1).toSpliced(to, 0, moved) };
     }),
-  rememberTitle: (key, title) =>
+  remember: (key, seen) =>
     set((state) => {
       const index = state.tabs.findIndex((tab) => threadTabKey(tab) === key);
       const tab = state.tabs[index];
-      if (tab?.kind !== "server" || tab.title === title) return state;
-      return { tabs: state.tabs.with(index, { ...tab, title }) };
+      if (tab?.kind !== "server") return state;
+      if (tab.title === seen.title && tab.settled === seen.settled) return state;
+      return { tabs: state.tabs.with(index, { ...tab, ...seen }) };
     }),
 }));
+
+type ShowTabAfterClosing = (closing: ReadonlySet<string>) => boolean;
+
+let showTabAfterClosing: ShowTabAfterClosing | null = null;
+
+export function registerShowTabAfterClosing(handler: ShowTabAfterClosing): () => void {
+  showTabAfterClosing = handler;
+  return () => {
+    if (showTabAfterClosing === handler) showTabAfterClosing = null;
+  };
+}
+
+/** Shows the open tab next to a settled thread's; false when there is no other tab to show. */
+export function showTabAfterSettling(threadKey: string, alsoSettling?: ReadonlySet<string>) {
+  return showTabAfterClosing?.(new Set([threadKey, ...(alsoSettling ?? [])])) ?? false;
+}
 
 const debouncedPersist = new Debouncer(persistThreadTabs, { wait: 250 });
 useThreadTabsStore.subscribe((state) => debouncedPersist.maybeExecute(state.tabs));

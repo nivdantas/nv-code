@@ -292,6 +292,7 @@ import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import { listOrchestratorWorkers } from "~/nv/orchestrator/rows";
 import { SidebarProfileOrb } from "~/nv/profiles/SidebarProfileOrb";
+import { showTabAfterSettling } from "~/nv/tabs/threadTabsStore";
 import {
   isSameSplitThreadRef,
   openThreadInSplitView,
@@ -2058,7 +2059,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           thread: readThreadShell(threadRef),
         })
       ) {
-        navigateAfterSettle?.();
+        // Settling closes the thread's tab, so an open neighbor comes before the next thread.
+        if (isMobile || !showTabAfterSettling(threadKey, opts.coSettlingKeys)) {
+          navigateAfterSettle?.();
+        }
       } else {
         stayOnRouteThread(threadKey);
       }
