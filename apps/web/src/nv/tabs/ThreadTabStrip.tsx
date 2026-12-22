@@ -9,7 +9,7 @@ import {
 } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import {
@@ -45,6 +45,8 @@ import {
   TopStatusIcon,
 } from "~/components/sidebar/SidebarThreadRow";
 import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPrefetch";
+import { TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR } from "~/components/chat/composerFocusRedirect";
+import { isSideChatShortcutTarget } from "~/components/chat/useChatShortcuts";
 import { Button } from "~/components/ui/button";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { composerDraftHasUserContent, useComposerDraftStore } from "~/composerDraftStore";
@@ -114,6 +116,11 @@ function useShownThreadTabs(): ReadonlyArray<ThreadTab> {
         : !hiddenKeys.has(threadKey(tab.threadRef)),
   );
 }
+
+const secondaryThreadKey = () => {
+  const { secondaryThread } = useSplitViewStore.getState();
+  return secondaryThread && scopedThreadKey(secondaryThread);
+};
 
 interface TabDropSplit {
   readonly right: ScopedThreadRef;
@@ -201,7 +208,6 @@ export function ThreadTabStrip({
    */
   const openTab = (tab: ThreadTab, split: TabDropSplit | null = null) => {
     const key = threadTabKey(tab);
-    if (key === secondaryKey && !split) useSplitViewStore.getState().closeSecondary();
     if (key === shownKey) {
       focusPane("primary");
       return;
@@ -251,6 +257,7 @@ export function ThreadTabStrip({
     if (arrived?.key !== key || !content) return;
     slideTabContent(content, arrived.direction);
     if (arrived.split) openRight(arrived.split);
+    else if (key === secondaryThreadKey()) useSplitViewStore.getState().closeSecondary();
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- animates the opened thread's messages, and opens the one beside it, in the frame that first shows them
   useLayoutEffect(() => animateArrival(activeKey), [activeKey]);
@@ -259,15 +266,20 @@ export function ThreadTabStrip({
   useEffect(() => () => dropSwitch(), []);
 
   // The home page opens a draft, so closing its only tab would just bring it back.
-  const canClose = tabs.length > 1 || target.kind === "server";
+  const canClose = tabs.length > 1 || target.kind === "server" || secondary !== null;
   const closeTabs = (closing: ReadonlySet<string>) => {
     if (!canClose || closing.size === 0) return;
-    if (secondaryKey !== null && closing.has(secondaryKey))
-      useSplitViewStore.getState().closeSecondary();
-    if (closing.has(activeKey)) {
-      const next = tabAfterClose(tabs, activeKey, closing);
+    const closesSecondary = secondaryKey !== null && closing.has(secondaryKey);
+    if (closesSecondary) useSplitViewStore.getState().closeSecondary();
+    if (closing.has(shownKey)) {
+      // The thread beside a closed one takes the whole view.
+      const beside = closesSecondary ? null : secondaryTab;
+      const next = beside ?? tabAfterClose(tabs, shownKey, closing);
       if (next) openTab(next);
-      else void navigate({ to: "/" });
+      else {
+        cancelSwitch.current?.();
+        void navigate({ to: "/" });
+      }
     }
     useThreadTabsStore.getState().remove(closing);
   };
@@ -323,9 +335,15 @@ export function ThreadTabStrip({
     ...threadShortcutContext(routeThreadRef),
     rightPanelOpen: target.kind === "server" && isRightPanelOpen(target.threadRef),
   }));
-  const closeActive = useEffectEvent(() => {
-    if (!canClose) return false;
-    closeTabs(new Set([currentKey]));
+  const closeActive = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      !canClose ||
+      isCommandPaletteOpen() ||
+      isSideChatShortcutTarget(event.target) ||
+      document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null
+    )
+      return false;
+    closeTabs(new Set([secondaryFocused && secondaryKey !== null ? secondaryKey : shownKey]));
     return true;
   });
   const showAfterClosing = useEffectEvent((closing: ReadonlySet<string>) => {
@@ -347,9 +365,13 @@ export function ThreadTabStrip({
       event.stopPropagation();
       return true;
     };
-    return registerCommands(
+    const unregisterClose = registerCommands(
+      { "threadTab.close": (event) => consume(event, () => closeActive(event)) },
+      // The chat takes the same key for its right panel while capturing.
+      { capture: true, context: () => shortcutContext() },
+    );
+    const unregister = registerCommands(
       {
-        "threadTab.close": (event) => consume(event, () => closeActive()),
         "threadTab.next": (event) => consume(event, () => step(1)),
         "threadTab.previous": (event) => consume(event, () => step(-1)),
         ...Object.fromEntries(
@@ -361,6 +383,10 @@ export function ThreadTabStrip({
       },
       { context: () => shortcutContext() },
     );
+    return () => {
+      unregisterClose();
+      unregister();
+    };
   }, [background]);
 
   const [dragged, setDragged] = useState<{

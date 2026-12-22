@@ -912,6 +912,10 @@
       "types": "./src/modelTraits.ts",
       "default": "./src/modelTraits.ts"
     },
+    "./nv/reasoning-levels": {
+      "types": "./src/nv/reasoningLevels.ts",
+      "default": "./src/nv/reasoningLevels.ts"
+    },
     "./pull-request-reviewers": {
       "types": "./src/pullRequestReviewers.ts",
       "default": "./src/pullRequestReviewers.ts"

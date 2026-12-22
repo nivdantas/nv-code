@@ -104,7 +104,7 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   {
     key: "mod+w",
     command: "threadTab.close",
-    when: "isDesktop && !rightPanelOpen && !terminalFocus",
+    when: "isDesktop && !previewFocus && !terminalFocus",
   },
   { key: "mod+alt+arrowright", command: "threadTab.next", when: "!terminalFocus" },
   { key: "mod+alt+arrowleft", command: "threadTab.previous", when: "!terminalFocus" },
@@ -160,6 +160,16 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   },
   {
     key: "ctrl+shift+.",
+    command: "composer.increaseEffort",
+    when: "!terminalFocus && !previewFocus && (!editableFocus || composerFocus)",
+  },
+  {
+    key: "mod+alt+arrowdown",
+    command: "composer.decreaseEffort",
+    when: "!terminalFocus && !previewFocus && (!editableFocus || composerFocus)",
+  },
+  {
+    key: "mod+alt+arrowup",
     command: "composer.increaseEffort",
     when: "!terminalFocus && !previewFocus && (!editableFocus || composerFocus)",
   },

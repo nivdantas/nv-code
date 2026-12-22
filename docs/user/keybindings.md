@@ -17,7 +17,7 @@ To free a default shortcut, choose **Unassign** from its row menu (**Reset to de
 | Send first queued message   | `Ctrl+Enter`    | Empty or unfocused composer on Windows/Linux; `mod+Shift+Enter` also works while typing. Steers if running, or starts a turn if stopped. |
 | Pick model                  | `mod+shift+m`   | `mod+shift+up/down` switches providers inside the picker.                                                                                |
 | Pick host / environment     | `mod+shift+h`   | Bind **Composer: Cycle Host** to step without a menu.                                                                                    |
-| Pick effort                 | `mod+shift+e`   | Use `ctrl+shift+,` to decrease effort or `ctrl+shift+.` to increase it without opening the picker. Use Control on Mac too.               |
+| Pick effort                 | `mod+shift+e`   | `mod+alt+down/up` lowers or raises effort without the picker. So do `ctrl+shift+,` and `ctrl+shift+.`. Or click a bar by the model name. |
 | Pick permissions            | `mod+shift+a`   |                                                                                                                                          |
 | Pick workspace mode         | `mod+shift+x`   | `mod+shift+l` reuses the previous worktree directly.                                                                                     |
 | Pick Git branch             | `mod+shift+g`   |                                                                                                                                          |
@@ -96,7 +96,7 @@ The last matching rule in `keybindings.json` wins, even across different command
 
 ## Reserved and platform shortcuts
 
-- `mod+w` (desktop) closes the focused terminal, the selected range of right-panel tabs, or the active tab if there is no range. On web, browsers intercept `mod+w`. Rebind `rightPanel.close` and `terminal.close` to a shortcut such as `alt+w`.
+- `mod+w` (desktop) closes the thread tab you are on. In split view it closes the focused thread, and the other one takes the whole view. While you are in a terminal or the right panel, it closes the focused terminal, the selected range of right-panel tabs, or the active one if there is no range. The thread itself stays in the sidebar. On web, browsers intercept `mod+w`. Rebind `rightPanel.close` and `terminal.close` to a shortcut such as `alt+w`.
 - `mod+shift+t`: Reopens the last closed panel tab (files, diffs, PRs, browsers, devices) in order. Browser tabs reopen as fresh sessions. Rebind on web if your browser intercepts it.
 - Keep `!terminalFocus` when remapping shortcuts that shouldn't intercept terminal input. `sidebar.toggle` ignores `Ctrl+B` inside terminals so `tmux` keeps its prefix (`Cmd+B` still works on macOS).
 

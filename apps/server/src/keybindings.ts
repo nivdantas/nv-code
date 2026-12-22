@@ -144,6 +144,25 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
     add: defaultKeybinding("usage.period.quarter", "mod+alt+4"),
     replaceWith: defaultKeybinding("usage.period.quarter", "mod+shift+4"),
   },
+  {
+    id: "threadTab.close:mod+w",
+    match: {
+      key: "mod+w",
+      command: "threadTab.close",
+      when: "isDesktop && !rightPanelOpen && !terminalFocus",
+    },
+    replaceWith: defaultKeybinding("threadTab.close", "mod+w"),
+  },
+  {
+    id: "composer.decreaseEffort:mod+alt+arrowdown",
+    match: defaultKeybinding("composer.decreaseEffort", "ctrl+shift+,"),
+    add: defaultKeybinding("composer.decreaseEffort", "mod+alt+arrowdown"),
+  },
+  {
+    id: "composer.increaseEffort:mod+alt+arrowup",
+    match: defaultKeybinding("composer.increaseEffort", "ctrl+shift+."),
+    add: defaultKeybinding("composer.increaseEffort", "mod+alt+arrowup"),
+  },
 ];
 
 function keybindingShortcutContext(rule: KeybindingRule): string | null {

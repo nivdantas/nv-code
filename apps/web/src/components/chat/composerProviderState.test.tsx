@@ -163,19 +163,18 @@ describe("getComposerReasoningStep", () => {
     });
   }
 
-  it("walks the catalog order, wrapping at both ends and keeping the other traits", () => {
+  it("walks low to high whatever the listed order, stops at both ends and keeps the other traits", () => {
     const models = modelWith([
       selectDescriptor("contextWindow", [
         { id: "200k", label: "200k", isDefault: true },
         { id: "1m", label: "1M" },
       ]),
-      selectDescriptor("reasoningEffort", LEVELS),
+      // ACP agents may list levels high to low.
+      selectDescriptor("reasoningEffort", LEVELS.toReversed()),
     ]);
     for (const [from, direction, to] of [
-      ["low", -1, "persistent"],
       ["low", 1, "medium"],
       ["high", 1, "persistent"],
-      ["persistent", 1, "low"],
       ["high", -1, "medium"],
     ] as const) {
       expect(
@@ -186,10 +185,29 @@ describe("getComposerReasoningStep", () => {
         }),
         `${from} by ${direction}`,
       ).toStrictEqual({
+        status: "changed",
         prompt: "Fix the bug",
         cursor: 0,
         modelOptions: selections(["contextWindow", "1m"], ["reasoningEffort", to]),
       });
     }
+    for (const [from, direction] of [
+      ["low", -1],
+      ["persistent", 1],
+    ] as const) {
+      expect(
+        step({ models, modelOptions: selections(["reasoningEffort", from]), direction }),
+        `${from} by ${direction}`,
+      ).toStrictEqual({ status: "limit" });
+    }
+  });
+
+  it("turns a model's thinking switch on and off", () => {
+    const models = modelWith([booleanDescriptor("thinking", false)]);
+    expect(step({ models, direction: 1 })).toMatchObject({
+      status: "changed",
+      modelOptions: selections(["thinking", true]),
+    });
+    expect(step({ models, direction: -1 })).toStrictEqual({ status: "limit" });
   });
 });

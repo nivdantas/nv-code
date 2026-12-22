@@ -4,8 +4,11 @@ import {
   getTraitSelectChange,
   replaceDescriptorCurrentValue,
   selectableProviderOptionChoices,
-  isReasoningSelect,
 } from "@t3tools/client-runtime/model-traits";
+import {
+  findReasoningControl,
+  stepReasoningLevel,
+} from "@t3tools/client-runtime/nv/reasoning-levels";
 import {
   type ModelSelection,
   type ProviderDriverKind,
@@ -240,6 +243,11 @@ export function getTraitsSectionVisibility(input: {
   };
 }
 
+/** `limit` is the end of the scale, and `locked` an Ultrathink in the prompt that owns the level. */
+export type ReasoningTraitStep =
+  | { status: "changed"; prompt: string; modelOptions: ProviderOptions }
+  | { status: "limit" | "locked" | "unavailable" };
+
 /**
  * `modelOptions` must already carry the composer's implicit defaults (see
  * `withImplicitFastModeDefault`) so the persisted selection matches what the
@@ -258,7 +266,7 @@ export function getReasoningTraitStep(
     direction: 1 | -1;
   },
   m: M,
-) {
+): ReasoningTraitStep {
   const selected = getSelectedTraits(
     input.provider,
     input.models,
@@ -269,11 +277,21 @@ export function getReasoningTraitStep(
     input.includePlanAgent,
     m,
   );
-  if (selected.modelIsUnavailable || selected.ultrathinkInBodyText) return null;
-  const descriptor = selected.selectDescriptors.find(isReasoningSelect);
-  const choices = descriptor ? selectableProviderOptionChoices(descriptor) : [];
-  if (!descriptor || choices.length < 2) return null;
+  const descriptor = findReasoningControl(selected.descriptors);
+  if (selected.modelIsUnavailable || !descriptor) return { status: "unavailable" };
+  if (descriptor.type === "boolean") {
+    const next = input.direction > 0;
+    if ((descriptor.currentValue === true) === next) return { status: "limit" };
+    const modelOptions = buildProviderOptionSelectionsFromDescriptors(
+      replaceDescriptorCurrentValue(selected.descriptors, descriptor.id, next),
+    );
+    return modelOptions
+      ? { status: "changed", prompt: input.prompt, modelOptions }
+      : { status: "unavailable" };
+  }
+  if (selectableProviderOptionChoices(descriptor).length < 2) return { status: "unavailable" };
   const isPrimary = descriptor.id === selected.primarySelectDescriptor?.id;
+  if (isPrimary && selected.ultrathinkInBodyText) return { status: "locked" };
   const current =
     isPrimary && selected.ultrathinkPromptControlled
       ? "ultrathink"
@@ -282,17 +300,16 @@ export function getReasoningTraitStep(
           { instanceId: input.instanceId, model: input.model, options: input.modelOptions ?? [] },
           input.reportedModelSelection,
         );
-  // Walk the full catalog order so a typed Ultrathink keeps its place, then land on a pickable level.
-  const ordered = input.direction > 0 ? descriptor.options : descriptor.options.toReversed();
-  const position =
-    [current, getDescriptorStringValue(descriptor)]
-      .map((value) => ordered.findIndex((option) => option.id === value))
-      .find((index) => index >= 0) ?? -1;
-  const next = [...ordered.slice(position + 1), ...ordered.slice(0, Math.max(position, 0))].find(
-    (option) => choices.includes(option),
+  const next = stepReasoningLevel(
+    descriptor,
+    [current, getDescriptorStringValue(descriptor)],
+    input.direction,
   );
-  const change = next && getTraitSelectChange(selected, descriptor, input.prompt, next.id);
-  return change?.modelOptions ? { prompt: change.prompt, modelOptions: change.modelOptions } : null;
+  if (!next) return { status: "limit" };
+  const change = getTraitSelectChange(selected, descriptor, input.prompt, next.id);
+  return change?.modelOptions
+    ? { status: "changed", prompt: change.prompt, modelOptions: change.modelOptions }
+    : { status: "unavailable" };
 }
 
 export interface TraitsMenuContentProps {

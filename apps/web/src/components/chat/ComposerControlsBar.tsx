@@ -20,7 +20,11 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
+import type { Ref } from "react";
 import { cn } from "~/lib/utils";
+import { EffortMeter } from "~/nv/effort/EffortMeter";
+import { EffortReadout, type EffortReadoutHandle } from "~/nv/effort/EffortReadout";
+import { fitsEffortMeter, resolveEffortScale } from "~/nv/effort/effortScale";
 import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -55,6 +59,8 @@ export function ComposerControlsBar(props: {
   promptUltrathink: PromptUltrathink;
   onPromptEdit: (edit: (prompt: string) => string) => void;
   effortDisplay: EffortDisplay;
+  effortReadoutRef: Ref<EffortReadoutHandle>;
+  turnRunning: boolean;
   /** The strip under a new thread names the permissions, so the row does not repeat them. */
   permissionsShownInStrip: boolean;
   compatibleRuntimeMode: RuntimeMode;
@@ -133,21 +139,10 @@ export function ComposerControlsBar(props: {
     onModelPickerOpenChange,
     modelPickerIconClassName,
     getModelDisabledReason,
+    effortReadoutRef,
+    turnRunning,
   } = props;
   const accessMatchesDefault = compatibleRuntimeMode === defaultRuntimeMode;
-  const {
-    accessDisplay,
-    showModeBlock,
-    hiddenBlockCount: restingHiddenBlockCount,
-    hiddenBlockIds: hiddenRestingBlockIds,
-    overflowShowsPermissions,
-    pickerOwnsModeShortcut,
-  } = resolveComposerControlsOwnership({
-    matchesDefault: accessMatchesDefault || props.permissionsShownInStrip,
-    collapsed: composerControlsCollapsed,
-    measuredHiddenBlockCount,
-  });
-  const controlSize = composerControlsCollapsed ? "xs" : "sm";
   const gt = useGT();
   const m = useMessages();
   const applyThreadModelPick = useApplyThreadModelPick();
@@ -166,8 +161,38 @@ export function ComposerControlsBar(props: {
     promptUltrathink,
     onPromptEdit,
   });
-  const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
-  const restingBlockDefs = showModeBlock
+  const effortScale = resolveEffortScale(traitsInput, m);
+  const effortTurn = turnRunning
+    ? {
+        provider: selectedProvider,
+        running: reportedModelSelection ?? activeThreadModelSelection,
+        picked: { instanceId: selectedInstanceId, model: selectedModel },
+      }
+    : null;
+  const hasEffortMeter = !composerControlsCollapsed && fitsEffortMeter(effortScale);
+  const effortMeterHidden = hasEffortMeter && measuredHiddenBlockCount > 0;
+  const {
+    accessDisplay,
+    showModeBlock,
+    hiddenBlockCount: restingHiddenBlockCount,
+    hiddenBlockIds: hiddenRestingBlockIds,
+    overflowShowsPermissions,
+    pickerOwnsModeShortcut,
+  } = resolveComposerControlsOwnership({
+    matchesDefault: accessMatchesDefault || props.permissionsShownInStrip,
+    collapsed: composerControlsCollapsed,
+    // The effort meter is the trailing block, so it is the first to go.
+    measuredHiddenBlockCount: measuredHiddenBlockCount - (effortMeterHidden ? 1 : 0),
+  });
+  const controlSize = composerControlsCollapsed ? "xs" : "sm";
+  const effort = describeComposerEffort(
+    traitsInput,
+    props.effortDisplay,
+    controlSize,
+    m,
+    hasEffortMeter && !effortMeterHidden,
+  );
+  const modeBlockDefs = showModeBlock
     ? [
         {
           id: "mode",
@@ -185,6 +210,24 @@ export function ComposerControlsBar(props: {
         },
       ]
     : [];
+  const restingBlockDefs =
+    hasEffortMeter && traitsInput
+      ? [
+          ...modeBlockDefs,
+          {
+            id: "effort",
+            content: (
+              <EffortMeter
+                traits={traitsInput}
+                scale={effortScale}
+                turn={effortTurn}
+                disabled={providerCatalogPending || isSendBusy}
+                keybindings={keybindings}
+              />
+            ),
+          },
+        ]
+      : modeBlockDefs;
   // Its own element, so typing (which rebuilds the controls around it) leaves it cached.
   const composerModelPicker = (
     <ComposerModelPicker
@@ -269,10 +312,17 @@ export function ComposerControlsBar(props: {
   ) : (
     <>
       {composerModelPicker}
+      <EffortReadout
+        // The bar stays mounted across threads; a readout belongs to the one it was shown in.
+        key={`${environmentId}:${routeThreadRef.threadId}`}
+        ref={effortReadoutRef}
+        scale={effortScale}
+        turn={effortTurn}
+      />
 
       <>
         {restingBlockDefs.map((def, index) => {
-          const hidden = index >= restingBlockDefs.length - restingHiddenBlockCount;
+          const hidden = index >= restingBlockDefs.length - measuredHiddenBlockCount;
           return (
             <div
               key={def.id}
@@ -284,6 +334,8 @@ export function ComposerControlsBar(props: {
               inert={hidden || undefined}
               className={cn(
                 "flex w-max min-w-max shrink-0 items-center gap-1",
+                // The meter hides first but sits beside the model it belongs to.
+                def.id !== "effort" && "order-1",
                 hidden && "pointer-events-none invisible absolute",
                 index >= restingBlockDefs.length - iconOnlyBlockCount &&
                   "[&_[data-composer-control-label]]:pointer-events-none [&_[data-composer-control-label]]:invisible [&_[data-composer-control-label]]:absolute [&_[data-composer-control-label]]:w-max [&_[data-composer-control-label]]:max-w-none [&_[data-composer-control-compact-icon]]:[visibility:inherit] [&_[data-composer-control-compact-icon]]:relative",
@@ -298,7 +350,7 @@ export function ComposerControlsBar(props: {
           aria-hidden={hiddenRestingBlockIds.length === 0 || undefined}
           inert={hiddenRestingBlockIds.length === 0 || undefined}
           className={cn(
-            "min-w-0 shrink-0",
+            "order-1 min-w-0 shrink-0",
             hiddenRestingBlockIds.length === 0 && "pointer-events-none invisible absolute",
           )}
         >

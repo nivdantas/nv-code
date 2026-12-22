@@ -150,11 +150,14 @@ export function getComposerReasoningStep(
     direction: 1 | -1;
   },
   m: M = mSource,
-): {
-  prompt: string;
-  cursor: number;
-  modelOptions: ReadonlyArray<ProviderOptionSelection>;
-} | null {
+):
+  | {
+      status: "changed";
+      prompt: string;
+      cursor: number;
+      modelOptions: ReadonlyArray<ProviderOptionSelection>;
+    }
+  | { status: "limit" | "locked" | "unavailable" } {
   const { prompt, cursor } = input;
   const { selections } = resolveComposerOptionSelections(
     input.models,
@@ -177,8 +180,9 @@ export function getComposerReasoningStep(
     },
     m,
   );
-  if (!step) return null;
+  if (step.status !== "changed") return step;
   return {
+    status: "changed",
     prompt: step.prompt,
     cursor: Math.max(0, cursor + step.prompt.length - prompt.length),
     modelOptions: step.modelOptions,
