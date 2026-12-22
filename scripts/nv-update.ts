@@ -380,7 +380,11 @@ export const makeUpdateCommands = (root: string) => {
       "--sign",
       identity[1]!,
       app,
-    ]);
+      // An unanswered or stuck password window must not block the update.
+    ]).pipe(
+      Effect.timeout("2 minutes"),
+      Effect.orElseSucceed(() => 1),
+    );
     return code === 0;
   });
 
