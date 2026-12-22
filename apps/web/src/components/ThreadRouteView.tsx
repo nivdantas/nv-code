@@ -17,6 +17,8 @@ import { PoppedOutThreadState } from "./ThreadPopoutHost";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
 import { Button } from "./ui/button";
 import { SplitThreadLayout } from "../nv/splitView/SplitThreadLayout";
+import { ThreadTabStrip } from "../nv/tabs/ThreadTabStrip";
+import { threadTabKey, useThreadTabsStore } from "../nv/tabs/threadTabsStore";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { SidebarInset } from "./ui/sidebar";
 import { useComposerDraftStore } from "../composerDraftStore";
@@ -188,6 +190,7 @@ export function ThreadRouteView({
     if (renderState === "missing") {
       const { clearPendingFileDropsForThread } = useSidebarPendingFileDropStore.getState();
       clearPendingFileDropsForThread(target.threadRef);
+      useThreadTabsStore.getState().remove(new Set([threadTabKey(target)]));
       // A navigation under way, such as archive opening the project's draft, is not replaced.
       if (!background && !navigating) {
         void navigate({ to: "/", replace: true });
@@ -281,9 +284,12 @@ export function ThreadRouteView({
       className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh"
       inert={background}
     >
-      <SplitThreadLayout primaryTarget={target} background={background}>
-        {view}
-      </SplitThreadLayout>
+      <ThreadTabStrip target={target} background={background} />
+      <div data-nv-tab-content="" className="flex min-h-0 flex-1 flex-col">
+        <SplitThreadLayout primaryTarget={target} background={background}>
+          {view}
+        </SplitThreadLayout>
+      </div>
       {background ? null : redirect}
     </SidebarInset>
   );

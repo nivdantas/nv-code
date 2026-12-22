@@ -77,12 +77,7 @@ function BotRow(props: {
             : "text-sidebar-foreground hover:bg-sidebar-row-hover",
         )}
       >
-        <BotAvatar
-          threadId={props.bot.id}
-          state={status.state}
-          size={20}
-          live={hovered || reactingTo !== null}
-        />
+        <BotAvatar state={status.state} size={20} live={hovered || reactingTo !== null} />
         <span className="min-w-0 flex-1 truncate">
           {props.bot.title === "Orchestrator" ? gt`Orchestrator` : props.bot.title}
         </span>

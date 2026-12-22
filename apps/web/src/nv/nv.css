@@ -1,3 +1,5 @@
+@import "./profiles/profileOrb.css";
+
 .nv-draft-glow {
   position: absolute;
   z-index: -1;
@@ -125,4 +127,48 @@
    titlebar drag region unless a no-drag strip inside that region covers them. */
 [data-nv-split-pane="secondary"] .drag-region > [data-nv-split-drag-hole] {
   display: block;
+}
+
+/* Thread tabs sit in the title bar row, so the chat's own title bar moves down one strip and
+   leaves the sidebar toggle and the native window controls to the tabs. */
+[data-slot="sidebar-inset"]:has(> [data-nv-thread-tabs]) {
+  --nv-tab-strip-height: 44px;
+
+  @variant md {
+    > [data-nv-tab-content] {
+      --workspace-topbar-height: 44px;
+      --workspace-controls-top: var(--nv-tab-strip-height);
+      --workspace-controls-right: calc(env(safe-area-inset-right) + 0.75rem);
+      --workspace-native-controls-inset: 0px;
+      --workspace-titlebar-content-left: var(--workspace-gutter-start);
+    }
+
+    /* Split panes contain their fixed controls, and this control sits in its own header. */
+    [data-nv-split-pane],
+    [data-workspace-titlebar-controls].absolute {
+      --workspace-controls-top: 0px;
+    }
+  }
+}
+
+.nv-tako-hop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nv-tako-hop 420ms ease-out;
+  }
+}
+
+@keyframes nv-tako-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: scale(1.12, 0.84);
+  }
+  50% {
+    transform: translateY(-22%) scale(0.95, 1.06);
+  }
+  80% {
+    transform: scale(1.06, 0.92);
+  }
 }

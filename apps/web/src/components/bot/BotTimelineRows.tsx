@@ -14,7 +14,7 @@ export function BotReplyHeader() {
   if (bot === null) return null;
   return (
     <div className="flex items-center gap-2 px-1 pb-1 text-xs font-medium text-foreground/80">
-      <BotAvatar threadId={bot.threadId} state="idle" size={20} />
+      <BotAvatar state="idle" size={20} />
       <span className="min-w-0 truncate">{bot.name}</span>
     </div>
   );
@@ -27,7 +27,7 @@ export function BotTypingTimelineRow() {
   if (bot === null || awaitingUser) return null;
   return (
     <div className="flex items-center gap-2 px-1 text-sm text-muted-foreground">
-      <BotAvatar threadId={bot.threadId} state="working" size={20} />
+      <BotAvatar state="working" size={20} />
       <span className="min-w-0 truncate">
         <T>
           <Var>{bot.name}</Var> is typing…

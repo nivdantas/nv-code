@@ -101,6 +101,13 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+shift+\\", command: "splitView.swap", when: "!terminalFocus" },
   { key: "mod+alt+\\", command: "splitView.focusOther", when: "!terminalFocus" },
   { key: "mod+alt+w", command: "splitView.close", when: "!terminalFocus" },
+  {
+    key: "mod+w",
+    command: "threadTab.close",
+    when: "isDesktop && !rightPanelOpen && !terminalFocus",
+  },
+  { key: "mod+alt+arrowright", command: "threadTab.next", when: "!terminalFocus" },
+  { key: "mod+alt+arrowleft", command: "threadTab.previous", when: "!terminalFocus" },
   { key: "mod+alt+a", command: "theme.select", when: "!terminalFocus" },
   { key: "mod+alt+shift+a", command: "appearance.cycle", when: "!terminalFocus" },
   { key: "mod+alt+shift+t", command: "themeEditor.toggle" },

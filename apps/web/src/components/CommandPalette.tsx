@@ -309,6 +309,11 @@ import {
   pickableProjectGroups,
 } from "@t3tools/client-runtime/state/project-grouping";
 import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
+import { EnvironmentFilterChips } from "~/nv/environmentFilter/EnvironmentFilterChips";
+import { filterProjectGroupsByEnvironment } from "~/nv/environmentFilter/filterProjectGroupsByEnvironment";
+import { qualifyingEnvironmentIdsForProjectPicker } from "~/nv/environmentFilter/qualifyingPickerEnvironments";
+import { useEffectiveEnvironmentFilter } from "~/nv/environmentFilter/useEffectiveEnvironmentFilter";
+import { useEnvironmentMachines } from "../state/environments";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
@@ -788,9 +793,25 @@ function OpenCommandPaletteDialog(props: {
     defaultProjectRef,
     handleNewThread,
   });
+  const pickableGroups = pickableProjectGroups(projectGroups);
+  const qualifyingEnvironmentIds = qualifyingEnvironmentIdsForProjectPicker(
+    pickableGroups,
+    scratchWorkspaceRootFor,
+  );
+  const filterEnvironmentId = useEffectiveEnvironmentFilter(qualifyingEnvironmentIds);
+  const filteredPickableGroups = filterProjectGroupsByEnvironment(
+    pickableGroups,
+    filterEnvironmentId,
+  );
+  const contextualProjectOnFilteredMachine =
+    contextualProjectRef !== null &&
+    (filterEnvironmentId === null || contextualProjectRef.environmentId === filterEnvironmentId);
+  const newThreadInRowOrderPrefix =
+    filterEnvironmentId === null ? "new-thread-in:all" : `new-thread-in:${filterEnvironmentId}`;
+  const environmentMachineById = useEnvironmentMachines();
   const projectPickerEntries = buildSidebarProjectPickerEntries({
-    groups: pickableProjectGroups(projectGroups),
-    preferredProjectRef: contextualProjectRef,
+    groups: filteredPickableGroups,
+    preferredProjectRef: contextualProjectOnFilteredMachine ? contextualProjectRef : null,
   });
   const pickerProjects = projectPickerEntries.map(({ group, targetProject }) => ({
     ...targetProject,
@@ -958,6 +979,12 @@ function OpenCommandPaletteDialog(props: {
     activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null;
   const currentProjectId = activeThread?.projectId ?? activeDraftThread?.projectId ?? null;
   const scratchTargetEnvironmentId = scratchEnvironmentId(currentProjectEnvironmentId);
+  const scratchEnvironmentForNewThreadIn =
+    filterEnvironmentId !== null
+      ? scratchWorkspaceRootFor(filterEnvironmentId) === null
+        ? null
+        : filterEnvironmentId
+      : scratchTargetEnvironmentId;
   const supportsTriage = (environmentId: EnvironmentId | null) =>
     environments.find((environment) => environment.environmentId === environmentId)?.serverConfig
       ?.environment.capabilities.triage === true;
@@ -1143,13 +1170,13 @@ function OpenCommandPaletteDialog(props: {
                 isPickableProjectMember(member),
             );
           await handleNewThread(
-            contextualProjectIsEligible
-              ? contextualProjectRef
-              : scopeProjectRef(project.environmentId, project.id),
+            filterEnvironmentId !== null || !contextualProjectIsEligible
+              ? scopeProjectRef(project.environmentId, project.id)
+              : contextualProjectRef,
           );
         },
       });
-      if (scratchTargetEnvironmentId === null) return projectItems;
+      if (scratchEnvironmentForNewThreadIn === null) return projectItems;
 
       const noProjectIndex = newThreadNoProjectIndex(
         projectPickerEntries.map(({ group, targetProject, isPreferred }) => ({
@@ -1170,12 +1197,12 @@ function OpenCommandPaletteDialog(props: {
           title: gt`No project`,
           icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
           shortcutCommand: "chat.newWithoutProject" as const,
-          run: () => startScratchThread(scratchTargetEnvironmentId),
+          run: () => startScratchThread(scratchEnvironmentForNewThreadIn),
         },
         ...projectItems.slice(noProjectIndex),
       ];
     })(),
-    rowOrderKey("new-thread-in"),
+    rowOrderKey(newThreadInRowOrderPrefix),
     true,
   );
   // Root search suggestions copy these numbers; the picker renumbers its shown rows below.
@@ -3677,6 +3704,8 @@ function OpenCommandPaletteDialog(props: {
           ? gt`Select`
           : undefined;
 
+  const isNewThreadInView = currentView?.groups[0]?.value === NEW_THREAD_IN_GROUP;
+
   const footerTrailing = canOpenProjectFromFileManager ? (
     <CommandFooterAction
       disabled={isPickingProjectFolder || workspaceFolderPending}
@@ -3765,6 +3794,13 @@ function OpenCommandPaletteDialog(props: {
       showBackHint={isSubmenu}
       value={query}
     >
+      {isNewThreadInView ? (
+        <EnvironmentFilterChips
+          qualifyingEnvironmentIds={qualifyingEnvironmentIds}
+          environmentLabelById={environmentLabelById}
+          environmentMachineById={environmentMachineById}
+        />
+      ) : null}
       {newProjectPathPreview !== null ? (
         <NewProjectSummary
           name={newProjectName}

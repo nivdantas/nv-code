@@ -11,13 +11,7 @@ export function BotHeaderAvatar(props: { threadRef: ScopedThreadRef }) {
   if (bot === null) return null;
   return (
     <span className="mr-2 shrink-0">
-      <BotAvatar
-        threadId={bot.id}
-        state={resolveBotStatus(bot, board).state}
-        size={22}
-        live
-        followPointer
-      />
+      <BotAvatar state={resolveBotStatus(bot, board).state} size={22} live />
     </span>
   );
 }

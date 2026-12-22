@@ -9,16 +9,8 @@ import {
 } from "~/components/settings/useScopedSettings";
 import { SettingResetButton, SettingsRow } from "~/components/settings/settingsLayout";
 import { useSearchableSetting } from "~/components/settings/settingsSearch";
-import { useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
-import { resolveThemeHalf } from "~/themePalette";
-import {
-  TAKO_DEFAULT_THEME_ID,
-  TAKO_INK_THEME_ID,
-  type TakoSprites,
-  takoSpritesFor,
-  takoVariantThemeId,
-} from "../theme/takoInk";
+import type { TakoSprites } from "../theme/takoInk";
 import {
   NV_PET_CHOICES,
   type NvPetChoice,
@@ -27,6 +19,7 @@ import {
   resolveNvPetChoice,
 } from "./pets";
 import type { CompanionKind } from "./takoChoreography";
+import { useTakoSprites } from "./useTakoSprites";
 
 const PREVIEW_PX = 1.5;
 
@@ -54,16 +47,7 @@ export function PetSettingsRow() {
   const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const { theme, resolvedTheme, themeHalves } = useTheme();
-  const activeThemeId = resolveThemeHalf(theme, themeHalves, resolvedTheme);
-  const activeSprites = takoSpritesFor(activeThemeId);
-  const sprites =
-    activeSprites ??
-    takoSpritesFor(takoVariantThemeId(activeThemeId)) ??
-    (activeThemeId === "system" || activeThemeId === "light" || activeThemeId === "dark"
-      ? takoSpritesFor(TAKO_DEFAULT_THEME_ID)
-      : null) ??
-    takoSpritesFor(TAKO_INK_THEME_ID)!;
+  const { sprites, activeTheme: petsActive } = useTakoSprites();
   const choice = resolveNvPetChoice(settings.nvPet);
   const label = (option: NvPetChoice) => {
     switch (option) {
@@ -82,7 +66,7 @@ export function PetSettingsRow() {
     <SettingsRow
       {...searchableSetting("nv-pet")}
       description={
-        activeSprites
+        petsActive
           ? gt`Choose who plays beside the chat when the window leaves room for them.`
           : gt`Pets play beside the chat with Tako themes. Pick one above to see them.`
       }

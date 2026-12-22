@@ -16,14 +16,17 @@ import type { SideChatMessage } from "~/components/chat/useSideChat";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { useComposerDraftStore, type DraftId } from "~/composerDraftStore";
 import { newMessageId } from "~/lib/utils";
+import { localEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { threadEnvironment, environmentThreadShells } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { findHomeOrchestrator, homeOrchestratorTarget, type HomeTargetChoice } from "./homeTarget";
+import { isShownOrchestratorEnvironment } from "./rows";
 
 const orchestratorAtom = Atom.family((environmentId: EnvironmentId | null) =>
   Atom.make((get) =>
-    environmentId === null
+    environmentId === null ||
+    !isShownOrchestratorEnvironment(environmentId, get(localEnvironmentIdAtom))
       ? null
       : findHomeOrchestrator(get(environmentThreadShells.quietThreadShellsAtom), environmentId),
   ),

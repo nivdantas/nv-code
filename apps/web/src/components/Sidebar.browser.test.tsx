@@ -206,21 +206,38 @@ it("filters threads when switching sidebar profiles", async () => {
   await expect.element(screen.getByRole("button", { name: /Release assistant/ })).toBeVisible();
   await expect.element(screen.getByText("Notes", { exact: true })).toBeVisible();
 
-  await userEvent.click(screen.getByRole("button", { name: "Add profile" }));
-  const dialog = page.getByRole("dialog", { name: "Add profile" });
-  await userEvent.fill(dialog.getByRole("textbox", { name: "Profile name" }), "Work");
-  await userEvent.click(dialog.getByText("Work repository", { exact: true }));
-  await userEvent.click(dialog.getByRole("button", { name: "Save profile" }));
+  await userEvent.click(screen.getByRole("button", { name: "Profile: All projects" }));
+  await userEvent.click(page.getByRole("button", { name: "New profile" }));
+  await userEvent.fill(page.getByRole("textbox", { name: "Profile name" }), "Work");
+  await userEvent.click(
+    page.getByRole("group", { name: "Projects" }).getByText("Work repository", { exact: true }),
+  );
+  await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
 
-  await expect
-    .element(screen.getByRole("button", { name: "Work", exact: true }))
-    .toHaveAttribute("aria-pressed", "true");
+  const profiles = page.getByRole("radiogroup", { name: "Sidebar profiles" });
+  const workRadio = profiles.getByRole("radio", { name: "Work", exact: true });
+  const allRadio = profiles.getByRole("radio", { name: "All projects" });
+  await expect.element(workRadio).toHaveAttribute("aria-checked", "true");
+  await expect.element(screen.getByRole("button", { name: "Profile: Work" })).toBeVisible();
   await expect.element(screen.getByText("Notes", { exact: true })).not.toBeInTheDocument();
   await expect.element(screen.getByRole("button", { name: /Release assistant/ })).toBeVisible();
 
-  const tabs = screen.getByRole("group", { name: "Sidebar profiles" });
-  await userEvent.click(tabs.getByRole("button", { name: "All projects" }));
+  await userEvent.keyboard("{ArrowUp}{Enter}");
+  await expect.element(allRadio).toHaveAttribute("aria-checked", "true");
+  await expect.element(screen.getByRole("button", { name: "Profile: All projects" })).toBeVisible();
   await expect.element(screen.getByText("Notes", { exact: true })).toBeVisible();
+
+  await userEvent.hover(workRadio);
+  await userEvent.click(page.getByRole("button", { name: "Edit Work" }));
+  await expect.element(page.getByRole("textbox", { name: "Profile name" })).toHaveValue("Work");
+  await userEvent.click(page.getByRole("radio", { name: "Pink" }));
+  await expect
+    .element(page.getByRole("radio", { name: "Pink" }))
+    .toHaveAttribute("aria-checked", "true");
+  await userEvent.keyboard("{Escape}");
+  await expect.element(profiles).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(profiles).not.toBeInTheDocument();
 });
 
 it("hides and restores an environment's threads and drafts from the project picker", async () => {

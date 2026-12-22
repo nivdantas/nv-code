@@ -171,6 +171,7 @@ import {
   useEnvironmentMachines,
   usePrimaryEnvironmentId,
 } from "../state/environments";
+import { localEnvironmentIdAtom } from "../state/primaryEnvironment";
 import {
   readThreadShell,
   useAllEnvironmentProjectSnapshotsReady,
@@ -290,7 +291,7 @@ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import { listOrchestratorWorkers } from "~/nv/orchestrator/rows";
-import { SidebarProfileTabs } from "~/nv/profiles/SidebarProfileTabs";
+import { SidebarProfileOrb } from "~/nv/profiles/SidebarProfileOrb";
 import {
   isSameSplitThreadRef,
   openThreadInSplitView,
@@ -1330,7 +1331,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
-  const botGroups = listOrchestratorWorkers(groupBots(listedThreads));
+  const botGroups = listOrchestratorWorkers(
+    groupBots(listedThreads),
+    useAtomValue(localEnvironmentIdAtom),
+  );
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
@@ -3902,24 +3906,37 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             }}
           >
             <SidebarThreadHeader
-              hasProjects={projects.length > 0 || excludedIds.length > 0}
+              hasProjects
               projectScope={
-                <SidebarProjectScopeMenu
-                  environments={environments}
-                  excludedEnvironmentIds={excludedEnvironmentIds}
-                  onChangeEnvironmentFilter={changeEnvironmentFilter}
-                  scopeGroups={scopeGroups}
-                  scopedProjectGroups={scopedProjectGroups}
-                  projectScopeKeys={projectScopeKeys}
-                  showProjectEnvironments={showProjectEnvironments}
-                  primaryEnvironmentId={primaryEnvironmentId}
-                  environmentMachineById={environmentMachineById}
-                  keybindings={keybindings}
-                  onSetProjectScopeKeys={setProjectScopeKeys}
-                  onToggleProjectScopeKey={toggleProjectScopeKey}
-                  onOpenProjectSettings={openProjectSettings}
-                  onOpenAddProject={openAddProjectCommandPalette}
-                />
+                <>
+                  <SidebarProfileOrb
+                    projects={scopeGroups}
+                    currentProjectKeys={projectScopeKeys}
+                    onScopeChange={() => {
+                      clearSelection();
+                      scrollSidebarToTop(sidebarContentRef.current);
+                    }}
+                    onShowAll={() => setPersistedProjectScopeKeys([])}
+                  />
+                  {projects.length > 0 || excludedIds.length > 0 ? (
+                    <SidebarProjectScopeMenu
+                      environments={environments}
+                      excludedEnvironmentIds={excludedEnvironmentIds}
+                      onChangeEnvironmentFilter={changeEnvironmentFilter}
+                      scopeGroups={scopeGroups}
+                      scopedProjectGroups={scopedProjectGroups}
+                      projectScopeKeys={projectScopeKeys}
+                      showProjectEnvironments={showProjectEnvironments}
+                      primaryEnvironmentId={primaryEnvironmentId}
+                      environmentMachineById={environmentMachineById}
+                      keybindings={keybindings}
+                      onSetProjectScopeKeys={setProjectScopeKeys}
+                      onToggleProjectScopeKey={toggleProjectScopeKey}
+                      onOpenProjectSettings={openProjectSettings}
+                      onOpenAddProject={openAddProjectCommandPalette}
+                    />
+                  ) : null}
+                </>
               }
               onNewThread={handleNewThreadClick}
               newThreadDisabled={projects.length === 0}
@@ -3935,15 +3952,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               searchResultCount={searchResultKeys.length}
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
-            />
-            <SidebarProfileTabs
-              projects={scopeGroups}
-              currentProjectKeys={projectScopeKeys}
-              onScopeChange={() => {
-                clearSelection();
-                scrollSidebarToTop(sidebarContentRef.current);
-              }}
-              onShowAll={() => setPersistedProjectScopeKeys([])}
             />
           </SidebarGroup>
         }

@@ -14,16 +14,38 @@ const overlay: Record<string, Record<string, string>> = readJson(
 );
 const english: Record<string, unknown> = readJson(NodePath.join(catalogs, "en.json"));
 
+/** A catalog entry as text, with each variable as `{name}`; null for entries with markup. */
+function entryText(entry: unknown): string | null {
+  if (typeof entry === "string") return entry;
+  if (!Array.isArray(entry)) return null;
+  const parts = entry.map((part: unknown) =>
+    typeof part === "string"
+      ? part
+      : Array.isArray(part) && part.length === 1 && typeof part[0] === "string"
+        ? `{${part[0]}}`
+        : null,
+  );
+  return parts.includes(null) ? null : parts.join("");
+}
+
+function textEntry(text: string): Array<string | [string]> {
+  return text
+    .split(/(\{\w+\})/u)
+    .filter((part) => part !== "")
+    .map((part): string | [string] => (/^\{\w+\}$/u.test(part) ? [part.slice(1, -1)] : part));
+}
+
 for (const [locale, translations] of Object.entries(overlay)) {
   const file = NodePath.join(catalogs, `${locale}.json`);
   const catalog: Record<string, unknown> = readJson(file);
   let applied = 0;
-  for (const [key, source] of Object.entries(english)) {
+  for (const [key, entry] of Object.entries(english)) {
+    const source = entryText(entry);
     // Only fill strings still in English, so an upstream translation always wins.
-    if (typeof source !== "string" || catalog[key] !== source) continue;
+    if (source === null || entryText(catalog[key]) !== source) continue;
     const translation = Object.hasOwn(translations, source) ? translations[source] : undefined;
     if (translation === undefined || translation === source) continue;
-    catalog[key] = translation;
+    catalog[key] = typeof entry === "string" ? translation : textEntry(translation);
     applied++;
   }
   if (applied > 0) NodeFS.writeFileSync(file, `${JSON.stringify(catalog, null, 2)}\n`);

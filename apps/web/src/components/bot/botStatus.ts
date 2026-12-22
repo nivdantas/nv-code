@@ -1,11 +1,10 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/models";
 import { type BotWorkersBoard, workerStatus } from "@t3tools/client-runtime/state/thread-grouping";
-import type { AvatarState } from "open-bot-avatar";
 
 import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-status";
 
-export type BotAvatarState = Extract<AvatarState, "idle" | "working" | "waiting" | "blocked">;
+export type BotAvatarState = "idle" | "working" | "waiting" | "blocked";
 
 export interface BotStatus {
   readonly state: BotAvatarState;

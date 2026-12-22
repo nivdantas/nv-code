@@ -62,6 +62,10 @@ import { InlineButton } from "../ui/button";
 import { DraftProjectName } from "./DraftProjectName";
 import { DraftHeroProjectHeading } from "./DraftHeroProjectHeading";
 import { TriageDraftHero } from "./TriageDraftHero";
+import { EnvironmentFilterChips } from "~/nv/environmentFilter/EnvironmentFilterChips";
+import { filterProjectGroupsByEnvironment } from "~/nv/environmentFilter/filterProjectGroupsByEnvironment";
+import { qualifyingEnvironmentIdsForProjectPicker } from "~/nv/environmentFilter/qualifyingPickerEnvironments";
+import { useEffectiveEnvironmentFilter } from "~/nv/environmentFilter/useEffectiveEnvironmentFilter";
 
 const ORCHESTRATOR_VALUE = "orchestrator";
 const NO_PROJECT_VALUE = "no-project";
@@ -69,10 +73,6 @@ const ADD_PROJECT_VALUE = "add-project";
 
 const EMPTY_STRING_LIST: readonly string[] = [];
 const EMPTY_PICKER_ENTRY_MAP: ReadonlyMap<string, SidebarProjectPickerEntry> = new Map();
-
-function identityKey(value: string) {
-  return value;
-}
 
 interface DraftHeroHeadlineProps {
   readonly draftId: DraftId | null;
@@ -182,14 +182,20 @@ export function DraftHeroHeadline({
       if (opened) selectTarget(opened.draftId, "project");
     }
   };
-  const startScratch = async (): Promise<boolean> => {
-    if (scratchTargetEnvironmentId === null || isScratchDraft) {
+  const draftEnvironmentId = useComposerDraftStore((store) =>
+    draftId ? (store.getDraftSession(draftId)?.environmentId ?? null) : null,
+  );
+  const startScratch = async (
+    forcedEnvironmentId: EnvironmentId | null = null,
+  ): Promise<boolean> => {
+    const scratchEnvironment = forcedEnvironmentId ?? scratchTargetEnvironmentId;
+    if (scratchEnvironment === null || (forcedEnvironmentId === null && isScratchDraft)) {
       return false;
     }
     const request = Symbol("scratch");
     pendingScratchRef.current = request;
     const requestedTarget = draftTargetKey();
-    const project = await openScratchProject(scratchTargetEnvironmentId);
+    const project = await openScratchProject(scratchEnvironment);
     if (!project || pendingScratchRef.current !== request || draftTargetKey() !== requestedTarget) {
       return false;
     }
@@ -205,27 +211,29 @@ export function DraftHeroHeadline({
       activeProjectKey={activeProjectKey}
       resolvedProjectTitle={resolvedProjectTitle}
       isScratchDraft={isScratchDraft}
-      hasScratch={isScratchDraft || scratchWorkspaceRoot !== null}
       orchestratorId={orchestratorId}
       targetId={targetId}
       showProjectEnvironments={showProjectEnvironments}
       primaryEnvironmentId={primaryEnvironmentId}
+      environmentLabelById={environmentLabelById}
       environmentMachineById={environmentMachineById}
+      draftEnvironmentId={draftEnvironmentId}
       keybindings={keybindings}
       scratchWorkspaceRootFor={scratchWorkspaceRootFor}
+      scratchEnvironmentId={scratchEnvironmentId}
       onSelectProject={selectProject}
       onSelectOrchestrator={() => {
         if (draftId === null) return;
         pendingScratchRef.current = null;
         selectTarget(draftId, "orchestrator");
       }}
-      onSelectNoProject={() => {
+      onSelectNoProject={(environmentId) => {
         if (draftId === null) return;
-        if (isScratchDraft) {
+        if (isScratchDraft && environmentId === activeProjectRef?.environmentId) {
           pendingScratchRef.current = null;
           selectTarget(draftId, "project");
         } else {
-          void startScratch();
+          void startScratch(environmentId);
         }
       }}
       onReselectActiveProject={() => {
@@ -322,14 +330,16 @@ function DraftHeroProjectPicker({
   activeProjectKey,
   resolvedProjectTitle,
   isScratchDraft,
-  hasScratch,
   orchestratorId,
   targetId,
   showProjectEnvironments,
   primaryEnvironmentId,
   environmentMachineById,
+  environmentLabelById,
+  draftEnvironmentId,
   keybindings,
   scratchWorkspaceRootFor,
+  scratchEnvironmentId,
   onSelectProject,
   onSelectOrchestrator,
   onSelectNoProject,
@@ -341,17 +351,19 @@ function DraftHeroProjectPicker({
   readonly activeProjectKey: string;
   readonly resolvedProjectTitle: string | null;
   readonly isScratchDraft: boolean;
-  readonly hasScratch: boolean;
   readonly orchestratorId: HomeOrchestrator["orchestratorId"];
   readonly targetId: HomeOrchestrator["targetId"];
   readonly showProjectEnvironments: boolean;
   readonly primaryEnvironmentId: EnvironmentId | null;
   readonly environmentMachineById: ReadonlyMap<EnvironmentId, EnvironmentMachineKind>;
+  readonly environmentLabelById: ReadonlyMap<EnvironmentId, string>;
+  readonly draftEnvironmentId: EnvironmentId | null;
   readonly keybindings: ResolvedKeybindingsConfig;
   readonly scratchWorkspaceRootFor: (environmentId: EnvironmentId) => string | null;
+  readonly scratchEnvironmentId: (fallback: EnvironmentId | null) => EnvironmentId | null;
   readonly onSelectProject: (project: SidebarProjectPickerEntry["targetProject"]) => void;
   readonly onSelectOrchestrator: () => void;
-  readonly onSelectNoProject: () => void;
+  readonly onSelectNoProject: (environmentId: EnvironmentId) => void;
   readonly onReselectActiveProject: () => void;
   readonly onOpenAddProject: () => void;
 }) {
@@ -371,11 +383,32 @@ function DraftHeroProjectPicker({
   const baseFilter = ComboboxPrimitive.useFilter();
   const combobox = useVirtualizedCombobox();
   const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
+  const qualifyingEnvironmentIds = qualifyingEnvironmentIdsForProjectPicker(
+    pickableGroups,
+    scratchWorkspaceRootFor,
+  );
+  const filterEnvironmentId = useEffectiveEnvironmentFilter(qualifyingEnvironmentIds);
+  const filteredPickableGroups = filterProjectGroupsByEnvironment(
+    pickableGroups,
+    filterEnvironmentId,
+  );
+  const filteredShowProjectEnvironments = projectGroupsSpanEnvironments(filteredPickableGroups);
+  const scratchEnvironmentForNoProject = (() => {
+    if (filterEnvironmentId !== null) {
+      return scratchWorkspaceRootFor(filterEnvironmentId) === null ? null : filterEnvironmentId;
+    }
+    return scratchEnvironmentId(activeProjectRef?.environmentId ?? null);
+  })();
+  const showOrchestratorRow =
+    orchestratorId !== null &&
+    (filterEnvironmentId === null || filterEnvironmentId === draftEnvironmentId);
+  const activeProjectOnFilteredMachine =
+    filterEnvironmentId === null || activeProjectRef?.environmentId === filterEnvironmentId;
 
   const projectPickerEntries = hasPopupContent
     ? buildSidebarProjectPickerEntries({
-        groups: pickableGroups,
-        preferredProjectRef: activeProjectRef,
+        groups: filteredPickableGroups,
+        preferredProjectRef: activeProjectOnFilteredMachine ? activeProjectRef : null,
       })
     : [];
   const projectEntryByKey: ReadonlyMap<string, SidebarProjectPickerEntry> = hasPopupContent
@@ -388,14 +421,19 @@ function DraftHeroProjectPicker({
       )
     : [];
   const selectedTargetValue =
-    targetId !== null ? ORCHESTRATOR_VALUE : isScratchDraft ? NO_PROJECT_VALUE : activeProjectKey;
+    targetId !== null
+      ? ORCHESTRATOR_VALUE
+      : isScratchDraft && activeProjectOnFilteredMachine
+        ? NO_PROJECT_VALUE
+        : activeProjectOnFilteredMachine
+          ? activeProjectKey
+          : "";
   // The active project always leads buildSidebarProjectPickerEntries, so seeding it while closed
   // lets Base UI resolve selectedIndex = 0 before open without building every picker entry.
   const baseKeys: readonly string[] = hasPopupContent
     ? [
-        ...(orchestratorId === null
-          ? []
-          : [ORCHESTRATOR_VALUE, ...(hasScratch ? [NO_PROJECT_VALUE] : [])]),
+        ...(showOrchestratorRow ? [ORCHESTRATOR_VALUE] : []),
+        ...(scratchEnvironmentForNoProject === null ? [] : [NO_PROJECT_VALUE]),
         ...menuEntries.map(({ group }) => group.projectKey),
         ADD_PROJECT_VALUE,
       ]
@@ -403,8 +441,13 @@ function DraftHeroProjectPicker({
       ? [selectedTargetValue]
       : EMPTY_STRING_LIST;
 
-  // Pinning from a row keeps rows in place while the picker is open.
-  const orderedKeys = useOrderWhileOpen(baseKeys, identityKey, hasPopupContent);
+  // Pinning from a row keeps rows in place while the picker is open; filter changes re-seed order.
+  const orderWhileOpenKey = filterEnvironmentId === null ? "all" : String(filterEnvironmentId);
+  const orderedKeys = useOrderWhileOpen(
+    baseKeys,
+    (key) => `${orderWhileOpenKey}:${key}`,
+    hasPopupContent,
+  );
 
   const labelForKey = (key: string) =>
     key === ADD_PROJECT_VALUE
@@ -445,11 +488,13 @@ function DraftHeroProjectPicker({
       return;
     }
     if (key === NO_PROJECT_VALUE) {
-      onSelectNoProject();
+      if (scratchEnvironmentForNoProject !== null) {
+        onSelectNoProject(scratchEnvironmentForNoProject);
+      }
       return;
     }
     const entry = projectEntryByKey.get(key);
-    if (entry && key === activeProjectKey) {
+    if (entry && key === activeProjectKey && activeProjectOnFilteredMachine) {
       onReselectActiveProject();
       return;
     }
@@ -459,7 +504,7 @@ function DraftHeroProjectPicker({
   };
 
   const listExtraData = {
-    showProjectEnvironments,
+    showProjectEnvironments: filteredShowProjectEnvironments,
     primaryEnvironmentId,
     environmentMachineById,
     pinShortcutLabel,
@@ -505,7 +550,7 @@ function DraftHeroProjectPicker({
             />
           }
         >
-          {targetId !== null ? <BotAvatar threadId={targetId} state="idle" size={16} /> : null}
+          {targetId !== null ? <BotAvatar state="idle" size={16} /> : null}
           <DraftProjectName value={triggerLabel} singleLine />
         </TooltipTrigger>
         {resolvedProjectTitle && !isScratchDraft && targetId === null ? (
@@ -535,6 +580,11 @@ function DraftHeroProjectPicker({
             }
           }}
         />
+        <EnvironmentFilterChips
+          qualifyingEnvironmentIds={qualifyingEnvironmentIds}
+          environmentLabelById={environmentLabelById}
+          environmentMachineById={environmentMachineById}
+        />
         <ComboboxEmpty>
           <T>No matching projects.</T>
         </ComboboxEmpty>
@@ -559,7 +609,7 @@ function DraftHeroProjectPicker({
                 {key === ADD_PROJECT_VALUE ? (
                   <FolderPlusIcon className="size-4 shrink-0" />
                 ) : key === ORCHESTRATOR_VALUE && orchestratorId !== null ? (
-                  <BotAvatar threadId={orchestratorId} state="idle" size={16} />
+                  <BotAvatar state="idle" size={16} />
                 ) : key === NO_PROJECT_VALUE ? (
                   <FolderIcon className="size-4 shrink-0" />
                 ) : entry ? (
