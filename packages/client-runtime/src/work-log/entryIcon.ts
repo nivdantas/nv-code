@@ -32,7 +32,7 @@ export type WorkEntryIconName =
   | "zap";
 
 /** A tool group's glyph from what its entries have in common. */
-export function toolGroupSummaryIconName(kind: ToolGroupSummaryKind): WorkEntryIconName {
+function toolGroupSummaryIconName(kind: ToolGroupSummaryKind): WorkEntryIconName {
   switch (kind) {
     case "pull-request":
     case "link-pr":

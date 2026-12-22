@@ -4122,6 +4122,18 @@
   "08a665e9d68c0120": "No se pudo conectar con la transcripción en directo.",
   "e5dd1bc7e06d05c5": "No se pudo enviar el audio del micrófono.",
   "2aa7bc5b038bc9b2": "No se pudo terminar la transcripción en directo.",
+  "cb7fee14c1da4138": [
+    ["label"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " llamada a herramienta"],
+        "other": [["count"], " llamadas a herramientas"]
+      }
+    ]
+  ],
   "35bce3e0c031e2f9": "Falló la compactación del contexto",
   "e6f8df86f9a695b1": "Se detuvo la compactación del contexto",
   "9993eae2878cea04": "Compactando el contexto",
@@ -5829,6 +5841,7 @@
   ],
   "946012c2d263ccd3": "Pensando",
   "e9425ec49c42b470": "Razonamiento",
+  "cd25d2883864d845": ["Razonó durante ", ["duration"]],
   "547f96861c267f10": "Archivo leído",
   "7e2c9d593ebbeb07": [["path"], " y ", ["count"], " más"],
   "571efb12978c1c17": ["Contexto compactado tras ", ["age"], " de inactividad"],
@@ -10121,6 +10134,18 @@
   "2b36dc7c5be8ad4e": "Elemento siguiente",
   "49e543f73bb88d18": "Vuelve a conectarte a este entorno y abre de nuevo el contenido.",
   "d6b607cda6d4b09c": "El entorno devolvió una URL de contenido no válida.",
+  "c0d29d9f01c8d9a4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " búsqueda"],
+        "other": [["count"], " búsquedas"]
+      }
+    ]
+  ],
+  "0b8d00c7ca2f9aa9": "Explorando",
+  "886fce6f243d8a94": "Explorado",
   "4e0710d19dfc2e7e": "¿Enviar este informe al equipo de T3?",
   "87d0ae0723ba75d1": "Esto es todo lo que sale de tu máquina. No se envía nada hasta que pulses Enviar.",
   "bf19826f81484328": "Incluir la conversación",
@@ -11264,6 +11289,7 @@
   ],
   "1879b8ed43369156": "Se alcanzó el límite de uso.",
   "f6d3932712b66fe8": [["label"], ", falló la llamada a herramienta"],
+  "9fa070c0bc576f3e": "Pensó brevemente",
   "e294915783acc627": "Falló la llamada a herramienta",
   "8ecb601325fea12b": ["Abrir ", ["title"]],
   "bbe34284050132a0": "Abrir el hilo creado",
@@ -11381,6 +11407,8 @@
     ["scriptName"],
     ". Mostrar el progreso."
   ],
+  "abc055f2a0b27649": "Planificando los siguientes pasos",
+  "3df0b29e0cfed1a8": "Trabajando...",
   "ff6edf13509031be": "Configurando el worktree…",
   "eb06160a98c4dd18": [
     "Trabajando durante ",
@@ -11399,6 +11427,14 @@
     }
   ],
   "e9b38212eb281365": "Compactando…",
+  "e81e380e911b154f": [
+    "Pensando durante ",
+    {
+      "t": "WorkingTimer",
+      "i": 1
+    }
+  ],
+  "367dd25050df1593": "Pensando",
   "a78b9776c0784943": "Agente",
   "4a6f2a7f22f6edd4": "Esfuerzo",
   "2021121537d174f1": "Esfuerzo de razonamiento",

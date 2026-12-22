@@ -8428,6 +8428,18 @@
   "08a665e9d68c0120": "Kunde inte ansluta till livetranskribering.",
   "e5dd1bc7e06d05c5": "Kunde inte skicka ljud från mikrofonen.",
   "2aa7bc5b038bc9b2": "Kunde inte slutföra livetranskriberingen.",
+  "cb7fee14c1da4138": [
+    ["label"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verktygsanrop"],
+        "other": [["count"], " verktygsanrop"]
+      }
+    ]
+  ],
   "35bce3e0c031e2f9": "Kontextkomprimeringen misslyckades",
   "e6f8df86f9a695b1": "Kontextkomprimeringen stoppades",
   "652d49a870f94e28": ["Kontexten komprimerades ", ["before"], " → ", ["after"], " token"],
@@ -10136,6 +10148,7 @@
     ]
   ],
   "e9425ec49c42b470": "Tanke",
+  "cd25d2883864d845": ["Tänkte i ", ["duration"]],
   "547f96861c267f10": "Läste fil",
   "7e2c9d593ebbeb07": [["path"], " +", ["count"], " till"],
   "571efb12978c1c17": ["Kontexten komprimerades efter ", ["age"], " inaktivitet"],

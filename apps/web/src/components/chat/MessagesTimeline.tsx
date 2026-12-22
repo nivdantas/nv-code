@@ -142,10 +142,11 @@ import {
 import { threadLinkOrigins } from "./MarkdownThreadLink";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
+import { withToolCallCount } from "@t3tools/client-runtime/work-log/presentation";
+import { AgentTraceHeader } from "./AgentTrace";
 import {
   WorkGroupSection,
   WorkingTimelineRow,
-  WorkDisclosure,
   ThinkingTimelineRow,
   LiveWorkEntryTimelineRow,
   WorkGroupToggleTimelineRow,
@@ -2181,24 +2182,26 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       className={cn(
         isWorkLogRow || isWorkLogEvent
           ? undefined
-          : row.kind === "turn-fold" || row.kind === "working" || row.kind === "bot-wake"
-            ? "pb-1.5"
-            : row.kind === "message" && row.groupedWithNext
-              ? "pb-1"
-              : (row.kind === "message" &&
-                    row.message.role === "assistant" &&
-                    !row.showAssistantMeta) ||
-                  row.kind === "worktree-setup" ||
-                  row.kind === "context-compaction" ||
-                  row.kind === "event" ||
-                  row.kind === "attempt-fold" ||
-                  row.kind === "html-render" ||
-                  row.kind === "sent-message" ||
-                  row.kind === "home-widget" ||
-                  row.kind === "mcp-app" ||
-                  row.kind === "viewed-images"
-                ? "pb-2"
-                : "pb-4",
+          : row.kind === "turn-fold" && row.expanded
+            ? undefined
+            : row.kind === "turn-fold" || row.kind === "working" || row.kind === "bot-wake"
+              ? "pb-1.5"
+              : row.kind === "message" && row.groupedWithNext
+                ? "pb-1"
+                : (row.kind === "message" &&
+                      row.message.role === "assistant" &&
+                      !row.showAssistantMeta) ||
+                    row.kind === "worktree-setup" ||
+                    row.kind === "context-compaction" ||
+                    row.kind === "event" ||
+                    row.kind === "attempt-fold" ||
+                    row.kind === "html-render" ||
+                    row.kind === "sent-message" ||
+                    row.kind === "home-widget" ||
+                    row.kind === "mcp-app" ||
+                    row.kind === "viewed-images"
+                  ? "pb-2"
+                  : "pb-4",
         (row.kind === "message" && row.message.role === "assistant") ||
           row.kind === "assistant-meta"
           ? "group/assistant"
@@ -2227,6 +2230,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
               anchorKey={row.id}
               groupedEntries={row.groupedEntries}
               isExpandedToolGroup={row.isExpandedToolGroup}
+              live={row.live === true}
               displayLabel={row.displayLabel}
             />
           ) : null}
@@ -2417,19 +2421,30 @@ function WorkHistorySkeleton() {
 
 function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-fold" }> }) {
   const ctx = use(TimelineRowCtx);
+  const m = useMessages();
   const { loading, error, toggle } = useDeferredWorkLoading(row, () =>
     ctx.onToggleTurnFold(row.runId),
   );
+  const baseLabel =
+    row.toolCallCount === undefined
+      ? row.label
+      : withToolCallCount(row.label, row.toolCallCount, m);
 
   return (
-    <div className="group/timeline-row border-b border-border/60 pb-2 pe-0.5 pt-1">
+    <div
+      className={cn(
+        "group/timeline-row pe-0.5 pt-1",
+        // Open, the header joins the guide line of the steps below it.
+        !row.expanded && "border-b border-border/60 pb-2",
+      )}
+    >
       <div className="relative flex items-center gap-1">
-        <WorkDisclosure
+        <AgentTraceHeader
           expanded={row.expanded}
           loading={loading}
           onToggle={toggle}
-          agents={row.agents}
-          label={error ? `${row.label} · ${error}` : row.label}
+          activeAgentCount={row.agents?.running}
+          label={error ? `${baseLabel} · ${error}` : baseLabel}
         />
         <TimelineRowTimestamp
           createdAt={row.createdAt}

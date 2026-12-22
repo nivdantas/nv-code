@@ -292,6 +292,22 @@ const DELIMITER_LANGUAGES: Record<string, string> = {
   patch: "diff",
 };
 
+/** Each program a command runs, in order and once. Empty when it does not parse cleanly. */
+export function commandProgramNames(command: string): string[] {
+  const script = parse(command.replaceAll("\r\n", "\n"));
+  if (script.errors?.length) return [];
+  const names = new Set<string>();
+  forEachCommand(script.commands, ({ name, args }) => {
+    if (!name) return;
+    const words = [name, ...args.filter((arg): arg is Word => arg.type === "Word")];
+    const tokens = words.map((word) => word.value);
+    const program = words[programIndex(words, tokens)];
+    if (program) names.add(programName(program));
+  });
+  names.delete("");
+  return [...names];
+}
+
 /** Returns nothing for commands that do not parse cleanly. */
 export function embeddedScripts(command: string): EmbeddedScript[] {
   if (!command.includes("\r\n")) return scriptsIn({ text: command }, 0);
@@ -369,7 +385,7 @@ function forEachCommand(
   }
 }
 
-function programName(word: Word): string {
+export function programName(word: Word): string {
   // Bash reads `C:\Python312\python.exe` unquoted as escapes; Windows meant a path.
   const path = /\\/u.test(word.text) ? word.text.replace(/^["']|["']$/gu, "") : word.value;
   return (path.split(/[\\/]/u).at(-1) ?? "").toLowerCase().replace(/\.exe$/u, "");
@@ -380,7 +396,7 @@ function interpreterFor(name: string): Interpreter | undefined {
   return Object.hasOwn(INTERPRETERS, name) ? INTERPRETERS[name] : undefined;
 }
 
-function programIndex(words: ReadonlyArray<Word>, tokens: readonly string[]): number {
+export function programIndex(words: ReadonlyArray<Word>, tokens: readonly string[]): number {
   let index = 0;
   while (index < words.length) {
     const name = programName(words[index]!);

@@ -13,7 +13,7 @@ import { getSyntaxHighlighterPromise } from "../../lib/syntaxHighlighting";
 
 const NO_EMBEDDED_SCRIPTS: ReadonlyArray<EmbeddedScript> = [];
 
-function syntaxTokenStyle(token: SyntaxToken): CSSProperties {
+export function syntaxTokenStyle(token: SyntaxToken): CSSProperties {
   const fontStyle = token.fontStyle ?? 0;
   return {
     ...(token.color ? { color: token.color } : {}),

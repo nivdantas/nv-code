@@ -82,7 +82,7 @@ import {
   type TimelineRow,
   type TimelineWorkEntry,
 } from "./timelineRowContext";
-import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp } from "./TimelineRowParts";
+import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp, ShimmerText } from "./TimelineRowParts";
 import {
   failedToolIconClassName,
   toolIconAcceptsTint,
@@ -100,7 +100,7 @@ import { inspectorHasDetail, inspectorRepeatsLabel } from "./V2ItemInspector.log
 
 const NO_TARGET = Atom.make(null);
 
-export function useThreadReadTarget(
+function useThreadReadTarget(
   entry: TimelineWorkEntry,
   sourceEnvironmentId: EnvironmentId,
   canNavigate: boolean,
@@ -155,7 +155,7 @@ function threadReadStatus(
   return null;
 }
 
-export function threadReadLabel(
+function threadReadLabel(
   label: string,
   entry: TimelineWorkEntry,
   target: ReturnType<typeof useThreadReadTarget>,
@@ -182,7 +182,7 @@ export function threadReadLabel(
   };
 }
 
-export function ThreadReadLabel({
+function ThreadReadLabel({
   label,
   linked,
 }: {
@@ -267,12 +267,14 @@ const toolCallExpandedBodyClassName =
 
 const stopRowToggle = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
-function ReasoningTraceEntry({
+export function ReasoningTraceEntry({
   entry,
   isStreaming,
+  className = "text-foreground",
 }: {
   readonly entry: TimelineWorkEntry;
   readonly isStreaming: boolean;
+  readonly className?: string;
 }) {
   const ctx = use(TimelineRowCtx);
   const projected = entry.projectedItem;
@@ -301,7 +303,7 @@ function ReasoningTraceEntry({
     <>
       {text ? (
         <ChatMarkdown
-          className="text-foreground"
+          className={className}
           text={text}
           cwd={ctx.markdownCwd}
           threadRef={ctx.threadRef ?? undefined}
@@ -321,7 +323,7 @@ function ReasoningTraceEntry({
   );
 }
 
-export function ReasoningTraceContent({ entries }: { entries: ReadonlyArray<TimelineWorkEntry> }) {
+function ReasoningTraceContent({ entries }: { entries: ReadonlyArray<TimelineWorkEntry> }) {
   const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
   const isStreaming = (entry: TimelineWorkEntry) =>
     isWorking && entry.runId === latestRunId && entry.toolLifecycleStatus === "inProgress";
@@ -767,18 +769,26 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       toggle={rowToggleProps}
       wrapLabel={wrapLabel}
       icon={
-        <span
-          className={iconWrapperClass}
-          role={showFailedIndicator ? "img" : undefined}
-          aria-label={showFailedIndicator ? gt`Tool call failed` : undefined}
-        >
-          <ToolActivityIconView
-            icon={entryToolIcon}
-            fallbackName={entryIconName}
-            className="block size-4 shrink-0 stroke-2"
-            muted
-          />
-        </span>
+        // Trace rows are bare text; only a tool's own logo, a warning or an error earns a mark.
+        groupView &&
+        !entryToolIcon &&
+        !workEntry.toolSource &&
+        !(item?.type === "dynamic_tool" && item.toolName?.startsWith("mcp__")) &&
+        !showWarningIndicator &&
+        !showDestructiveRowStyle ? null : (
+          <span
+            className={iconWrapperClass}
+            role={showFailedIndicator ? "img" : undefined}
+            aria-label={showFailedIndicator ? gt`Tool call failed` : undefined}
+          >
+            <ToolActivityIconView
+              icon={entryToolIcon}
+              fallbackName={entryIconName}
+              className="block size-4 shrink-0 stroke-2"
+              muted
+            />
+          </span>
+        )
       }
       label={
         <div className="min-w-0 flex-1 overflow-hidden">
@@ -820,7 +830,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 <ThreadReadLabel label={threadLabel} linked={ctx.threadRef !== null} />
               ) : (
                 threadNames.parts.map((part) =>
-                  typeof part === "string" ? part : threadLink(part),
+                  typeof part !== "string" ? (
+                    threadLink(part)
+                  ) : groupView && threadNames.parts.length === 1 ? (
+                    <ShimmerText
+                      key="label"
+                      active={workEntry.toolLifecycleStatus === "inProgress" && groupView.live}
+                    >
+                      <VerbLabel text={part} />
+                    </ShimmerText>
+                  ) : (
+                    part
+                  ),
                 )
               )}
             </span>
@@ -912,8 +933,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             >
               <ChevronRightIcon
                 className={cn(
-                  "size-3 shrink-0 text-icon-muted opacity-70 transition-transform duration-200",
-                  expanded && "rotate-90",
+                  "size-3 shrink-0 text-icon-muted opacity-70 transition-transform duration-200 motion-reduce:transition-none",
+                  expanded ? "rotate-90" : "rtl:rotate-180",
                 )}
               />
             </span>
@@ -956,16 +977,22 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         (workEntry.projectedItem && plainOutput === undefined)) ? (
         <WorkLogDetails kind={item?.type === "file_change" ? "compact-panel" : "panel"}>
           {workEntry.projectedItem && plainOutput === undefined ? (
-            <V2ItemInspector
-              projectedItem={workEntry.projectedItem}
-              environmentId={ctx.activeThreadEnvironmentId}
-              cwd={ctx.markdownCwd}
-              workspaceRoot={workspaceRoot}
-              onOpenToolDiff={ctx.onOpenToolDiff}
-              onImageExpand={expandImage}
-              source={ctx.turnItemSource}
-              rowLabel={previewText}
-            />
+            <div
+              className={cn(
+                groupView && item?.type === "dynamic_tool" && "rounded-lg border border-border p-2",
+              )}
+            >
+              <V2ItemInspector
+                projectedItem={workEntry.projectedItem}
+                environmentId={ctx.activeThreadEnvironmentId}
+                cwd={ctx.markdownCwd}
+                workspaceRoot={workspaceRoot}
+                onOpenToolDiff={ctx.onOpenToolDiff}
+                onImageExpand={expandImage}
+                source={ctx.turnItemSource}
+                rowLabel={previewText}
+              />
+            </div>
           ) : showsPlainToolOutput && workEntry.projectedItem ? (
             <FetchedToolOutput
               projectedItem={workEntry.projectedItem}
@@ -984,6 +1011,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         </WorkLogDetails>
       ) : null}
     </WorkLogRow>
+  );
+}
+
+/** Splits "Read foo.ts" so the verb reads stronger than what it acted on. */
+function VerbLabel({ text }: { text: string }) {
+  const space = text.indexOf(" ");
+  if (space < 0) return text;
+  return (
+    <>
+      {text.slice(0, space)}
+      <span className="text-muted-foreground">{text.slice(space)}</span>
+    </>
   );
 }
 

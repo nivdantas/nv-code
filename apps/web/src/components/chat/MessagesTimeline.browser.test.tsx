@@ -1348,7 +1348,7 @@ describe("MessagesTimeline messages", () => {
           '[data-timeline-row-kind="work-toggle"] button',
         )!;
       const rows = screen.container.querySelectorAll<HTMLElement>(
-        '[data-timeline-row-kind="work"] [role="button"]',
+        '[data-timeline-row-kind="work"] :is([role="button"], [data-tool-card] > button)',
       );
       if (!rows[0]) throw new Error(screen.text());
       return rows[0];
@@ -1405,8 +1405,14 @@ describe("MessagesTimeline messages", () => {
     expect(Math.abs(viewport.scrollTop - scrollTop)).toBeLessThanOrEqual(1);
     expect(Math.abs(header().getBoundingClientRect().top - headerTop)).toBeLessThanOrEqual(1);
 
+    const expandedHeight = disclosureHeight();
     await click(header());
     await vi.waitFor(() => {
+      if (header().closest("[data-tool-card]")) {
+        // A closed card still previews the end of its output, which has loaded by now.
+        expect(disclosureHeight()).toBeLessThan(expandedHeight);
+        return;
+      }
       expect(screen.text()).not.toContain("TOOL_INPUT_END");
       expect(disclosureHeight()).toBeLessThanOrEqual(collapsedHeight + 1);
     });
@@ -3141,4 +3147,187 @@ it("fills a secret request field that holds only whitespace from a composer past
   );
   expect(filled).toBe(true);
   expect(input.value).toBe("sk-test-dummy-value");
+});
+
+it("follows a live trace until the reader scrolls up, and again once it is reopened", async () => {
+  setup();
+  const threadId = ThreadId.make("live-trace-thread");
+  const runId = RunId.make("live-trace-run");
+  const startedAt = DateTime.makeUnsafe(CREATED_AT);
+  const props = baseProps();
+  const timeline = (commands: number) => {
+    const item = (id: string, ordinal: number, fields: Record<string, unknown>) =>
+      ({
+        position: ordinal,
+        visibility: "local",
+        sourceThreadId: threadId,
+        sourceItemId: TurnItemId.make(id),
+        item: {
+          id: TurnItemId.make(id),
+          threadId,
+          runId,
+          nodeId: null,
+          providerThreadId: null,
+          providerTurnId: null,
+          nativeItemRef: null,
+          parentItemId: null,
+          ordinal,
+          status: "completed",
+          title: null,
+          startedAt,
+          completedAt: startedAt,
+          updatedAt: startedAt,
+          ...fields,
+        },
+      }) as never;
+    return (
+      <MessagesTimeline
+        {...props}
+        isWorking
+        activeTurnStartedAt={CREATED_AT}
+        latestRun={{ runId, status: "running", startedAt: CREATED_AT, completedAt: null }}
+        timelineEntries={deriveTimelineEntriesFromVisibleTurnItems({
+          visibleTurnItems: [
+            ...Array.from({ length: commands }, (_, index) =>
+              item(`command-${index}`, index, {
+                type: "command_execution",
+                input: `echo ${index}`,
+                output: "",
+                exitCode: 0,
+              }),
+            ),
+            item("thought", commands, {
+              type: "reasoning",
+              status: "running",
+              completedAt: null,
+              streaming: true,
+              text: "Checking",
+            }),
+          ],
+          optimisticMessages: [],
+        })}
+      />
+    );
+  };
+  await using screen = await renderElement(timeline(30));
+  const steps = () => screen.container.querySelector<HTMLElement>("[data-tool-group-scroll]")!;
+  const distanceFromEnd = () =>
+    steps().scrollHeight - steps().clientHeight - Math.round(steps().scrollTop);
+  const expectFollowing = () =>
+    vi.waitFor(() => {
+      expect(steps().scrollHeight).toBeGreaterThan(steps().clientHeight + 20);
+      expect(distanceFromEnd()).toBeLessThanOrEqual(1);
+    });
+
+  await expectFollowing();
+  await screen.rerender(timeline(34));
+  await expectFollowing();
+
+  const scrollTo = async (top: number) => {
+    const scrolled = new Promise((resolve) =>
+      steps().addEventListener("scroll", resolve, { once: true }),
+    );
+    steps().scrollTop = top;
+    await scrolled;
+  };
+  for (let step = 0; step < 24; step += 1) await scrollTo(steps().scrollTop - 1);
+  const scrolledTo = steps().scrollTop;
+  await screen.rerender(timeline(42));
+  await vi.waitFor(() => expect(distanceFromEnd()).toBeGreaterThan(100));
+  expect(Math.abs(steps().scrollTop - scrolledTo)).toBeLessThanOrEqual(2);
+
+  await scrollTo(steps().scrollHeight);
+  await expectFollowing();
+  await click(screen.button("Working..."));
+  await vi.waitFor(() => expect(steps()).toBeNull());
+  await screen.rerender(timeline(50));
+  await click(screen.button("Working..."));
+  await expectFollowing();
+});
+
+it("shows command output and a file diff on their cards, and folds reads into one line", async () => {
+  setup();
+  const threadId = ThreadId.make("tool-card-thread");
+  const runId = RunId.make("tool-card-run");
+  const startedAt = DateTime.makeUnsafe(CREATED_AT);
+  const item = (id: string, ordinal: number, fields: Record<string, unknown>) =>
+    ({
+      position: ordinal,
+      visibility: "local",
+      sourceThreadId: threadId,
+      sourceItemId: TurnItemId.make(id),
+      item: {
+        id: TurnItemId.make(id),
+        threadId,
+        runId,
+        nodeId: null,
+        providerThreadId: null,
+        providerTurnId: null,
+        nativeItemRef: null,
+        parentItemId: null,
+        ordinal,
+        status: "completed",
+        title: null,
+        startedAt,
+        completedAt: startedAt,
+        updatedAt: startedAt,
+        ...fields,
+      },
+    }) as never;
+  await using screen = await renderElement(
+    <MessagesTimeline
+      {...baseProps()}
+      isWorking
+      activeTurnStartedAt={CREATED_AT}
+      latestRun={{ runId, status: "running", startedAt: CREATED_AT, completedAt: null }}
+      timelineEntries={deriveTimelineEntriesFromVisibleTurnItems({
+        visibleTurnItems: [
+          // Codex sends bare hunks, and a removed SQL comment looks like a file header.
+          item("sql", -1, {
+            type: "file_change",
+            fileName: "q.sql",
+            // The second file's headers must not count as changed lines.
+            diffStr:
+              "diff --git a/q.sql b/q.sql\n--- a/q.sql\n+++ b/q.sql\n@@ -1,2 +1,1 @@\n--- old note\n select 1;\n" +
+              "diff --git a/r.sql b/r.sql\n--- a/r.sql\n+++ b/r.sql\n@@ -1 +1 @@\n-old\n+new\n",
+          }),
+          item("read-a", 0, { type: "dynamic_tool", toolName: "Read", input: { file_path: "a" } }),
+          item("read-b", 1, { type: "dynamic_tool", toolName: "Read", input: { file_path: "b" } }),
+          item("edit", 2, {
+            type: "file_change",
+            fileName: "src/math.js",
+            additions: 1,
+            deletions: 1,
+            oldStr: "a - b",
+            newStr: "a + b",
+          }),
+          item("test", 3, {
+            type: "command_execution",
+            input: "bun test",
+            output: "12 pass",
+            exitCode: 0,
+          }),
+        ],
+        optimisticMessages: [],
+      })}
+    />,
+  );
+  // The diff renderer draws inside a shadow root.
+  await vi.waitFor(() =>
+    expect(
+      screen.container.querySelector('[data-work-entry-id="edit"] diffs-container')?.shadowRoot
+        ?.textContent,
+    ).toContain("a + b"),
+  );
+  await expect.element(screen.getByText("12 pass")).toBeVisible();
+  await vi.waitFor(() => {
+    const card = screen.container.querySelector('[data-work-entry-id="sql"]');
+    expect(card?.querySelector("button")?.getAttribute("aria-label")).toBe("q.sql +1 -2");
+    expect(card?.querySelector("diffs-container")).not.toBeNull();
+  });
+  expect(screen.container.querySelector('[data-work-entry-id="read-a"]')).toBeNull();
+  await click(screen.button(/^Explored/));
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector('[data-work-entry-id="read-b"]')).not.toBeNull(),
+  );
 });

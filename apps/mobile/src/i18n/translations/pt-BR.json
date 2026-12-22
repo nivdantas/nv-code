@@ -8499,6 +8499,18 @@
   "08a665e9d68c0120": "Não foi possível conectar à transcrição ao vivo.",
   "e5dd1bc7e06d05c5": "Não foi possível enviar o áudio do microfone.",
   "2aa7bc5b038bc9b2": "Não foi possível concluir a transcrição ao vivo.",
+  "cb7fee14c1da4138": [
+    ["label"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " chamada de ferramenta"],
+        "other": [["count"], " chamadas de ferramenta"]
+      }
+    ]
+  ],
   "35bce3e0c031e2f9": "Falha ao compactar o contexto",
   "e6f8df86f9a695b1": "Compactação do contexto interrompida",
   "652d49a870f94e28": ["Contexto compactado de ", ["before"], " → ", ["after"], " tokens"],
@@ -10207,6 +10219,7 @@
     ]
   ],
   "e9425ec49c42b470": "Raciocínio",
+  "cd25d2883864d845": ["Pensou por ", ["duration"]],
   "547f96861c267f10": "Leu o arquivo",
   "7e2c9d593ebbeb07": [["path"], " e mais ", ["count"]],
   "571efb12978c1c17": ["Contexto compactado após ", ["age"], " ocioso"],

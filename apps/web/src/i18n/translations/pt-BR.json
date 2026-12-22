@@ -4128,6 +4128,18 @@
   "08a665e9d68c0120": "Não foi possível conectar à transcrição ao vivo.",
   "e5dd1bc7e06d05c5": "Não foi possível enviar o áudio do microfone.",
   "2aa7bc5b038bc9b2": "Não foi possível concluir a transcrição ao vivo.",
+  "cb7fee14c1da4138": [
+    ["label"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " chamada de ferramenta"],
+        "other": [["count"], " chamadas de ferramenta"]
+      }
+    ]
+  ],
   "35bce3e0c031e2f9": "Falha ao compactar o contexto",
   "e6f8df86f9a695b1": "Compactação do contexto interrompida",
   "9993eae2878cea04": "Compactando o contexto",
@@ -5835,6 +5847,7 @@
   ],
   "946012c2d263ccd3": "Pensando",
   "e9425ec49c42b470": "Raciocínio",
+  "cd25d2883864d845": ["Pensou por ", ["duration"]],
   "547f96861c267f10": "Leu o arquivo",
   "7e2c9d593ebbeb07": [["path"], " e mais ", ["count"]],
   "571efb12978c1c17": ["Contexto compactado após ", ["age"], " ocioso"],
@@ -10161,6 +10174,18 @@
   "2b36dc7c5be8ad4e": "Próxima mídia",
   "49e543f73bb88d18": "Reconecte-se a este ambiente e abra a mídia novamente.",
   "d6b607cda6d4b09c": "O ambiente retornou uma URL de mídia inválida.",
+  "c0d29d9f01c8d9a4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " busca"],
+        "other": [["count"], " buscas"]
+      }
+    ]
+  ],
+  "0b8d00c7ca2f9aa9": "Explorando",
+  "886fce6f243d8a94": "Explorou",
   "4e0710d19dfc2e7e": "Enviar este relatório para a equipe do T3?",
   "87d0ae0723ba75d1": "Isto é tudo o que sai da sua máquina. Nada é enviado até você clicar em Enviar.",
   "bf19826f81484328": "Incluir a conversa",
@@ -11300,6 +11325,7 @@
   "6c7a46304d5a10a9": ["Limite de uso atingido. Tente novamente após ", ["resetTime"], "."],
   "1879b8ed43369156": "Limite de uso atingido.",
   "f6d3932712b66fe8": [["label"], ", falha na chamada de ferramenta"],
+  "9fa070c0bc576f3e": "Pensou brevemente",
   "e294915783acc627": "Falha na chamada de ferramenta",
   "8ecb601325fea12b": ["Abrir ", ["title"]],
   "bbe34284050132a0": "Abrir a thread criada",
@@ -11417,6 +11443,8 @@
     ["scriptName"],
     ". Mostrar o progresso."
   ],
+  "abc055f2a0b27649": "Planejando os próximos passos",
+  "3df0b29e0cfed1a8": "Trabalhando...",
   "ff6edf13509031be": "Configurando o worktree…",
   "eb06160a98c4dd18": [
     "Trabalhando há ",
@@ -11435,6 +11463,14 @@
     }
   ],
   "e9b38212eb281365": "Compactando…",
+  "e81e380e911b154f": [
+    "Pensando há ",
+    {
+      "t": "WorkingTimer",
+      "i": 1
+    }
+  ],
+  "367dd25050df1593": "Pensando",
   "a78b9776c0784943": "Agente",
   "4a6f2a7f22f6edd4": "Esforço",
   "2021121537d174f1": "Esforço de raciocínio",

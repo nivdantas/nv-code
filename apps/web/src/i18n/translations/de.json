@@ -4159,6 +4159,18 @@
   "08a665e9d68c0120": "Verbindung zur Live-Transkription fehlgeschlagen.",
   "e5dd1bc7e06d05c5": "Mikrofonaudio konnte nicht gesendet werden.",
   "2aa7bc5b038bc9b2": "Die Live-Transkription konnte nicht abgeschlossen werden.",
+  "cb7fee14c1da4138": [
+    ["label"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Tool-Aufruf"],
+        "other": [["count"], " Tool-Aufrufe"]
+      }
+    ]
+  ],
   "35bce3e0c031e2f9": "Komprimieren des Kontexts fehlgeschlagen",
   "e6f8df86f9a695b1": "Komprimieren des Kontexts gestoppt",
   "9993eae2878cea04": "Kontext wird komprimiert",
@@ -5890,6 +5902,7 @@
   ],
   "946012c2d263ccd3": "Denkt nach",
   "e9425ec49c42b470": "Gedanke",
+  "cd25d2883864d845": [["duration"], " gedacht"],
   "547f96861c267f10": "Datei gelesen",
   "7e2c9d593ebbeb07": [["path"], " +", ["count"], " weitere"],
   "571efb12978c1c17": ["Kontext nach ", ["age"], " Inaktivität komprimiert"],
@@ -10212,6 +10225,18 @@
   "2b36dc7c5be8ad4e": "Nächstes Medium",
   "49e543f73bb88d18": "Verbinde dich erneut mit dieser Umgebung und öffne das Medium noch einmal.",
   "d6b607cda6d4b09c": "Die Umgebung hat eine ungültige Medien-URL zurückgegeben.",
+  "c0d29d9f01c8d9a4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Suche"],
+        "other": [["count"], " Suchen"]
+      }
+    ]
+  ],
+  "0b8d00c7ca2f9aa9": "Erkundet gerade",
+  "886fce6f243d8a94": "Erkundet",
   "4e0710d19dfc2e7e": "Diesen Bericht an das T3-Team senden?",
   "87d0ae0723ba75d1": "Das ist alles, was deinen Rechner verlässt. Erst wenn du auf Senden klickst, wird etwas gesendet.",
   "bf19826f81484328": "Unterhaltung mitsenden",
@@ -11391,6 +11416,7 @@
   "6c7a46304d5a10a9": ["Nutzungslimit erreicht. Versuche es nach ", ["resetTime"], " erneut."],
   "1879b8ed43369156": "Nutzungslimit erreicht.",
   "f6d3932712b66fe8": [["label"], ", Tool-Aufruf fehlgeschlagen"],
+  "9fa070c0bc576f3e": "Kurz nachgedacht",
   "e294915783acc627": "Tool-Aufruf fehlgeschlagen",
   "8ecb601325fea12b": [["title"], " öffnen"],
   "bbe34284050132a0": "Erstellten Thread öffnen",
@@ -11508,6 +11534,8 @@
     ["scriptName"],
     ". Fortschritt anzeigen."
   ],
+  "abc055f2a0b27649": "Nächste Schritte werden geplant",
+  "3df0b29e0cfed1a8": "Arbeitet...",
   "ff6edf13509031be": "Worktree wird eingerichtet…",
   "eb06160a98c4dd18": [
     "Arbeitet seit ",
@@ -11526,6 +11554,15 @@
     }
   ],
   "e9b38212eb281365": "Wird komprimiert…",
+  "e81e380e911b154f": [
+    "Denkt seit ",
+    {
+      "t": "WorkingTimer",
+      "i": 1
+    },
+    " nach"
+  ],
+  "367dd25050df1593": "Denkt nach",
   "a78b9776c0784943": "Agent",
   "4a6f2a7f22f6edd4": "Aufwand",
   "2021121537d174f1": "Denkaufwand",

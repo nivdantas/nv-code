@@ -4093,6 +4093,18 @@
   "08a665e9d68c0120": "Kunde inte ansluta till livetranskribering.",
   "e5dd1bc7e06d05c5": "Kunde inte skicka ljud från mikrofonen.",
   "2aa7bc5b038bc9b2": "Kunde inte slutföra livetranskriberingen.",
+  "cb7fee14c1da4138": [
+    ["label"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verktygsanrop"],
+        "other": [["count"], " verktygsanrop"]
+      }
+    ]
+  ],
   "35bce3e0c031e2f9": "Kontextkomprimeringen misslyckades",
   "e6f8df86f9a695b1": "Kontextkomprimeringen stoppades",
   "9993eae2878cea04": "Komprimerar kontext",
@@ -5800,6 +5812,7 @@
   ],
   "946012c2d263ccd3": "Tänker",
   "e9425ec49c42b470": "Tanke",
+  "cd25d2883864d845": ["Tänkte i ", ["duration"]],
   "547f96861c267f10": "Läste fil",
   "7e2c9d593ebbeb07": [["path"], " +", ["count"], " till"],
   "571efb12978c1c17": ["Kontexten komprimerades efter ", ["age"], " inaktivitet"],
@@ -10077,6 +10090,18 @@
   "2b36dc7c5be8ad4e": "Nästa media",
   "49e543f73bb88d18": "Återanslut till den här miljön och öppna mediet igen.",
   "d6b607cda6d4b09c": "Miljön returnerade en ogiltig media-URL.",
+  "c0d29d9f01c8d9a4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " sökning"],
+        "other": [["count"], " sökningar"]
+      }
+    ]
+  ],
+  "0b8d00c7ca2f9aa9": "Utforskar",
+  "886fce6f243d8a94": "Utforskade",
   "4e0710d19dfc2e7e": "Skicka den här rapporten till T3-teamet?",
   "87d0ae0723ba75d1": "Det här är allt som lämnar din dator. Inget skickas förrän du trycker på Skicka.",
   "bf19826f81484328": "Ta med konversationen",
@@ -11225,6 +11250,7 @@
   "6c7a46304d5a10a9": ["Användningsgränsen har nåtts. Försök igen efter ", ["resetTime"], "."],
   "1879b8ed43369156": "Användningsgränsen har nåtts.",
   "f6d3932712b66fe8": [["label"], ", verktygsanropet misslyckades"],
+  "9fa070c0bc576f3e": "Tänkte kort",
   "e294915783acc627": "Verktygsanropet misslyckades",
   "8ecb601325fea12b": ["Öppna ", ["title"]],
   "bbe34284050132a0": "Öppna skapad tråd",
@@ -11342,6 +11368,8 @@
     ["scriptName"],
     ". Visa förloppet."
   ],
+  "abc055f2a0b27649": "Planerar nästa steg",
+  "3df0b29e0cfed1a8": "Arbetar...",
   "ff6edf13509031be": "Konfigurerar worktree…",
   "eb06160a98c4dd18": [
     "Har arbetat i ",
@@ -11360,6 +11388,14 @@
     }
   ],
   "e9b38212eb281365": "Komprimerar…",
+  "e81e380e911b154f": [
+    "Tänker i ",
+    {
+      "t": "WorkingTimer",
+      "i": 1
+    }
+  ],
+  "367dd25050df1593": "Tänker",
   "a78b9776c0784943": "Agent",
   "4a6f2a7f22f6edd4": "Ansträngning",
   "2021121537d174f1": "Resonemangsnivå",

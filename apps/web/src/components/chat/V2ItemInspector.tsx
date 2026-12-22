@@ -8,6 +8,7 @@ import type {
   ScopedThreadRef,
 } from "@t3tools/contracts";
 import {
+  commandWithReadableOutput,
   fileReadExcerpt,
   fileSearchFailureText,
   isJsonToolText,
@@ -38,6 +39,7 @@ import { RenderErrorBoundary } from "../RenderErrorBoundary";
 import { FileReadResult } from "./FileReadResult";
 import { FileSearchResults } from "./FileSearchResults";
 import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
+import { CommandOutputText } from "./CommandOutputText";
 import { resolveExternalWebLinkHref } from "./externalLinkContextMenu";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ShellCommandBlock } from "./ShellCommandBlock";
@@ -103,11 +105,14 @@ function StructuredValue({
   value,
   highlightJson = false,
   language,
+  command,
   inline = false,
 }: {
   readonly value: unknown;
   readonly highlightJson?: boolean;
   readonly language?: "typescript" | "html" | "json";
+  /** The command that printed the value, once it succeeded. */
+  readonly command?: string | undefined;
   readonly inline?: boolean;
 }) {
   const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
@@ -127,6 +132,8 @@ function StructuredValue({
             <SyntaxTokens text={text} language={syntax} />
           </Suspense>
         </RenderErrorBoundary>
+      ) : command && typeof value === "string" ? (
+        <CommandOutputText text={value} command={command} />
       ) : (
         fallback
       )}
@@ -230,9 +237,9 @@ export function TurnItemDetailStatus(props: {
   return null;
 }
 
-function ToolOutput(props: ToolOutputState) {
+function ToolOutput(props: ToolOutputState & { readonly command?: string | undefined }) {
   return props.output ? (
-    <StructuredValue value={props.output} highlightJson />
+    <StructuredValue value={props.output} highlightJson command={props.command} />
   ) : props.pending ? (
     <div className="text-muted-foreground italic">
       <T>Loading output…</T>
@@ -435,10 +442,11 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
               threadId={props.projectedItem.sourceThreadId}
               itemId={props.projectedItem.sourceItemId}
               source={props.source?.commandOutput}
+              command={commandWithReadableOutput(item)}
               resizable="full"
             />
           ) : (
-            <ToolOutput {...outputState} />
+            <ToolOutput {...outputState} command={commandWithReadableOutput(item)} />
           )}
         </ShellCommandBlock>
       ) : null}

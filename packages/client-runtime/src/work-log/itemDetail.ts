@@ -683,6 +683,16 @@ export function turnItemOutputText(item: OrchestrationV2TurnItem): string | null
   }
 }
 
+/** The command whose printed code can be colored: a failed one mostly printed its error. */
+export function commandWithReadableOutput(item: OrchestrationV2TurnItem): string | undefined {
+  return item.type === "command_execution" &&
+    item.status === "completed" &&
+    !item.exitCode &&
+    item.outputIndicatesFailure !== true
+    ? item.input
+    : undefined;
+}
+
 export function turnItemOutputImages(
   item: OrchestrationV2TurnItem,
 ): ReadonlyArray<Extract<AssetResource, { readonly _tag: "tool-output-image" }>> {

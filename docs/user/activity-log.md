@@ -4,8 +4,10 @@ The activity log shows what an agent is doing during a turn—shell commands, fi
 
 ## Inspect tool calls
 
-- Expand a summary group on web and desktop to inspect commands, tool inputs, status, and exit codes.
+- On web and desktop, the agent's thinking and tool calls stay open while it works, then close into one line such as **Worked for 12s · 4 tool calls** when it replies. Select that line to open or close them at any time.
+- Commands and file changes show the latest output or the start of the diff without expanding.
 - Expand an individual tool call to view its output. Running commands stream live, showing the most recent output for long logs.
+- Code that a finished command printed, as with `cat package.json`, has syntax colors.
 - Select **Open diff** on a file change to review the edit.
 
 ## Hide tool calls

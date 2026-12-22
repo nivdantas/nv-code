@@ -39,10 +39,37 @@ import {
   type T3ToolSummaryCall,
 } from "@t3tools/client-runtime/t3ToolSummary";
 import { mSource, msg, plural, part } from "gt-i18n";
+import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { t3ToolSentence } from "./t3ToolSentences.ts";
 import type { M } from "gt-i18n";
 
 export type WorkLogToolLifecycleStatus = RuntimeItemStatus | "stopped" | "idle";
+
+export function withToolCallCount(label: string, toolCallCount: number, resolve: M): string {
+  if (toolCallCount <= 0) return label;
+  return resolve(
+    msg`${{ label }} · ${plural(
+      { count: toolCallCount },
+      {
+        one: part`${{ count: toolCallCount }} tool call`,
+        other: part`${{ count: toolCallCount }} tool calls`,
+      },
+    )}`,
+  );
+}
+
+export function workTraceLabel(
+  input: { durationMs: number | null; toolCallCount: number },
+  resolve: M,
+): string {
+  const duration = input.durationMs === null ? null : formatDuration(input.durationMs, resolve);
+  if (input.toolCallCount <= 0) {
+    return duration === null ? resolve(msg("Thought")) : resolve(msg`Thought for ${{ duration }}`);
+  }
+  const label =
+    duration === null ? resolve(msg("Worked")) : resolve(msg`Worked for ${{ duration }}`);
+  return withToolCallCount(label, input.toolCallCount, resolve);
+}
 
 export function toolItemForDisplay(item: OrchestrationV2TurnItem): OrchestrationV2TurnItem {
   switch (item.type) {

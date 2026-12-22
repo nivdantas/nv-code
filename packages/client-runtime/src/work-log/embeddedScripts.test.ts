@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { embeddedScripts, keyedLines, withEmbeddedScripts, wordsOf } from "./embeddedScripts.ts";
+import {
+  commandProgramNames,
+  embeddedScripts,
+  keyedLines,
+  withEmbeddedScripts,
+  wordsOf,
+} from "./embeddedScripts.ts";
 
 function scriptsOf(command: string) {
   return embeddedScripts(command).map((script) => {
@@ -149,6 +155,16 @@ describe("wordsOf", () => {
     expect(
       typeof word === "string" ? null : word?.pieces.map((piece) => piece.token.content),
     ).toEqual(['"', "$HOME", '"']);
+  });
+});
+
+describe("commandProgramNames", () => {
+  it("lists each program once, past wrappers and paths", () => {
+    expect(commandProgramNames("cd /x && env A=1 /usr/bin/git log | head; git status")).toEqual([
+      "cd",
+      "git",
+      "head",
+    ]);
   });
 });
 

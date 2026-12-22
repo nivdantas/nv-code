@@ -8499,6 +8499,18 @@
   "08a665e9d68c0120": "No se pudo conectar con la transcripción en directo.",
   "e5dd1bc7e06d05c5": "No se pudo enviar el audio del micrófono.",
   "2aa7bc5b038bc9b2": "No se pudo terminar la transcripción en directo.",
+  "cb7fee14c1da4138": [
+    ["label"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " llamada a herramienta"],
+        "other": [["count"], " llamadas a herramientas"]
+      }
+    ]
+  ],
   "35bce3e0c031e2f9": "Falló la compactación del contexto",
   "e6f8df86f9a695b1": "Se detuvo la compactación del contexto",
   "652d49a870f94e28": ["Contexto compactado de ", ["before"], " → ", ["after"], " tokens"],
@@ -10207,6 +10219,7 @@
     ]
   ],
   "e9425ec49c42b470": "Razonamiento",
+  "cd25d2883864d845": ["Razonó durante ", ["duration"]],
   "547f96861c267f10": "Archivo leído",
   "7e2c9d593ebbeb07": [["path"], " y ", ["count"], " más"],
   "571efb12978c1c17": ["Contexto compactado tras ", ["age"], " de inactividad"],

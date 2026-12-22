@@ -4151,6 +4151,18 @@
   "08a665e9d68c0120": "Impossible de se connecter à la transcription en direct.",
   "e5dd1bc7e06d05c5": "Impossible d’envoyer l’audio du microphone.",
   "2aa7bc5b038bc9b2": "Impossible de terminer la transcription en direct.",
+  "cb7fee14c1da4138": [
+    ["label"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " appel d’outil"],
+        "other": [["count"], " appels d’outil"]
+      }
+    ]
+  ],
   "35bce3e0c031e2f9": "Échec du compactage du contexte",
   "e6f8df86f9a695b1": "Compactage du contexte arrêté",
   "9993eae2878cea04": "Compactage du contexte",
@@ -5858,6 +5870,7 @@
   ],
   "946012c2d263ccd3": "Réflexion",
   "e9425ec49c42b470": "Réflexion",
+  "cd25d2883864d845": ["A réfléchi pendant ", ["duration"]],
   "547f96861c267f10": "Fichier lu",
   "7e2c9d593ebbeb07": [["path"], " et ", ["count"], " de plus"],
   "571efb12978c1c17": ["Contexte compacté après ", ["age"], " d’inactivité"],
@@ -10191,6 +10204,18 @@
   "2b36dc7c5be8ad4e": "Média suivant",
   "49e543f73bb88d18": "Reconnectez-vous à cet environnement et ouvrez à nouveau le média.",
   "d6b607cda6d4b09c": "L’environnement a renvoyé une URL de média non valide.",
+  "c0d29d9f01c8d9a4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " recherche"],
+        "other": [["count"], " recherches"]
+      }
+    ]
+  ],
+  "0b8d00c7ca2f9aa9": "Exploration",
+  "886fce6f243d8a94": "Exploré",
   "4e0710d19dfc2e7e": "Envoyer ce rapport à l'équipe T3 ?",
   "87d0ae0723ba75d1": "Voici tout ce qui quitte votre machine. Rien n'est envoyé tant que vous ne cliquez pas sur Envoyer.",
   "bf19826f81484328": "Inclure la conversation",
@@ -11337,6 +11362,7 @@
   "6c7a46304d5a10a9": ["Limite d’utilisation atteinte. Réessayez après ", ["resetTime"], "."],
   "1879b8ed43369156": "Limite d’utilisation atteinte.",
   "f6d3932712b66fe8": [["label"], ", échec de l’appel d’outil"],
+  "9fa070c0bc576f3e": "Brève réflexion",
   "e294915783acc627": "Échec de l’appel d’outil",
   "8ecb601325fea12b": ["Ouvrir ", ["title"]],
   "bbe34284050132a0": "Ouvrir le fil créé",
@@ -11454,6 +11480,8 @@
     ["scriptName"],
     ". Afficher la progression."
   ],
+  "abc055f2a0b27649": "Planification des prochaines étapes",
+  "3df0b29e0cfed1a8": "Travail en cours...",
   "ff6edf13509031be": "Configuration du worktree…",
   "eb06160a98c4dd18": [
     "Travaille depuis ",
@@ -11472,6 +11500,14 @@
     }
   ],
   "e9b38212eb281365": "Compactage…",
+  "e81e380e911b154f": [
+    "Réflexion en cours depuis ",
+    {
+      "t": "WorkingTimer",
+      "i": 1
+    }
+  ],
+  "367dd25050df1593": "Réflexion",
   "a78b9776c0784943": "Agent",
   "4a6f2a7f22f6edd4": "Effort",
   "2021121537d174f1": "Effort de raisonnement",

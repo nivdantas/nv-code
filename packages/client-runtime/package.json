@@ -744,6 +744,10 @@
       "types": "./src/work-log/embeddedScripts.ts",
       "default": "./src/work-log/embeddedScripts.ts"
     },
+    "./work-log/command-output-syntax": {
+      "types": "./src/work-log/commandOutputSyntax.ts",
+      "default": "./src/work-log/commandOutputSyntax.ts"
+    },
     "./work-log/syntax-tokens": {
       "types": "./src/work-log/syntaxTokens.ts",
       "default": "./src/work-log/syntaxTokens.ts"

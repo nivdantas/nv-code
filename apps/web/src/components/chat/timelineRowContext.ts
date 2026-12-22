@@ -152,6 +152,8 @@ export const WorkGroupViewCtx = createContext<{
   state: WorkGroupViewState;
   viewedImages: ReadonlyArray<WorkGroupViewedImage>;
   onToggleEntry: () => void;
+  /** The group belongs to the running turn, so its unfinished rows may animate. */
+  live: boolean;
 } | null>(null);
 
 export type TimelineWorkEntry = Extract<

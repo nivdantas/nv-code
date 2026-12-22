@@ -1,6 +1,5 @@
 import type { CommandOutputView } from "@t3tools/client-runtime/state/command-output";
 import type { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts";
-import { TERMINAL_PALETTES, terminalOutputSpans } from "@t3tools/shared/terminalOutput";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { T, Var, useGT } from "gt-react";
@@ -9,10 +8,10 @@ import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useViewportSize } from "../../hooks/useViewportSize";
 import { cn } from "../../lib/utils";
 import { observeResize } from "../../lib/observeResize";
-import { useTheme } from "../../hooks/useTheme";
 import { serverEnvironment } from "../../state/server";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentQuery } from "../../state/query";
+import { CommandOutputText, lastLinesStart } from "./CommandOutputText";
 import type { TurnItemSource } from "./timelineRowContext";
 import { isPressMove } from "~/lib/pressPointer";
 
@@ -41,6 +40,10 @@ export function CommandOutputPanel(props: {
   readonly threadId: ThreadId;
   readonly itemId: TurnItemId;
   readonly resizable?: "compact" | "full";
+  /** The last few lines, for a tool card. */
+  readonly preview?: boolean;
+  /** Set once the command succeeded, to color the code it printed. */
+  readonly command?: string | undefined;
   readonly source?: TurnItemSource["commandOutput"] | undefined;
 }) {
   const input = { threadId: props.threadId, itemId: props.itemId };
@@ -53,7 +56,6 @@ export function CommandOutputPanel(props: {
   const scrollRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
   const text = data?.output.text ?? "";
-  const { resolvedTheme } = useTheme();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pins the output scroller's scrollTop to the bottom after each commit while the user follows
   useLayoutEffect(() => {
@@ -84,8 +86,6 @@ export function CommandOutputPanel(props: {
       </div>
     );
   }
-  // Parse after all hooks to preserve the text/theme compiler cache.
-  const spans = terminalOutputSpans(text, TERMINAL_PALETTES[resolvedTheme]);
   return (
     <>
       <div
@@ -97,27 +97,27 @@ export function CommandOutputPanel(props: {
         }}
         className={cn(
           "overflow-auto text-muted-foreground",
-          props.resizable === "compact" ? "max-h-16 whitespace-pre" : "max-h-80",
+          props.preview
+            ? "max-h-20 overflow-hidden! whitespace-pre"
+            : props.resizable === "compact"
+              ? "max-h-16 whitespace-pre"
+              : "max-h-80",
           height !== undefined && "max-h-[60dvh]",
         )}
         style={{ height }}
       >
-        {data?.output.truncated ? (
+        {data?.output.truncated && !props.preview ? (
           <div className="italic">
             <T>Earlier output not shown</T>
           </div>
         ) : null}
-        {spans.map((span, index) =>
-          span.style === null ? (
-            span.text
-          ) : (
-            // Spans never reorder and are rebuilt on each update.
-            // oxlint-disable-next-line react/no-array-index-key
-            <span key={index} style={span.style}>
-              {span.text}
-            </span>
-          ),
-        )}
+        <CommandOutputText
+          text={text}
+          // Live output changes with every chunk, so its colors wait for the end.
+          command={data?.running ? undefined : props.command}
+          truncated={data?.output.truncated}
+          previewFrom={props.preview ? lastLinesStart(text) : undefined}
+        />
       </div>
       {props.resizable ? <OutputResizeHandle output={scrollRef} onResize={setHeight} /> : null}
     </>

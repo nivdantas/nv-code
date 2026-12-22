@@ -1,5 +1,6 @@
 import { useMessages } from "gt-react";
 import { createContext, type ReactNode } from "react";
+import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import { cn } from "~/lib/utils";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
@@ -62,6 +63,20 @@ export function ActivityShimmerOverlay({
           {children}
         </span>
       </span>
+    </span>
+  );
+}
+
+/** Text with a band of light passing over it while its work runs; paused off screen. */
+export function ShimmerText({ active, children }: { active: boolean; children: ReactNode }) {
+  if (!active) return children;
+  return (
+    <span
+      ref={observeVisibleAnimation}
+      className="relative inline-block max-w-full overflow-hidden align-bottom"
+    >
+      {children}
+      <ActivityShimmerOverlay>{children}</ActivityShimmerOverlay>
     </span>
   );
 }
