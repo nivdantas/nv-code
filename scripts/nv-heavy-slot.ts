@@ -36,7 +36,8 @@ const waitForClose = (timeoutMs: number, onHolder: (holder: string) => void) =>
     socket.on("error", () => {});
     socket.once("close", () => {
       clearTimeout(timer);
-      resolve();
+      // A port that is taken but refuses connections must not make the caller spin.
+      setTimeout(resolve, 200);
     });
   });
 
