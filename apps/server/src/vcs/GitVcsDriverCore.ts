@@ -7743,7 +7743,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     const result = yield* executeGit("GitVcsDriver.resolveReviewMergeBase", cwd, args, {
       allowNonZeroExit: true,
     });
-    const mergeBases = result.stdout.split("\n").filter(Boolean);
+    const mergeBases = result.exitCode === 0 ? result.stdout.split(/\r?\n/).filter(Boolean) : [];
     const mergeBase = yield* closestMergeBase(mergeBases, (candidate) =>
       executeGit(
         "GitVcsDriver.resolveReviewMergeBase.changedPaths",
@@ -7752,7 +7752,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         { maxOutputBytes: REVIEW_METADATA_MAX_OUTPUT_BYTES },
       ).pipe(Effect.map((result) => splitNullSeparatedGitStdoutPaths(result).length)),
     );
-    if (result.exitCode !== 0 || mergeBase === undefined) {
+    if (mergeBase === undefined) {
       const head = yield* executeGit(
         "GitVcsDriver.resolveReviewMergeBase.head",
         cwd,
