@@ -52,6 +52,8 @@ The singleton hooks live in `server.ts` (which also starts Orchestrator compacti
 
 Orchestrator protections also cover project and workspace cleanup through `ProjectService.ts`, `ThreadDeletion.ts` and `storageCleanup.ts`. Their regression tests are `ProjectService.deletion.test.ts` and `storageCleanup.test.ts`. Historical search authorization is covered by `apps/server/src/mcp/toolkits/core.test.ts`.
 
+Diff reviews: `GitVcsDriverCore.ts` compares a branch with the closest of several merge bases through `apps/server/src/nv/vcs/closestMergeBase.ts`, and lists only commits missing from all of them.
+
 The upstream coordinator branch is still separate from the main baseline. Its imported files and merge resolutions also appear in the touch-point check:
 
 - apps/mobile: `apps/mobile/src/i18n/translations/de.json`, `apps/mobile/src/i18n/translations/en.json`, `apps/mobile/src/i18n/translations/es.json`, `apps/mobile/src/i18n/translations/fr.json`, `apps/mobile/src/i18n/translations/ja.json`, `apps/mobile/src/i18n/translations/ko.json`, `apps/mobile/src/i18n/translations/pl.json`, `apps/mobile/src/i18n/translations/pt-BR.json`, `apps/mobile/src/i18n/translations/ru.json`, `apps/mobile/src/i18n/translations/sv.json`, `apps/mobile/src/i18n/translations/zh.json`.
