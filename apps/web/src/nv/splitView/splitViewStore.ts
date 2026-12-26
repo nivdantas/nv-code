@@ -13,11 +13,11 @@ export interface SplitViewPersistedState {
   readonly focusedPane: SplitPaneSide;
 }
 
-export const SPLIT_VIEW_STORAGE_KEY = "nv-code:split-view:v1";
+const SPLIT_VIEW_STORAGE_KEY = "nv-code:split-view:v1";
 export const DEFAULT_SPLIT_RATIO = 0.5;
 export const MIN_SPLIT_RATIO = 0.25;
 export const MAX_SPLIT_RATIO = 0.75;
-export const MIN_PANE_WIDTH_PX = 360;
+const MIN_PANE_WIDTH_PX = 360;
 export const SPLIT_MIN_CONTAINER_WIDTH_PX = 760;
 
 const initialState: SplitViewPersistedState = {
@@ -82,7 +82,7 @@ export function parseSplitViewState(value: unknown): SplitViewPersistedState {
   };
 }
 
-export function readSplitViewState(): SplitViewPersistedState {
+function readSplitViewState(): SplitViewPersistedState {
   if (typeof window === "undefined") return initialState;
   try {
     const raw = window.localStorage.getItem(SPLIT_VIEW_STORAGE_KEY);
@@ -92,7 +92,7 @@ export function readSplitViewState(): SplitViewPersistedState {
   }
 }
 
-export function persistSplitViewState(state: SplitViewPersistedState): void {
+function persistSplitViewState(state: SplitViewPersistedState): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(
