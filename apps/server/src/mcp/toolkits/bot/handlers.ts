@@ -1,9 +1,6 @@
-import {
-  type BotError,
-  type BotWatchTarget,
-  OrchestratorMcpFailure,
-  type ThreadId,
-} from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { BotError, BotWatchTarget } from "@t3tools/contracts/bots";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Effect from "effect/Effect";
 
 import * as BotService from "../../../bots/BotService.ts";

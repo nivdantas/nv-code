@@ -1,10 +1,24 @@
 import "vite-plus/test/config";
 import { defineConfig } from "vite-plus";
-import { testWorkers } from "../../scripts/nv-test-workers.ts";
+
+import { testWorkerLimit } from "../shared/src/testing/workerLimit.ts";
 
 export default defineConfig({
+  run: {
+    tasks: {
+      test: {
+        command: "vp test run",
+        cache: {
+          // Vitest reads and rewrites these caches while running otherwise unchanged tests.
+          input: [{ auto: true }, "!**/node_modules/.vite/**", "!**/node_modules/.vitest-cache/**"],
+          output: [],
+          untrackedEnv: ["GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY"],
+        },
+      },
+    },
+  },
   test: {
-    ...testWorkers,
+    ...testWorkerLimit(),
     environment: "node",
     include: ["src/**/*.test.ts", "stories/**/*.story.ts", "benchmarks/**/*.test.ts"],
     setupFiles: [

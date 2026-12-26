@@ -1,6 +1,6 @@
 import { isPickableProjectMember } from "@t3tools/client-runtime/state/project-grouping";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 

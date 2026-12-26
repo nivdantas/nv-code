@@ -6,17 +6,19 @@ import {
 } from "@t3tools/shared/otelEnvironment";
 import { hashTelemetryId } from "@t3tools/shared/telemetryId";
 import { scrubErrorTag, scrubModelId } from "@t3tools/shared/telemetryScrub";
+import type { ClientOs } from "@t3tools/contracts/baseSchemas";
 import {
-  type ClientOs,
+  sendingTelemetryTier,
+  TelemetryLockedError,
+  type ServerSetTelemetryTierInput,
+  type ServerTelemetryStatus,
+} from "@t3tools/contracts/server";
+import {
   DEFAULT_TELEMETRY_TIER,
   isTelemetryTierBelow,
-  sendingTelemetryTier,
-  type ServerSetTelemetryTierInput,
   type ServerSettingsError,
-  type ServerTelemetryStatus,
-  TelemetryLockedError,
   type TelemetryTier,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";

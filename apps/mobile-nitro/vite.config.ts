@@ -1,6 +1,7 @@
 import "vite-plus/test/config";
 import { defineConfig } from "vite-plus";
-import { testWorkers } from "../../scripts/nv-test-workers.ts";
+
+import { testWorkerLimit } from "../../packages/shared/src/testing/workerLimit.ts";
 
 export default defineConfig({
   run: {
@@ -16,7 +17,7 @@ export default defineConfig({
     },
   },
   test: {
-    ...testWorkers,
+    ...testWorkerLimit(),
     environment: "node",
     setupFiles: [
       "../../packages/shared/src/testing/i18n.ts",

@@ -1,5 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { type EnvironmentId, isTopLevelBot } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { isTopLevelBot } from "@t3tools/contracts/bots";
 import type { BotGroups } from "@t3tools/client-runtime/state/thread-grouping";
 
 /** Every machine has an Orchestrator; an app running on one of them shows only its own. */

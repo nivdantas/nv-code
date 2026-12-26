@@ -9,7 +9,7 @@ const root = NodePath.resolve(import.meta.dirname, "..");
 const catalogs = NodePath.join(root, "apps/web/src/i18n/translations");
 const readJson = (file: string) => JSON.parse(NodeFS.readFileSync(file, "utf8"));
 
-const overlay: Record<string, Record<string, string>> = readJson(
+const overlay: Record<string, Record<string, string | ReadonlyArray<unknown>>> = readJson(
   NodePath.join(root, "apps/web/src/nv/i18n/translations.json"),
 );
 const english: Record<string, unknown> = readJson(NodePath.join(catalogs, "en.json"));
@@ -28,6 +28,9 @@ function entryText(entry: unknown): string | null {
   return parts.includes(null) ? null : parts.join("");
 }
 
+/** What an overlay key names: the entry's text, or its JSON when it has plurals or markup. */
+const sourceKey = (entry: unknown) => entryText(entry) ?? JSON.stringify(entry);
+
 function textEntry(text: string): Array<string | [string]> {
   return text
     .split(/(\{\w+\})/u)
@@ -40,12 +43,15 @@ for (const [locale, translations] of Object.entries(overlay)) {
   const catalog: Record<string, unknown> = readJson(file);
   let applied = 0;
   for (const [key, entry] of Object.entries(english)) {
-    const source = entryText(entry);
+    const source = sourceKey(entry);
     // Only fill strings still in English, so an upstream translation always wins.
-    if (source === null || entryText(catalog[key]) !== source) continue;
+    if (sourceKey(catalog[key]) !== source) continue;
     const translation = Object.hasOwn(translations, source) ? translations[source] : undefined;
     if (translation === undefined || translation === source) continue;
-    catalog[key] = typeof entry === "string" ? translation : textEntry(translation);
+    catalog[key] =
+      typeof entry === "string" || typeof translation !== "string"
+        ? translation
+        : textEntry(translation);
     applied++;
   }
   if (applied > 0) NodeFS.writeFileSync(file, `${JSON.stringify(catalog, null, 2)}\n`);

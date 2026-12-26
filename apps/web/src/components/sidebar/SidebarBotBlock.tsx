@@ -5,7 +5,8 @@ import {
   type BotGroups,
   botWorkersBoard,
 } from "@t3tools/client-runtime/state/thread-grouping";
-import type { ContextMenuSource, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 import { T, useGT, plural, part } from "gt-react";
 import { useEffect, useState } from "react";
 
