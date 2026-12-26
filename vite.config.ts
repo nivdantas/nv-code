@@ -408,6 +408,8 @@ export default defineConfig({
       "*.tsbuildinfo",
       "**/routeTree.gen.ts",
       "**/*.graphql.ts",
+      // Newly supported by oxfmt; formatting the site's pages belongs to upstream.
+      "**/*.astro",
       "packages/source-control-github/schema/**",
       "apps/server/schema/**",
       "apps/mobile/android/**",
