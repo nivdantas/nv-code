@@ -1,0 +1,45 @@
+import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
+import type { PlanId } from "@t3tools/contracts/baseSchemas";
+import {
+  ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES as OPEN_RUN_STATUSES,
+  type OrchestrationV2PlanStep,
+  type OrchestrationV2RunStatus,
+} from "@t3tools/contracts/orchestrationV2";
+
+import { findLatestTaskList } from "~/session-logic";
+
+export interface TaskProgress {
+  readonly planId: PlanId;
+  readonly steps: ReadonlyArray<OrchestrationV2PlanStep>;
+  readonly done: number;
+  /** The step being worked on, else the next one; null once every step is done. */
+  readonly current: OrchestrationV2PlanStep | null;
+}
+
+const openStatuses = new Set<OrchestrationV2RunStatus>(OPEN_RUN_STATUSES);
+
+export function taskProgress(
+  planId: PlanId,
+  steps: ReadonlyArray<OrchestrationV2PlanStep>,
+): TaskProgress {
+  return {
+    planId,
+    steps,
+    done: steps.filter((step) => step.status === "completed").length,
+    current:
+      steps.find((step) => step.status === "running") ??
+      steps.find((step) => step.status === "pending") ??
+      null,
+  };
+}
+
+/** The list an open run is working through; null when there is none or its run has ended. */
+export function selectLiveTaskProgress(structure: ThreadStructure | null): TaskProgress | null {
+  const list = findLatestTaskList(structure);
+  if (structure === null || list === null) return null;
+  const reporterId = list.reportedByRunId ?? list.runId;
+  const reporter = structure.runs.find((run) => run.id === reporterId);
+  return reporter !== undefined && openStatuses.has(reporter.status)
+    ? taskProgress(list.id, list.steps)
+    : null;
+}
