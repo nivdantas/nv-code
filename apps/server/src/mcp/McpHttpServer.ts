@@ -2031,7 +2031,7 @@ export const layerToolSearch = Layer.mergeAll(
 ).pipe(Layer.provide(layerToolExposure));
 
 /** Outside layerTools: only Bot threads list these, so ordinary threads pay nothing for them. */
-export const layerBotTools = toolkitRegistration(BotToolkit, BotHandlers.layer);
+const layerBotTools = toolkitRegistration(BotToolkit, BotHandlers.layer);
 
 /**
  * A webhook subscription belongs to the outside client's session. Its id is the same for the
