@@ -111,7 +111,7 @@ function createSplitPaneRouter(router: AppRouter): AppRouter {
   return Object.create(router, { navigate: { value: navigate } });
 }
 
-export function SecondaryThreadPaneContent({
+function SecondaryThreadPaneContent({
   threadRef,
   onClose,
 }: {
