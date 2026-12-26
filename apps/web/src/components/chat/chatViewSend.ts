@@ -2,6 +2,7 @@ import { CommandId, type EnvironmentId, type ThreadId } from "@t3tools/contracts
 import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts/chatAttachment";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderInteractionMode } from "@t3tools/contracts/providerPolicy";
 import {
   wasBootstrapThreadDeleted,
   wasBootstrapThreadNotCreated,
@@ -20,6 +21,7 @@ import {
 import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { type ChatMessage } from "../../types";
 import { randomUUID } from "~/lib/utils";
+import { providerInteractionMode } from "~/nv/plan/planMode";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { newThreadId } from "~/lib/utils";
 import {
@@ -475,6 +477,7 @@ export function restoreComposerDraft(
 export interface MultipleModelTarget {
   readonly selection: ModelSelection;
   readonly text: string;
+  readonly interactionMode: ProviderInteractionMode;
 }
 
 /**
@@ -486,6 +489,7 @@ export function resolveMultipleModelTargets(
     readonly selections: ReadonlyArray<ModelSelection>;
     readonly providerInstanceEntries: ReadonlyArray<ProviderInstanceEntry>;
     readonly messageText: string;
+    readonly interactionMode: ProviderInteractionMode;
   },
   m: M,
 ): Array<MultipleModelTarget | { readonly error: string }> {
@@ -523,6 +527,7 @@ export function resolveMultipleModelTargets(
         effort: providerState.promptEffort,
         text: messageText || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
       }),
+      interactionMode: providerInteractionMode(provider.snapshot, input.interactionMode),
     };
   });
 }

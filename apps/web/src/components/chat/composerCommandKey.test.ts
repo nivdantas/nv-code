@@ -26,6 +26,7 @@ function setup(prompt: string, composerRichTextEnabled: boolean) {
     isSoftwareKeyboardOpen: false,
     hasSoftwareKeyboard: false,
     isLiteralPendingAnswer: false,
+    togglePlanMode: null,
     readPromptHistory: () => ({ entries: [], earlier: null }),
     canRecallPromptHistory: () => false,
     pendingPromptHistoryRef: { current: null },

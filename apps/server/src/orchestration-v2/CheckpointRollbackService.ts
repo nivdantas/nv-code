@@ -44,6 +44,7 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
 import { ProviderSessionManagerV2 } from "./ProviderSessionManager.ts";
 import { RuntimePolicyAboveCeilingError, RuntimePolicyV2 } from "./RuntimePolicy.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
+import { reopenedPlans } from "../nv/plan/reopenedPlans.ts";
 
 export const ROLLBACK_FAILED_MESSAGE =
   "The provider could not roll back this conversation. Try again; if it keeps failing, check the provider and server logs.";
@@ -630,6 +631,22 @@ export const layer: Layer.Layer<
                 providerInstanceId: providerThread.providerInstanceId,
                 occurredAt: now,
                 payload: { ...plan, status: "superseded" },
+              }),
+            );
+          }
+          for (const plan of yield* reopenedPlans({
+            undoneRuns: freshContext.runsToRollback,
+            discardedPlans: freshContext.discardedPlans ?? [],
+            getPlan: projections.getPlan,
+          })) {
+            events.push(
+              yield* makeEvent({
+                type: "plan.updated",
+                threadId: plan.threadId,
+                ...(plan.runId === null ? {} : { runId: plan.runId }),
+                nodeId: plan.nodeId,
+                occurredAt: now,
+                payload: plan,
               }),
             );
           }

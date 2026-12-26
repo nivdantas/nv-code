@@ -117,6 +117,10 @@ export interface ThreadLaunchInitialMessage {
     | undefined;
   /** Ask the first run for a result as data matching this JSON Schema. */
   readonly outputSchema?: Readonly<Record<string, Schema.Json>> | undefined;
+  /** The plan the first run builds. */
+  readonly sourcePlanRef?: NonNullable<
+    OrchestrationV2ThreadLaunchInput["initialMessage"]
+  >["sourcePlanRef"];
 }
 
 export interface ThreadLaunchInput {
@@ -1738,6 +1742,9 @@ const make = Effect.gen(function* () {
               ...(input.initialMessage.outputSchema === undefined
                 ? {}
                 : { outputSchema: input.initialMessage.outputSchema }),
+              ...(input.initialMessage.sourcePlanRef === undefined
+                ? {}
+                : { sourcePlanRef: input.initialMessage.sourcePlanRef }),
               ...(input.generateTitle === true ? { titleSeed: input.title } : {}),
             };
       const claimDispatch =

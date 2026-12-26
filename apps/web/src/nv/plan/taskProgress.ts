@@ -18,6 +18,11 @@ export interface TaskProgress {
 
 const openStatuses = new Set<OrchestrationV2RunStatus>(OPEN_RUN_STATUSES);
 
+/** Queued, starting or at work: anything the thread has not finished with. */
+export function isOpenRun(run: { readonly status: OrchestrationV2RunStatus }): boolean {
+  return openStatuses.has(run.status);
+}
+
 export function taskProgress(
   planId: PlanId,
   steps: ReadonlyArray<OrchestrationV2PlanStep>,
@@ -39,7 +44,5 @@ export function selectLiveTaskProgress(structure: ThreadStructure | null): TaskP
   if (structure === null || list === null) return null;
   const reporterId = list.reportedByRunId ?? list.runId;
   const reporter = structure.runs.find((run) => run.id === reporterId);
-  return reporter !== undefined && openStatuses.has(reporter.status)
-    ? taskProgress(list.id, list.steps)
-    : null;
+  return reporter !== undefined && isOpenRun(reporter) ? taskProgress(list.id, list.steps) : null;
 }

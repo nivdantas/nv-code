@@ -380,6 +380,7 @@ import {
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
 import { useHomeOrchestrator } from "~/nv/orchestrator/useHomeOrchestrator";
+import { useBuildPlan } from "~/nv/plan/useBuildPlan";
 import {
   buildComposerPromptHistoryEntries,
   type ComposerPromptHistory,
@@ -3783,6 +3784,28 @@ export default function ChatView(props: ChatViewProps) {
     persistThreadSettingsForNextTurn,
     linkCheckoutPullRequest,
   });
+  const buildPlan = useBuildPlan({
+    environmentId,
+    routeThreadKey,
+    activeThread,
+    activeThreadBranch,
+    unavailable:
+      !isServerThread ||
+      threadDetailLoading ||
+      activeEnvironmentUnavailable ||
+      missingWorkspace !== null ||
+      isRevertingCheckpoint,
+    isSendBusy,
+    runtimeMode,
+    localCheckoutBranchMismatch,
+    composerRef,
+    beginLocalDispatch,
+    resetLocalDispatch,
+    setOptimisticUserMessages,
+    setThreadError,
+    anchorNewTurn,
+    persistThreadSettingsForNextTurn,
+  });
 
   const onWorktreeSetupWorkLocally = () => {
     if (!worktreeSetup || worktreeSetup.phase !== "running" || !draftId) {
@@ -4467,6 +4490,7 @@ export default function ChatView(props: ChatViewProps) {
                   onRevertToTurnCount={onRevertTimelineTurnStable}
                   onUseArtifactTemplate={insertArtifactTemplateStable}
                   onSendAppMessage={sendAppMessageStable}
+                  onBuildPlan={buildPlan}
                   isRevertingCheckpoint={isRevertingCheckpoint}
                   onImageExpand={onExpandTimelineImageStable}
                   onFileOpen={openFileAttachmentStable}
@@ -4742,6 +4766,7 @@ export default function ChatView(props: ChatViewProps) {
                                 threadOwesWork={threadOwesWorkStable}
                                 captureDetachedSend={captureDetachedSend}
                                 onResume={onComposerResumeStable}
+                                onBuildPlan={orchestratorTargetId === null ? buildPlan : undefined}
                                 onInterrupt={onInterruptStable}
                                 onSelectActivePendingUserInputOption={
                                   onSelectActivePendingUserInputOptionStable
