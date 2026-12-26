@@ -12,13 +12,10 @@ import { CSS } from "@dnd-kit/utilities";
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
-import {
-  type ProjectId,
-  type EnvironmentId,
-  isTopLevelBot,
-  type ScopedThreadRef,
-  THREAD_JUMP_KEYBINDING_COMMANDS,
-} from "@t3tools/contracts";
+import type { ProjectId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { isTopLevelBot } from "@t3tools/contracts/bots";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { THREAD_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { MessageSquareIcon, PlusIcon, SquarePenIcon, XIcon } from "lucide-react";

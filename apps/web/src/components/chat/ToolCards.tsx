@@ -5,7 +5,7 @@ import {
 } from "@t3tools/client-runtime/work-log/item-detail";
 import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-label";
 import { workEntryDisplayIndicatesToolFailure } from "@t3tools/client-runtime/work-log/presentation";
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { part, plural, T, Var, useGT } from "gt-react";
 import { ChevronRightIcon, TerminalIcon, XIcon } from "lucide-react";
 import { lazy, Suspense, use, useId, useState, type ReactNode } from "react";

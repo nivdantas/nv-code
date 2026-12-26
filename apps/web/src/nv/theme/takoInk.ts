@@ -1,4 +1,4 @@
-import type { EnvironmentTheme } from "@t3tools/contracts";
+import type { EnvironmentTheme } from "@t3tools/contracts/server";
 import { BUILT_IN_THEMES, MOBILE_DEFAULT_THEME_ID } from "@t3tools/shared/themePalettes";
 
 import type { ThemeAppearance, ThemeColors, ThemeDefinition } from "../../themePalette";

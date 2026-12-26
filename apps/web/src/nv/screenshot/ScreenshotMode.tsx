@@ -1,4 +1,4 @@
-import { isTopLevelBot } from "@t3tools/contracts";
+import { isTopLevelBot } from "@t3tools/contracts/bots";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";

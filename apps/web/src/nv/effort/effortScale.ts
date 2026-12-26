@@ -8,7 +8,7 @@ import {
   orderReasoningLevels,
   reasoningLevelAppliesToRunningTurn,
 } from "@t3tools/client-runtime/nv/reasoning-levels";
-import type { ProviderOptionDescriptor } from "@t3tools/contracts";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
 import { msg } from "gt-react";
 
 import {

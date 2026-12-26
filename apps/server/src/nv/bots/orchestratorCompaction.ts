@@ -1,11 +1,6 @@
-import {
-  CommandId,
-  IDLE_COMPACTION_TEXT,
-  isLiveTopLevelBot,
-  MessageId,
-  type RunId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { CommandId, MessageId, type RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import { isLiveTopLevelBot } from "@t3tools/contracts/bots";
+import { IDLE_COMPACTION_TEXT } from "@t3tools/contracts/orchestrationV2";
 import { derivePendingBackgroundWork } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";

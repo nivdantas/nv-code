@@ -1,4 +1,4 @@
-import type { OrchestrationV2RunStatus } from "@t3tools/contracts";
+import type { OrchestrationV2RunStatus } from "@t3tools/contracts/orchestrationV2";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { useChatCanvas } from "~/components/chat/ChatCanvasContext";

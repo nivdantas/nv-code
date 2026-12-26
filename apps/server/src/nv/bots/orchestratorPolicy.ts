@@ -1,11 +1,9 @@
-import {
-  BotError,
-  CommandId,
-  isTopLevelBot,
-  type OrchestrationV2AppThread,
-  type OrchestrationV2ServerCommand,
-  ThreadId,
-} from "@t3tools/contracts";
+import { CommandId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { BotError, isTopLevelBot } from "@t3tools/contracts/bots";
+import type {
+  OrchestrationV2AppThread,
+  OrchestrationV2ServerCommand,
+} from "@t3tools/contracts/orchestrationV2";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import type * as SqlClient from "effect/sql/SqlClient";
