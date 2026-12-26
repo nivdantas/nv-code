@@ -61,6 +61,7 @@ import { decodeJsonResult } from "@t3tools/shared/schemaJson";
 import { resolveSpawnCommand, runsGitWithoutConsole } from "@t3tools/shared/shell";
 import { parseT3ProjectFile } from "@t3tools/shared/t3ProjectFile";
 import { resolveProjectFileBackedSetting } from "@t3tools/shared/projectSettings";
+import { closestMergeBase } from "../nv/vcs/closestMergeBase.ts";
 import { gitCommandDuration, gitCommandsTotal, withMetrics } from "../observability/Metrics.ts";
 import { collapseBinaryFormatPatches, isBinaryFormat } from "./binaryFormatDiff.ts";
 import { gitBool } from "./checkpointCaptureIndex.ts";
@@ -7840,14 +7841,22 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
               allowRemoteOfCurrent: true,
             }).pipe(Effect.orElseSucceed(() => null))
           : null;
-    if (base === null) return { baseRef: null, mergeBase: "HEAD" };
+    if (base === null) return { baseRef: null, mergeBase: "HEAD", mergeBases: ["HEAD"] };
     const { baseRef, comparisonRef } = base;
-    const args = ["merge-base", "--end-of-options", comparisonRef, "HEAD"];
+    const args = ["merge-base", "--all", "--end-of-options", comparisonRef, "HEAD"];
     const result = yield* executeGit("GitVcsDriver.resolveReviewMergeBase", cwd, args, {
       allowNonZeroExit: true,
     });
-    const mergeBase = result.stdout.trim();
-    if (result.exitCode !== 0 || mergeBase.length === 0) {
+    const mergeBases = result.exitCode === 0 ? result.stdout.split(/\r?\n/).filter(Boolean) : [];
+    const mergeBase = yield* closestMergeBase(mergeBases, (candidate) =>
+      executeGit(
+        "GitVcsDriver.resolveReviewMergeBase.changedPaths",
+        cwd,
+        ["diff-tree", "-r", "--no-renames", "--name-only", "-z", candidate, "HEAD"],
+        { maxOutputBytes: REVIEW_METADATA_MAX_OUTPUT_BYTES },
+      ).pipe(Effect.map((result) => splitNullSeparatedGitStdoutPaths(result).length)),
+    );
+    if (mergeBase === undefined) {
       const head = yield* executeGit(
         "GitVcsDriver.resolveReviewMergeBase.head",
         cwd,
@@ -7855,7 +7864,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         { allowNonZeroExit: true },
       );
       if (explicitBaseRef === undefined && head.exitCode !== 0) {
-        return { baseRef: null, mergeBase: "HEAD" };
+        return { baseRef: null, mergeBase: "HEAD", mergeBases: ["HEAD"] };
       }
       return yield* new GitCommandError({
         ...gitCommandContext({ operation: "GitVcsDriver.resolveReviewMergeBase", cwd, args }),
@@ -7863,7 +7872,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         exitCode: result.exitCode,
       });
     }
-    return { baseRef, mergeBase };
+    return { baseRef, mergeBase, mergeBases };
   });
 
   const readBranchChangeTotals = Effect.fn("readBranchChangeTotals")(function* (
@@ -8120,7 +8129,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       }
       return yield* reviewCommitError(cwd, "Could not resolve the current branch commit.");
     }
-    const { mergeBase } = yield* resolveReviewMergeBase(
+    const { mergeBases } = yield* resolveReviewMergeBase(
       cwd,
       repository.currentBranch,
       input.baseRef,
@@ -8136,7 +8145,8 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         "--encoding=UTF-8",
         "--format=%H%x00%s%x00%cI",
         `--max-count=${REVIEW_BRANCH_COMMIT_LIMIT + 1}`,
-        `${mergeBase}..HEAD`,
+        "HEAD",
+        ...mergeBases.map((mergeBase) => `^${mergeBase}`),
       ],
       {
         maxOutputBytes: REVIEW_BRANCH_COMMIT_MAX_OUTPUT_BYTES,
