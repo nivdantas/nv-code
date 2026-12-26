@@ -22,6 +22,7 @@ import * as CliError from "effect/cli/CliError";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { getDefaultBuildArch } from "./lib/build-target-arch.ts";
+import { takeHeavySlot } from "./nv-heavy-slot.ts";
 
 const nightlyPattern = /^v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+$/;
 const catalogs = ":(top,glob)apps/web/src/i18n/translations/*.json";
@@ -291,6 +292,7 @@ export const makeUpdateCommands = (root: string) => {
         "T3CODE_CLERK_PUBLISHABLE_KEY is not set, so this build has no T3 Connect. Run cp -n .env.example .env first.",
       );
     }
+    yield* Effect.promise(() => takeHeavySlot("desktop build"));
     yield* requireSuccess("vp", [
       "run",
       "dist:desktop:artifact",

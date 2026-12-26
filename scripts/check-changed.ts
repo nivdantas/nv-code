@@ -46,6 +46,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { decide, readWorkspace } from "../.github/scripts/ci-changes.cjs";
 import { vitePlusCommand } from "./check-changed-command.ts";
+import { takeHeavySlot } from "./nv-heavy-slot.ts";
 
 const GiB = 1024 ** 3;
 
@@ -741,6 +742,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       : []),
   ];
 
+  yield* Effect.promise(() => takeHeavySlot("check:changed"));
   const results = [
     ...preResults,
     ...(yield* runSteps(steps, { concurrency, timeoutSeconds, compact: input.compact })),
