@@ -1,8 +1,12 @@
 import { botMemoryDirectoryName } from "../nv/bots/preferences.ts";
+import { CommandId, MessageId, ThreadId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   BOT_FILE_MAX_CHARS,
   BOT_NOTE_MAX_COUNT,
   BotError,
+  botWatchKey,
+  BotWatch as BotWatchSchema,
+  isLiveTopLevelBot,
   type BotFilesReadResult,
   type BotNote,
   type BotNoteSummary,
@@ -11,18 +15,13 @@ import {
   type BotWatch,
   type BotWatchReason,
   type BotWatchTarget,
-  botWatchKey,
-  BotWatch as BotWatchSchema,
-  CommandId,
-  type EnvironmentId,
-  MessageId,
+} from "@t3tools/contracts/bots";
+import type { MilestoneEvent } from "@t3tools/contracts/milestones";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import {
   isOrchestrationV2WorkActive,
-  type ModelSelection,
-  type MilestoneEvent,
-  isLiveTopLevelBot,
   type OrchestrationV2Notification,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import { formatThreadLink } from "@t3tools/shared/threadLinks";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";

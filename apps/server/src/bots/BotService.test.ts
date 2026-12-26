@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { type MilestoneEvent, MilestoneId, ProjectId, RunId, ThreadId } from "@t3tools/contracts";
+import { ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { MilestoneId, type MilestoneEvent } from "@t3tools/contracts/milestones";
 import * as Effect from "effect/Effect";
 import { withCurrentBotInstructions } from "./botInstructions.ts";
 import * as FileSystem from "effect/FileSystem";

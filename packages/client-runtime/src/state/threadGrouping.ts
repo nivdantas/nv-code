@@ -1,4 +1,4 @@
-import { isTopLevelBot } from "@t3tools/contracts";
+import { isTopLevelBot } from "@t3tools/contracts/bots";
 import type { EnvironmentThreadShell } from "./models.ts";
 import { threadRuntimeIsActive } from "./models.ts";
 import { scopedThreadKey, scopeThreadRef } from "../environment/scoped.ts";

@@ -1,4 +1,5 @@
-import { isLiveTopLevelBot, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { isLiveTopLevelBot } from "@t3tools/contracts/bots";
 
 export type HomeTargetChoice = "orchestrator" | "project";
 

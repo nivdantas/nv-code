@@ -1,5 +1,5 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { AnyRouter } from "@tanstack/react-router";
 import type { useGT } from "gt-react";
 import { ArrowLeftRightIcon, Columns2Icon, PanelRightCloseIcon } from "lucide-react";
