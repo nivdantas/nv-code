@@ -2,6 +2,7 @@ import "vite-plus/test/config";
 import { defineConfig } from "vite-plus";
 import * as NodeURL from "node:url";
 import { remoteCacheUrl } from "./infra/task-cache/src/remoteCache.ts";
+import { queueBroadTestRun } from "./scripts/nv-heavy-slot.ts";
 import { cachedTestInclude, cachedTestTasks } from "./scripts/lib/cached-tests.ts";
 import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
 import { testWorkerLimit } from "./packages/shared/src/testing/workerLimit.ts";
@@ -36,6 +37,7 @@ const isRepoRootTestRun = process.cwd() === import.meta.dirname;
 // only needs the projects that own them.
 const ownedTestProjects = await (async () => {
   const files = isRepoRootTestRun ? await cliTestFiles() : undefined;
+  if (isRepoRootTestRun) await queueBroadTestRun(files);
   if (!files) return undefined;
   const owner = (file: string) => {
     if (file.startsWith("native/kde-snap-shot/")) return "apps/desktop";
