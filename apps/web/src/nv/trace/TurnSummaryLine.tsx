@@ -153,13 +153,32 @@ export function useTurnSummaryLine() {
     const time = duration(summary.durationMs);
     if (!didSomething) {
       if (lead) return join(parts);
-      if (!summary.thought) return null;
-      return join([
-        plain(
-          "thought",
-          time === null ? gt`Thought briefly` : gt`Thought for ${{ duration: time }}`,
-        ),
-      ]);
+      const { declined, blocked } = summary.notRun;
+      if (declined > 0) {
+        parts.push(
+          plain(
+            "declined",
+            gt`${plural({ count: declined }, { one: part`${{ count: declined }} step declined`, other: part`${{ count: declined }} steps declined` })}`,
+          ),
+        );
+      }
+      if (blocked > 0) {
+        parts.push(
+          plain(
+            "blocked",
+            gt`${plural({ count: blocked }, { one: part`${{ count: blocked }} step blocked`, other: part`${{ count: blocked }} steps blocked` })}`,
+          ),
+        );
+      }
+      if (parts.length === 0) {
+        if (!summary.thought) return null;
+        return join([
+          plain(
+            "thought",
+            time === null ? gt`Thought briefly` : gt`Thought for ${{ duration: time }}`,
+          ),
+        ]);
+      }
     }
     if (!lead && time !== null) parts.push(plain("time", time));
     return join(parts);

@@ -5578,6 +5578,8 @@
   "3601e73d5f5d091a": [["count", "plural", { "other": [["count"], " ファイルを編集"] }]],
   "6473043f5cb67d2b": [["count", "plural", { "other": [["count"], " コマンドを実行"] }]],
   "01b4f3db0029bfd4": [["count", "plural", { "other": [["count"], " ツールを使用"] }]],
+  "30d149cc98a914da": [["count", "plural", { "other": [["count"], " ステップを拒否"] }]],
+  "2ce5e7976523af85": [["count", "plural", { "other": [["count"], " ステップをブロック"] }]],
   "2c0675cc4a73fd46": [["count", "plural", { "other": [["count"], " ファイルを変更"] }]],
   "f85de3f9e19dc56c": "次の編集",
   "3c9919d522bbc3e8": "前の編集",

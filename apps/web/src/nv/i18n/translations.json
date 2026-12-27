@@ -67,6 +67,26 @@
         }
       ]
     ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step blocked\"],\"other\":[[\"count\"],\" steps blocked\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " Schritt blockiert"],
+          "other": [["count"], " Schritte blockiert"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step declined\"],\"other\":[[\"count\"],\" steps declined\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " Schritt abgelehnt"],
+          "other": [["count"], " Schritte abgelehnt"]
+        }
+      ]
+    ],
     "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" file changed\"],\"other\":[[\"count\"],\" files changed\"]}]]": [
       [
         "count",
@@ -383,6 +403,26 @@
         {
           "one": [["count"], " herramienta usada"],
           "other": [["count"], " herramientas usadas"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step blocked\"],\"other\":[[\"count\"],\" steps blocked\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " paso bloqueado"],
+          "other": [["count"], " pasos bloqueados"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step declined\"],\"other\":[[\"count\"],\" steps declined\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " paso rechazado"],
+          "other": [["count"], " pasos rechazados"]
         }
       ]
     ],
@@ -707,6 +747,26 @@
         }
       ]
     ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step blocked\"],\"other\":[[\"count\"],\" steps blocked\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " étape bloquée"],
+          "other": [["count"], " étapes bloquées"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step declined\"],\"other\":[[\"count\"],\" steps declined\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " étape refusée"],
+          "other": [["count"], " étapes refusées"]
+        }
+      ]
+    ],
     "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" file changed\"],\"other\":[[\"count\"],\" files changed\"]}]]": [
       [
         "count",
@@ -1023,6 +1083,24 @@
         }
       ]
     ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step blocked\"],\"other\":[[\"count\"],\" steps blocked\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "other": [["count"], " ステップをブロック"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step declined\"],\"other\":[[\"count\"],\" steps declined\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "other": [["count"], " ステップを拒否"]
+        }
+      ]
+    ],
     "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" file changed\"],\"other\":[[\"count\"],\" files changed\"]}]]": [
       [
         "count",
@@ -1333,6 +1411,24 @@
         "plural",
         {
           "other": [["count"], "개 도구 사용"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step blocked\"],\"other\":[[\"count\"],\" steps blocked\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "other": [["count"], "개 단계 차단됨"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step declined\"],\"other\":[[\"count\"],\" steps declined\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "other": [["count"], "개 단계 거부됨"]
         }
       ]
     ],
@@ -1664,6 +1760,30 @@
         }
       ]
     ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step blocked\"],\"other\":[[\"count\"],\" steps blocked\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " krok zablokowany"],
+          "few": [["count"], " kroki zablokowane"],
+          "many": [["count"], " kroków zablokowanych"],
+          "other": [["count"], " kroku zablokowanego"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step declined\"],\"other\":[[\"count\"],\" steps declined\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " krok odrzucony"],
+          "few": [["count"], " kroki odrzucone"],
+          "many": [["count"], " kroków odrzuconych"],
+          "other": [["count"], " kroku odrzuconego"]
+        }
+      ]
+    ],
     "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" file changed\"],\"other\":[[\"count\"],\" files changed\"]}]]": [
       [
         "count",
@@ -1944,6 +2064,26 @@
         {
           "one": [["count"], " ferramenta usada"],
           "other": [["count"], " ferramentas usadas"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step blocked\"],\"other\":[[\"count\"],\" steps blocked\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " passo bloqueado"],
+          "other": [["count"], " passos bloqueados"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step declined\"],\"other\":[[\"count\"],\" steps declined\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " passo recusado"],
+          "other": [["count"], " passos recusados"]
         }
       ]
     ],
@@ -2277,6 +2417,30 @@
           "few": [["count"], " инструмента использованы"],
           "many": [["count"], " инструментов использовано"],
           "other": [["count"], " инструмента использовано"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step blocked\"],\"other\":[[\"count\"],\" steps blocked\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " шаг заблокирован"],
+          "few": [["count"], " шага заблокированы"],
+          "many": [["count"], " шагов заблокировано"],
+          "other": [["count"], " шага заблокировано"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step declined\"],\"other\":[[\"count\"],\" steps declined\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " шаг отклонён"],
+          "few": [["count"], " шага отклонены"],
+          "many": [["count"], " шагов отклонено"],
+          "other": [["count"], " шага отклонено"]
         }
       ]
     ],
@@ -2619,6 +2783,26 @@
         }
       ]
     ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step blocked\"],\"other\":[[\"count\"],\" steps blocked\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " steg blockerat"],
+          "other": [["count"], " steg blockerade"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step declined\"],\"other\":[[\"count\"],\" steps declined\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "one": [["count"], " steg avböjt"],
+          "other": [["count"], " steg avböjda"]
+        }
+      ]
+    ],
     "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" file changed\"],\"other\":[[\"count\"],\" files changed\"]}]]": [
       [
         "count",
@@ -2932,6 +3116,24 @@
         "plural",
         {
           "other": ["使用了 ", ["count"], " 个工具"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step blocked\"],\"other\":[[\"count\"],\" steps blocked\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "other": [["count"], " 个步骤已阻止"]
+        }
+      ]
+    ],
+    "[[\"count\",\"plural\",{\"one\":[[\"count\"],\" step declined\"],\"other\":[[\"count\"],\" steps declined\"]}]]": [
+      [
+        "count",
+        "plural",
+        {
+          "other": [["count"], " 个步骤已拒绝"]
         }
       ]
     ],

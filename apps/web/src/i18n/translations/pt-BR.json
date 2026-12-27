@@ -5458,6 +5458,8 @@
   "3601e73d5f5d091a": [["count", "plural", { "one": [["count"], " arquivo editado"], "other": [["count"], " arquivos editados"] }]],
   "6473043f5cb67d2b": [["count", "plural", { "one": [["count"], " comando executado"], "other": [["count"], " comandos executados"] }]],
   "01b4f3db0029bfd4": [["count", "plural", { "one": [["count"], " ferramenta usada"], "other": [["count"], " ferramentas usadas"] }]],
+  "30d149cc98a914da": [["count", "plural", { "one": [["count"], " passo recusado"], "other": [["count"], " passos recusados"] }]],
+  "2ce5e7976523af85": [["count", "plural", { "one": [["count"], " passo bloqueado"], "other": [["count"], " passos bloqueados"] }]],
   "2c0675cc4a73fd46": [["count", "plural", { "one": [["count"], " arquivo alterado"], "other": [["count"], " arquivos alterados"] }]],
   "f85de3f9e19dc56c": "Próxima edição",
   "3c9919d522bbc3e8": "Edição anterior",

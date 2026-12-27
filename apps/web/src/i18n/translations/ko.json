@@ -4799,6 +4799,8 @@
   "3601e73d5f5d091a": [["count", "plural", { "other": [["count"], "개 파일 편집"] }]],
   "6473043f5cb67d2b": [["count", "plural", { "other": [["count"], "개 명령 실행"] }]],
   "01b4f3db0029bfd4": [["count", "plural", { "other": [["count"], "개 도구 사용"] }]],
+  "30d149cc98a914da": [["count", "plural", { "other": [["count"], "개 단계 거부됨"] }]],
+  "2ce5e7976523af85": [["count", "plural", { "other": [["count"], "개 단계 차단됨"] }]],
   "2c0675cc4a73fd46": [["count", "plural", { "other": [["count"], "개 파일 변경"] }]],
   "f85de3f9e19dc56c": "다음 편집",
   "3c9919d522bbc3e8": "이전 편집",

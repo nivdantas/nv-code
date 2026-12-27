@@ -40,6 +40,7 @@ export interface TurnSummary {
   readonly lookups: ReadonlyArray<WorkLogEntry>;
   readonly thought: boolean;
   readonly failure: TurnFailure | null;
+  readonly notRun: Readonly<Record<NotRun, number>>;
 }
 
 /** What a turn whose steps are not loaded yet can still say. */
@@ -54,6 +55,9 @@ export interface DeferredTurnSummary {
 
 /** Why a step never ran: the user refused it, or a permission rule or hook did. */
 export type NotRun = "declined" | "blocked";
+
+/** A shorter time would read "0s". */
+const shownDuration = (ms: number | null) => (ms !== null && ms >= 1_000 ? ms : null);
 
 interface StepFacts {
   readonly kind: "command" | "edit" | "lookup" | "tool" | "thought" | null;
@@ -309,7 +313,7 @@ export function summarizeDeferredTurn(input: {
   if (totals.count === 0) return null;
   return {
     lead: input.lead,
-    durationMs: input.durationMs !== null && input.durationMs >= 1_000 ? input.durationMs : null,
+    durationMs: shownDuration(input.durationMs),
     files: totals.count,
     lineCounts: { additions: totals.additions, deletions: totals.deletions },
   };
@@ -333,8 +337,7 @@ function summarizePartialTurn(input: {
     input.entries.map((entry) => ({ entry, facts: factsFor(entry) })),
     input.superseded,
   );
-  const durationMs =
-    input.durationMs !== null && input.durationMs >= 1_000 ? input.durationMs : null;
+  const durationMs = shownDuration(input.durationMs);
   if (!totals && !found && durationMs === null) return null;
   return {
     lead: input.lead,
@@ -425,9 +428,10 @@ function computeSummary(input: SummaryInput): TurnSummary {
   const ran = (kind: StepFacts["kind"]) =>
     steps.filter(({ facts }) => facts.kind === kind && facts.notRun === null).length;
   const commands = ran("command");
+  const notRun = (reason: NotRun) => steps.filter(({ facts }) => facts.notRun === reason).length;
   return {
     lead: input.lead,
-    durationMs: input.durationMs !== null && input.durationMs >= 1_000 ? input.durationMs : null,
+    durationMs: shownDuration(input.durationMs),
     editedFiles,
     lineCounts:
       editedFiles === 0
@@ -443,6 +447,7 @@ function computeSummary(input: SummaryInput): TurnSummary {
         : [],
     thought: steps.some(({ facts }) => facts.kind === "thought"),
     failure: findFailure(steps, input.superseded),
+    notRun: { declined: notRun("declined"), blocked: notRun("blocked") },
   };
 }
 
@@ -465,8 +470,7 @@ export function traceDurationMs(entries: ReadonlyArray<WorkLogEntry>): number | 
     start = Math.min(start, item?.startedAt ? DateTime.toEpochMillis(item.startedAt) : createdAt);
     end = Math.max(end, item?.completedAt ? DateTime.toEpochMillis(item.completedAt) : createdAt);
   }
-  // Imported history can stamp every step alike; "for 1ms" would be noise.
-  return end > start ? end - start : null;
+  return shownDuration(end - start);
 }
 
 export function turnFoldSummaryFields(input: {
@@ -539,7 +543,8 @@ export function turnFoldSummaryFields(input: {
         : null;
   return {
     ...(deferredSummary ? { deferredSummary } : {}),
-    label: partial ? turnFold.plainLabel : turnFold.label,
+    label:
+      partial || shownDuration(turnFold.elapsedMs) === null ? turnFold.plainLabel : turnFold.label,
     ...(input.deferred || partial
       ? {}
       : {

@@ -4592,6 +4592,8 @@
   "3601e73d5f5d091a": [["count", "plural", { "other": ["编辑了 ", ["count"], " 个文件"] }]],
   "6473043f5cb67d2b": [["count", "plural", { "other": ["运行了 ", ["count"], " 条命令"] }]],
   "01b4f3db0029bfd4": [["count", "plural", { "other": ["使用了 ", ["count"], " 个工具"] }]],
+  "30d149cc98a914da": [["count", "plural", { "other": [["count"], " 个步骤已拒绝"] }]],
+  "2ce5e7976523af85": [["count", "plural", { "other": [["count"], " 个步骤已阻止"] }]],
   "2c0675cc4a73fd46": [["count", "plural", { "other": [["count"], " 个文件已更改"] }]],
   "f85de3f9e19dc56c": "下一处编辑",
   "3c9919d522bbc3e8": "上一处编辑",
