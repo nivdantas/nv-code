@@ -2053,6 +2053,7 @@ export default function ChatView(props: ChatViewProps) {
     isWorking,
     draftHeroDockRequested,
     backgroundSubmissionPending,
+    // A floating message box docks the draft just as that card does.
     hasWorktreeSetupCard: worktreeSetup !== null || floatingComposer !== null,
   });
   const {
