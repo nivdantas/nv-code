@@ -135,6 +135,7 @@ After installing, tell the user to reload MCP servers in the editor. If a sessio
 
 ## Limits to tell the user when relevant
 - While a session is open, any process running as the user can run commands with the secrets, without a prompt, until it expires or is stopped.
+- `stop` ends running commands and the processes they started. A process that detached itself from its command (a daemon) keeps running, with the secrets in its environment.
 - Output masking is best effort. It hides exact secret values of 8 or more characters; it cannot hide encoded or transformed values (for example base64), or values a script writes to a file.
 - Commands get no keyboard input (stdin is closed), except with `run --stdin`, which only forwards piped input (for MCP servers), not a terminal.
 - A dry run only finds bugs it can reach without live data.
