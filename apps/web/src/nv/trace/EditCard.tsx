@@ -1,6 +1,6 @@
 import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 import { part, plural, T, useGT } from "gt-react";
-import { FileDiffIcon, XIcon } from "lucide-react";
+import { FileDiffIcon } from "lucide-react";
 import { lazy, Suspense, use } from "react";
 import { cn } from "~/lib/utils";
 import { useTheme } from "../../hooks/useTheme";
@@ -19,6 +19,7 @@ import {
 } from "./diffPreview";
 import { ClampedBody, cutLinesClassName, LinesButton, useCut, WrapButton } from "./longContent";
 import {
+  FailedMark,
   StepHeader,
   stepBodyClassName,
   stepHeaderClassName,
@@ -141,18 +142,7 @@ export function EditCard(props: CardProps) {
               ) : null}
             </>
           }
-          status={
-            notRun?.label ??
-            (editFailed ? (
-              <XIcon
-                aria-hidden
-                className={cn(
-                  "size-3.5 shrink-0",
-                  recovered ? "text-muted-foreground" : "text-destructive",
-                )}
-              />
-            ) : null)
-          }
+          status={notRun?.label ?? (editFailed ? <FailedMark recovered={recovered} /> : null)}
           action={
             showDiff ? (
               <span className="relative flex shrink-0">

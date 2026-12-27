@@ -92,7 +92,7 @@ import {
 import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp, ShimmerText } from "./TimelineRowParts";
 import { useApprovalStepLabel } from "~/nv/trace/useApprovalStepLabel";
 import { ClampedBody } from "~/nv/trace/longContent";
-import { useNotRunNote } from "~/nv/trace/StepHeader";
+import { FailedMark, useNotRunNote } from "~/nv/trace/StepHeader";
 import { useStepChoice } from "~/nv/trace/useStepChoice";
 import {
   failedToolIconClassName,
@@ -710,7 +710,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       ? "text-warning"
       : showDestructiveRowStyle
         ? "text-destructive"
-        : showFailedIndicator
+        : showFailedIndicator && !groupView
           ? failedToolIconClassName
           : workEntry.tone === "tool"
             ? "text-icon-muted"
@@ -901,6 +901,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             />
           ) : null}
           {notRun?.label}
+          {groupView && showFailedIndicator && !showDestructiveRowStyle ? (
+            <FailedMark recovered={recovered} />
+          ) : null}
           {createdThread ? (
             <button
               type="button"
@@ -927,6 +930,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             />
           ) : null}
           {showFailedIndicator &&
+          !groupView &&
           !showDestructiveRowStyle &&
           !toolIconAcceptsTint(entryToolIcon) ? (
             <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
@@ -949,6 +953,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 )}
               />
             </span>
+          ) : groupView ? (
+            // The chevron's place, so every step ends its line at the same point.
+            <span aria-hidden className="size-4 shrink-0" />
           ) : null}
         </>
       }
@@ -1029,7 +1036,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   );
 }
 
-/** In a trace a long panel is cut and opened in place; elsewhere it scrolls itself. */
+/**
+ * In a trace a panel sits under the step's name, and a long one is cut and opened in place;
+ * elsewhere it scrolls itself.
+ */
 function TracePanel({
   clamp,
   children,
@@ -1040,7 +1050,12 @@ function TracePanel({
   onToggle: () => void;
   children: ReactNode;
 }) {
-  return clamp ? <ClampedBody {...disclosure}>{children}</ClampedBody> : children;
+  if (!clamp) return children;
+  return (
+    <div className="ps-6.5">
+      <ClampedBody {...disclosure}>{children}</ClampedBody>
+    </div>
+  );
 }
 
 /** Splits "Read foo.ts" so the verb reads stronger than what it acted on. */

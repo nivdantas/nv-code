@@ -442,7 +442,7 @@ function ExpandedWorkGroupEntries({
             )}
           />
           {planning ? (
-            <div className="min-h-7 px-0.5 text-sm leading-relaxed text-muted-foreground">
+            <div className="min-h-7 ps-8 text-sm leading-relaxed text-muted-foreground">
               <ShimmerText active>
                 <T>Planning next moves</T>
               </ShimmerText>

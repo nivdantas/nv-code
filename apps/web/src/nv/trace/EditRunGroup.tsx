@@ -86,7 +86,7 @@ export function EditRunGroup({
         <WorkGroupViewCtx
           value={groupView && { ...groupView, inEditRun: true, holdGroup: () => setOpen(open) }}
         >
-          <div className="min-w-0 ps-6">{children}</div>
+          <div className="min-w-0 ps-8">{children}</div>
         </WorkGroupViewCtx>
       ) : null}
     </div>
