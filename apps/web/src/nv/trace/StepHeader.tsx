@@ -4,11 +4,12 @@
  */
 import { useGT } from "gt-react";
 import { ChevronRightIcon } from "lucide-react";
-import { use, type ReactNode } from "react";
+import { use, useId, type ReactNode } from "react";
 import { cn } from "~/lib/utils";
 import { ShimmerText, TimelineRowTimestamp } from "~/components/chat/TimelineRowParts";
 import { TimelineRowCtx, WorkGroupViewCtx } from "~/components/chat/timelineRowContext";
-import type { NotRun } from "./turnSummary";
+import type { WorkLogEntry } from "~/session-logic";
+import { stepResult, type NotRun } from "./turnSummary";
 
 export const stepHeaderClassName =
   "group/timeline-row relative flex min-h-7 w-full min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-md px-0.5 text-start text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70";
@@ -54,6 +55,13 @@ export function NotRunLabel({ id, reason }: { id?: string; reason: NotRun }) {
       {reason === "declined" ? gt`Declined` : gt`Blocked`}
     </span>
   );
+}
+
+/** That label, and its id for a button whose own name leaves it out. Null for a step that ran. */
+export function useNotRunNote(entry: WorkLogEntry) {
+  const id = useId();
+  const { notRun } = stepResult(entry);
+  return notRun && { id, label: <NotRunLabel id={id} reason={notRun} /> };
 }
 
 export function StepHeader({

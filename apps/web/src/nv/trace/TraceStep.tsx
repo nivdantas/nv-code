@@ -94,7 +94,7 @@ export function useLiveTraceFollow({
 
 export function TraceWorkLogList({ children }: { children: ReactNode }) {
   return (
-    <div className="contents" onFocus={noteTraceFocus}>
+    <div className="contents" onFocus={noteTraceFocus} onBlur={noteTraceFocus}>
       <WorkLogList>{children}</WorkLogList>
     </div>
   );

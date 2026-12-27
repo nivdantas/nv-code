@@ -88,8 +88,11 @@ export function revealDelta(
 
 let running: AbortController | null = null;
 
-/** Ends the jump under way. The new one ends at the reader's next wheel, press or key. */
-export function beginJump(input: EventTarget): AbortSignal {
+/**
+ * Ends the jump under way. The new one ends at the reader's next wheel, press or key, or when it
+ * is aborted, which also takes its listeners off.
+ */
+export function beginJump(input: EventTarget): AbortController {
   running?.abort();
   const jump = new AbortController();
   running = jump;
@@ -100,7 +103,7 @@ export function beginJump(input: EventTarget): AbortSignal {
       signal: jump.signal,
     });
   }
-  return jump.signal;
+  return jump;
 }
 
 /** Open dialogs and menus. Toasts are non-modal dialogs and must not count. */

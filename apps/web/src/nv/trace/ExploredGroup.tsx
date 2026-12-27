@@ -15,8 +15,11 @@ import {
 import { useStepChoice, useStepSituation } from "./useStepChoice";
 
 let lastTraceFocus: Element | null = null;
+/** For both focus and blur. React reports no blur for a step that it removes, so that one stays. */
 export function noteTraceFocus(event: FocusEvent) {
-  lastTraceFocus = event.target;
+  if (event.type === "focus") lastTraceFocus = event.target;
+  // A window that loses the focus keeps its active element.
+  else if (document.activeElement !== event.target) lastTraceFocus = null;
 }
 
 export function ExploredGroup({

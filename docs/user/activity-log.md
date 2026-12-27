@@ -1,47 +1,36 @@
 # Activity log
 
-The activity log shows what an agent is doing during a turn—shell commands, file edits, searches, and tool calls—as expandable steps in the conversation.
+The activity log shows what an agent is doing during a turn—shell commands, file edits, searches, and tool calls—as expandable steps in the conversation. Running commands stream live, showing the most recent output for long logs.
 
 ## Agent trace (web and desktop)
 
-On web and desktop, while the agent works its steps stay open. When it replies they close into one summary line, for example **Edited 4 files · ran 3 commands · npm run build failed · 1m 12s**, that says what changed, what failed, and how long the turn took. Select that line any time to expand the steps again in order, with the agent’s messages between them.
+While the agent works, web and desktop list each step as it happens. When the turn ends, the steps fold into one line that says what changed, what failed, and how long it took, for example **Edited 4 files +84 −84 · ran 3 commands · npm run build failed · 1m 12s**. Select the line to see the steps in order, with the agent's messages between them.
 
 ### Read a step
 
-- **Edits** show the folder, how many lines were added and removed, and the start of the change.
-- **Commands** show whether they succeeded, their exit code and duration, and the end of their output. Finished command output can include syntax colors (for example after `cat package.json`).
-- Several similar edits in a row may share one summary line.
-- A failure the agent fixed later is shown without emphasis; one that stayed failed is highlighted in red.
-- Use **Show more lines**, **Wrap lines**, and **Open diff** on a step when you need more detail. Select **Open diff** to review a file change in the diff viewer.
+- **Edits** show the file's folder, how many lines were added and removed, and the start of the change. Select **Open diff** to review all of it.
+- **Commands** show whether they succeeded, how long they took, and the end of their output. A failed one also shows its exit code.
+- **Declined** or **Blocked** marks a step that never ran: you declined it, or a permission rule or hook stopped it.
+- A failure is red only while it stays unresolved. One that the agent fixed later is gray.
+- Several similar edits in a row share one line. Select it to see each file.
 
 ### Fix a failed command
 
-Select **Fix this** on a failed command to put the command, its output, and a request to fix it in the message box without sending. You can edit that draft before you send it.
+When a turn ends, a command that stayed failed has **Fix this**. It puts the command, its output, and a request to fix it in the message box without sending, so you can edit it first.
 
 ### Jump between edits and failures
 
-Four shortcuts move between edits and failed steps in the open thread (replace `mod` with `Cmd` on macOS and `Ctrl` on Windows and Linux):
-
-| Action               | Shortcut              |
-| -------------------- | --------------------- |
-| Next edit            | `mod+alt+shift+down`  |
-| Previous edit        | `mod+alt+shift+up`    |
-| Next failed step     | `mod+alt+shift+right` |
-| Previous failed step | `mod+alt+shift+left`  |
-
-The command palette lists the same moves as **Next edit**, **Previous edit**, **Next failed step**, and **Previous failed step**. A jump opens any folded steps it needs and tells you when there is nothing further up or down (**No more edits above**, and so on).
+Keyboard shortcuts and the command palette take you to the next or previous edit or failed step in the open thread, and open whatever hides it. See [Agent trace jumps](./keybindings.md#agent-trace-jumps-web-and-desktop).
 
 ### Follow edits
 
-**Follow edits** is off by default. Turn it on from the trace header or the command palette to show each file the agent is editing in the side panel. Following stops when you open, click, or scroll that file yourself.
+While the agent works, select **Follow edits** above its steps, or in the command palette, to show each file it edits in the side panel. This is off by default and stops as soon as you use the side panel yourself.
 
-### Activity density and tool visibility
+### Activity density
 
-**Settings → Appearance → Activity density** (web and desktop) chooses how much of each agent step is open when you read a turn: **Compact**, **Balanced**, or **Detailed**.
+**Settings → Appearance → Activity density** sets how much of each step is open when you read a turn: **Compact**, **Balanced** (default), or **Detailed**, which also gives every edit its own line. To leave out tool calls altogether, see [Hide tool calls](#hide-tool-calls).
 
-**Settings → Chat → Tool calls in chat** is separate: it controls which tool calls appear in the thread at all, and (together with Zen) how chatty the conversation stays. Activity density only changes how much of each visible step is expanded.
-
-## Hide tool calls (all clients)
+## Hide tool calls
 
 Configure **Settings → Chat → Tool calls in chat** (web and desktop) or **Settings → Appearance → Tool calls in chat** (mobile) to reduce noise in the conversation. This setting applies per device or browser.
 

@@ -26,13 +26,23 @@ function asksAbout(approval: WorkLogEntry, step: WorkLogEntry): boolean {
   });
 }
 
-/** Some providers report a refused tool call as a failed one. An exit code means that it ran. */
-function wasRefused(approval: WorkLogEntry, step: WorkLogEntry): boolean {
+/**
+ * Providers report a refused tool call as a failed one. Claude marks every call that never ran,
+ * though it names a permission rule even when the user declined. Elsewhere an exit code tells.
+ */
+function ranAndFailed(step: WorkLogEntry): boolean {
   const item = itemOf(step);
+  if (!item || step.toolLifecycleStatus !== "failed") return false;
+  return item.nativeItemRef?.driver === "claudeAgent"
+    ? item.toolNonExecutionKind === undefined
+    : item.type === "command_execution" && item.exitCode !== undefined;
+}
+
+function wasRefused(approval: WorkLogEntry, step: WorkLogEntry): boolean {
   return (
     approval.toolLifecycleStatus !== "completed" &&
     (step.toolLifecycleStatus === "declined" || step.toolLifecycleStatus === "failed") &&
-    !(item?.type === "command_execution" && item.exitCode !== undefined) &&
+    !ranAndFailed(step) &&
     gates(approval, step)
   );
 }
@@ -73,11 +83,11 @@ export function foldAnsweredApprovals(
     }
     // A refusal is the reader's own answer, and stays even if the same thing ran later.
     if (approval.toolLifecycleStatus === "declined") return true;
-    // A withdrawn request reads as cancelled, so a step that then completed was let through.
-    return !steps.some(
-      (step) =>
-        asksAbout(approval, step) &&
-        (approval.toolLifecycleStatus === "completed" || step.toolLifecycleStatus === "completed"),
+    // A request that a hook answered reads as cancelled, so a step that then ran was let through.
+    return !steps.some((step) =>
+      approval.toolLifecycleStatus === "completed" || step.toolLifecycleStatus === "completed"
+        ? asksAbout(approval, step)
+        : ranAndFailed(step) && gates(approval, step),
     );
   });
   if (refused.size === 0) return kept;

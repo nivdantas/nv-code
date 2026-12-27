@@ -585,7 +585,7 @@ const LIVE_ACTIVITY_ROW_ID = "live-activity-row";
 
 export type MessagesTimelineRow = MessagesTimelineRowContent & {
   readonly continuesWorkLog?: boolean;
-  /** Part of an opened turn, so it sits on the turn's guide line. */
+  /** Belongs to the opened header above it, so it sits on that header's guide line. */
   readonly inTurn?: boolean;
   readonly historyEndOrdinal?: number | undefined;
 };
@@ -840,6 +840,7 @@ function expandedWorkGroupRow(
     createdAt,
     groupedEntries,
     isExpandedToolGroup: true,
+    inTurn: true,
     ...(live ? { live } : {}),
   };
 }
