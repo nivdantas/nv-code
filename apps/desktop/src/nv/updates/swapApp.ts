@@ -42,6 +42,16 @@ open_app() {
 }
 give_up() { log "$1"; open_app; exit 1; }
 
+# Two swaps at once would move each other's files. The system drops this lock when the script ends,
+# however it ends, so the file stays. shlock would keep the lock of a process that is gone.
+take_lock() {
+  exec 9>>"$NV_BASE/update/swap.lock"
+  /usr/bin/lockf -s -t 0 9
+  # 75 is a lock someone holds. Without lockf itself, a swap still has to work.
+  [ $? -ne 75 ] || { log "another swap is at work; nothing changed"; exit 1; }
+}
+unlock() { exec 9>&-; }
+
 save_data() {
   mkdir -p "$1" || return 1
   for file in "$NV_DATA"/state*.sqlite "$NV_DATA"/state*.sqlite-wal; do
@@ -109,6 +119,7 @@ while app_runs && [ "$waited" -lt 15 ]; do
   sleep 1
   waited=$((waited + 1))
 done
+take_lock
 
 if [ "$NV_MODE" = back ]; then
   go_back "$NV_BASE/backups/$NV_BACKUP"
@@ -117,6 +128,8 @@ fi
 
 from=$(plist "$NV_APP" CFBundleShortVersionString)
 to=$(plist "$NV_NEW" CFBundleShortVersionString)
+# An install that ran before this one has taken it, and going on would delete the previous app.
+[ -n "$to" ] || give_up "there is no new app; nothing changed"
 backup="update-$(date +%Y%m%d-%H%M%S)-$from"
 if ! save_data "$NV_BASE/backups/$backup"; then
   rm -rf "$NV_BASE/backups/$backup"
@@ -139,6 +152,8 @@ if [ -n "$from" ]; then
     "$from" "$to" "$NV_COMMIT" "$backup" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$record"
 fi
 log "installed $to; the previous app and its database are saved"
+# Going back must stay possible while this watches whether the new app starts.
+unlock
 open_app
 [ "$NV_REOPEN" = 1 ] || exit 0
 
@@ -161,7 +176,9 @@ if [ "$closed" -lt "$NV_PATIENCE" ]; then
   exit 0
 fi
 log "$to closed before it was ready"
-[ -n "$from" ] && go_back "$NV_BASE/backups/$backup"
+[ -n "$from" ] || exit 1
+take_lock
+go_back "$NV_BASE/backups/$backup"
 `;
 
 /** macOS can take a while to check a new app before it opens it. */

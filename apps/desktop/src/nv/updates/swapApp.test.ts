@@ -58,10 +58,12 @@ function makeInstall() {
         /<string>(.*?)<\/string>/,
       )?.[1],
     /** Runs the script. `open` is a shell line that stands in for starting the app. */
-    swap: (env: Record<string, string>, open: string) => {
+    swap: (env: Record<string, string>, open: string, under: ReadonlyArray<string> = []) => {
       const opener = NodePath.join(paths.bin, "open");
       NodeFS.writeFileSync(opener, `#!/bin/sh\n${open}\n`, { mode: 0o755 });
-      const result = NodeChildProcess.spawnSync("/bin/sh", ["-c", APP_SWAP_SCRIPT], {
+      // `env` runs the rest as it is, so the script can also start under another command.
+      const args = [...under, "/bin/sh", "-c", APP_SWAP_SCRIPT];
+      const result = NodeChildProcess.spawnSync("/usr/bin/env", args, {
         encoding: "utf8",
         env: {
           PATH: `${paths.bin}:/usr/bin:/bin:/usr/sbin:/sbin`,
@@ -135,6 +137,27 @@ describe.skipIf(!NodeFS.existsSync("/usr/bin/plutil"))("app swap", () => {
 
     expect(install.version()).toBe(OLD);
     expect(install.sqlite(install.database, "SELECT name FROM work;")).toBe("before");
+  });
+
+  it("goes back only when no other swap is at work", () => {
+    const install = makeInstall();
+    install.sqlite(install.database, "CREATE TABLE work(name);");
+    install.swap({ NV_MODE: "install" }, `touch "$NV_BASE/update/started"`);
+    const [backup = "missing"] = NodeFS.readdirSync(install.backups);
+    const lock = NodePath.join(install.base, "update/swap.lock");
+    const goBack = (under: ReadonlyArray<string>) =>
+      install.swap({ NV_MODE: "back", NV_BACKUP: backup }, "exit 0", under);
+
+    // Holds the lock while the script runs, as another swap would.
+    goBack(["/usr/bin/lockf", "-k", lock]);
+
+    expect(install.version()).toBe(NEW);
+    expect(NodeFS.readdirSync(install.backups)).toEqual([backup]);
+
+    // The file stays behind, and no longer counts.
+    goBack([]);
+
+    expect(install.version()).toBe(OLD);
   });
 
   it("changes nothing when the database cannot be saved", () => {

@@ -72,6 +72,12 @@ it.effect("merges in a checkout of its own and moves nv-code only once the updat
     NodeFS.writeFileSync(NodePath.join(source, "shared.txt"), "work nobody committed");
 
     expect(yield* update.findOffer(FIRST)).toEqual({ version: SECOND, ready: false });
+    // A lock left behind must not count once another process has its PID.
+    NodeFS.mkdirSync(home, { recursive: true });
+    NodeFS.writeFileSync(
+      NodePath.join(home, "prepare.pid"),
+      `${process.pid} Thu Jan  1 00:00:00 1970`,
+    );
     // The generated catalogs never count as a conflict.
     expect(yield* update.prepare(SECOND, progress)).toMatchObject({
       _tag: "Blocked",

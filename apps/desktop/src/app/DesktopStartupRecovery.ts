@@ -14,7 +14,7 @@ import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { m } from "../i18n/messages.ts";
-import { goBackText, NvUpdates } from "../nv/updates/NvUpdates.ts";
+import { goBackText, NvUpdates, type PreviousVersion } from "../nv/updates/NvUpdates.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import type { BackendStartupFailure } from "../backend/DesktopBackendManager.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
@@ -36,8 +36,7 @@ export type StartupRecoveryOffer =
   | { readonly _tag: "Update"; readonly version: string }
   | { readonly _tag: "Downloading"; readonly version: string; readonly percent: number | null }
   | { readonly _tag: "Releases" }
-  | { readonly _tag: "ManagedPolicy" }
-  | { readonly _tag: "GoBack"; readonly version: string; readonly savedAt: string };
+  | { readonly _tag: "ManagedPolicy" };
 
 const STARTUP_RECOVERY_ACTIONS = ["update", "releases", "go-back", "copy", "quit"] as const;
 type StartupRecoveryAction = (typeof STARTUP_RECOVERY_ACTIONS)[number];
@@ -105,11 +104,6 @@ function describeOffer(offer: StartupRecoveryOffer): { text: string; action: str
         text: m(msg("Check the releases page for updates.")),
         action: actionLink("releases", m(msg("Open releases")), true),
       };
-    case "GoBack":
-      return {
-        text: goBackText(offer),
-        action: actionLink("go-back", `Go back to ${offer.version}`, true),
-      };
     case "ManagedPolicy":
       return {
         text: m(
@@ -127,8 +121,16 @@ function buildStartupRecoveryHtml(input: {
   readonly failure: BackendStartupFailure;
   readonly offer: StartupRecoveryOffer;
   readonly logDir: string;
+  readonly previous: PreviousVersion | null;
 }): string {
-  const offer = describeOffer(input.offer);
+  const { previous } = input;
+  // The releases page is T3 Code's, and an app that can go back builds its own updates.
+  const offer =
+    previous !== null && input.offer._tag === "Releases"
+      ? { text: "", action: "" }
+      : describeOffer(input.offer);
+  const description = previous === null ? offer.text : `${offer.text} ${goBackText(previous)}`;
+  const goBack = previous === null ? "" : actionLink("go-back", `Go back to ${previous.version}`);
   const output = input.failure.output.trim();
   const footer =
     input.failure.kind === "incompatible-database"
@@ -140,8 +142,8 @@ function buildStartupRecoveryHtml(input: {
   return renderHtml(recoveryTemplate, {
     title,
     reason: escapeHtml(input.failure.reason),
-    description: escapeHtml(offer.text),
-    action: offer.action,
+    description: escapeHtml(description.trim()),
+    action: `${offer.action}${goBack}`,
     copy: actionLink("copy", m(msg("Copy details"))),
     quit: actionLink("quit", m(msg({ context: "button, quits the app" })`Quit`)),
     output: escapeHtml(output.length > 0 ? output : m(msg("The server wrote no output."))),
@@ -183,12 +185,7 @@ export const listen: Effect.Effect<
 
   const offer = Effect.all([Ref.get(updateStateRef), Ref.get(failureRef)]).pipe(
     Effect.map(([state, failure]) =>
-      previous !== null
-        ? ({ _tag: "GoBack", ...previous } as const)
-        : resolveStartupRecoveryOffer(
-            state,
-            Option.isSome(failure) ? failure.value.kind : "generic",
-          ),
+      resolveStartupRecoveryOffer(state, Option.isSome(failure) ? failure.value.kind : "generic"),
     ),
   );
 
@@ -201,6 +198,7 @@ export const listen: Effect.Effect<
       failure: failure.value,
       offer: yield* offer,
       logDir: environment.logDir,
+      previous,
     });
     if ((yield* Ref.getAndSet(renderedHtmlRef, html)) === html) return;
     void window.value.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);

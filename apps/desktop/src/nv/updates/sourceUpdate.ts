@@ -97,16 +97,6 @@ const lastLine = (output: string) =>
     .map((line) => line.trim())
     .findLast((line) => line !== "") ?? "no output";
 
-function isRunning(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    // EPERM: it runs, but belongs to another user.
-    return error instanceof Error && "code" in error && error.code === "EPERM";
-  }
-}
-
 export const makeSourceUpdate = Effect.fn("SourceUpdate.make")(function* (
   config: SourceUpdateConfig,
 ) {
@@ -435,18 +425,23 @@ export const makeSourceUpdate = Effect.fn("SourceUpdate.make")(function* (
     return { _tag: "Ready", ...ready };
   });
 
+  /** A PID is used again after a restart, so the lock names when its process started too. */
+  const lockLine = Effect.fn("SourceUpdate.lockLine")(function* (pid: number) {
+    // The app and a terminal can differ in locale and time zone.
+    const args = ["LC_ALL=C", "TZ=UTC", "ps", "-o", "lstart=", "-p", String(pid)];
+    return `${pid} ${(yield* exec(home, "env", args)).stdout.trim()}`;
+  });
+
   // The app and a terminal can both prepare, and so can the thread that finishes a merge.
   const takeLock = Effect.gen(function* () {
-    const holder = yield* fileSystem.readFileString(lockFile).pipe(
-      Effect.map(Number),
-      Effect.orElseSucceed(() => 0),
-    );
-    if (holder > 0 && isRunning(holder)) {
+    const holder = yield* fileSystem.readFileString(lockFile).pipe(Effect.orElseSucceed(() => ""));
+    const pid = Number(holder.split(" ")[0]);
+    if (pid > 0 && holder === (yield* lockLine(pid))) {
       return yield* new SourceUpdateError({
-        reason: `Another update is being prepared (process ${holder}).`,
+        reason: `Another update is being prepared (process ${pid}). Lock file: ${lockFile}`,
       });
     }
-    yield* fileSystem.writeFileString(lockFile, String(process.pid));
+    yield* fileSystem.writeFileString(lockFile, yield* lockLine(process.pid));
     yield* fileSystem.writeFileString(logFile, "");
   }).pipe(Effect.mapError(failed));
 
