@@ -83,7 +83,9 @@ export function EditRunGroup({
         />
       </button>
       {open ? (
-        <WorkGroupViewCtx value={groupView && { ...groupView, inEditRun: true }}>
+        <WorkGroupViewCtx
+          value={groupView && { ...groupView, inEditRun: true, holdGroup: () => setOpen(open) }}
+        >
           <div className="min-w-0 ps-6">{children}</div>
         </WorkGroupViewCtx>
       ) : null}

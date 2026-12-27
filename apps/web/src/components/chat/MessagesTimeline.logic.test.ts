@@ -1599,6 +1599,10 @@ describe("v2 run and attempt history", () => {
         work("allowed", 2, approval("vp test", "completed")),
         work("test", 3, command("vp test")),
         work("refused", 4, approval("rm -rf build", "declined")),
+        work("allowed-backslash", 4, approval("dir a\\b", "completed")),
+        work("list", 4, command("dir a\\b")),
+        // Running the same command later does not hide that it was refused.
+        work("remove", 4, command("rm -rf build")),
         {
           id: "answer",
           kind: "message" as const,
@@ -1625,6 +1629,8 @@ describe("v2 run and attempt history", () => {
       ["explored:read-a", true],
       ["test", true],
       ["refused", true],
+      ["list", true],
+      ["remove", true],
       ["answer", false],
     ]);
   });

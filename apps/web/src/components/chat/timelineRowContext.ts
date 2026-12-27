@@ -165,6 +165,8 @@ export const WorkGroupViewCtx = createContext<{
   /** The running trace's newest step. */
   latestStepId?: string | undefined;
   inEditRun?: boolean;
+  /** Keeps the group around a step as it is, once the reader opens or closes that step. */
+  holdGroup?: () => void;
 } | null>(null);
 
 export type TimelineWorkEntry = Extract<

@@ -104,7 +104,13 @@ export function ExploredGroup({
           expanded={expanded}
         />
       </button>
-      {expanded ? <div className="min-w-0 ps-6">{children}</div> : null}
+      {expanded ? (
+        <WorkGroupViewCtx
+          value={groupView && { ...groupView, holdGroup: () => setExpanded(expanded) }}
+        >
+          <div className="min-w-0 ps-6">{children}</div>
+        </WorkGroupViewCtx>
+      ) : null}
       {current && !expanded ? (
         <div className="min-h-7 truncate ps-6 text-muted-foreground">
           <ShimmerText active>

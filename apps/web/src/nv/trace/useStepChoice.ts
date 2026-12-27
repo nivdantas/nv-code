@@ -21,6 +21,7 @@ export function useStepChoice(id: string, fallback: boolean): [boolean, (next: b
   return [
     choice ?? fallback,
     (next) => {
+      groupView?.holdGroup?.();
       choices.set(id, next);
       setChoice(next);
     },

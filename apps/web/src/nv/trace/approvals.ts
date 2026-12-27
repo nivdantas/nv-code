@@ -8,9 +8,10 @@ function asksAbout(approval: WorkLogEntry, step: WorkLogEntry): boolean {
   // Claude and Codex file the request under the tool call it gates.
   const nativeId = request.nativeItemRef?.nativeId;
   if (nativeId && item.nativeItemRef?.nativeId === nativeId) return true;
-  const prompt = request.prompt?.trim().replaceAll("\\", "/");
-  if (!prompt) return false;
-  if (item.type === "command_execution") return item.input.trim() === prompt;
+  const asked = request.prompt?.trim();
+  if (!asked) return false;
+  if (item.type === "command_execution") return item.input.trim() === asked;
+  const prompt = asked.replaceAll("\\", "/");
   return (step.changedFiles ?? []).some((path) => {
     const file = path.replaceAll("\\", "/");
     return file === prompt || file.endsWith(`/${prompt}`) || prompt.endsWith(`/${file}`);
@@ -32,6 +33,8 @@ export function withoutApprovedRequests(
   return entries.filter((entry) => {
     if (!isAnsweredApproval(entry)) return true;
     const approval = entry.entry;
+    // A refusal is the reader's own answer, and stays even if the same thing ran later.
+    if (approval.toolLifecycleStatus === "declined") return true;
     // A withdrawn request reads as cancelled, so a step that then completed was let through.
     return !stepsByRun
       .get(approval.runId)

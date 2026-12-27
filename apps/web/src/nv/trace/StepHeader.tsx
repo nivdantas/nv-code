@@ -58,7 +58,8 @@ export function StepHeader({
       <TimelineRowTimestamp
         createdAt={createdAt}
         timestampFormat={timestampFormat}
-        className={holdTimeSpace ? "static" : ""}
+        // A narrow pane has no room to keep for it beside the name.
+        className={cn("@max-md:hidden", holdTimeSpace && "static")}
       />
       {status}
       {action}
