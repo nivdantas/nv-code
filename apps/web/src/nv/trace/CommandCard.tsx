@@ -19,9 +19,14 @@ import {
 } from "~/components/chat/CommandOutputPanel";
 import { CollapsibleCommand } from "~/components/chat/ShellCommandBlock";
 import { ShimmerText } from "~/components/chat/TimelineRowParts";
-import { TimelineRowCtx, type TimelineWorkEntry } from "~/components/chat/timelineRowContext";
+import {
+  TimelineRowActivityCtx,
+  TimelineRowCtx,
+  type TimelineWorkEntry,
+} from "~/components/chat/timelineRowContext";
 import { TurnItemDetailStatus } from "~/components/chat/V2ItemInspector";
 import { useCardDisclosure, useCardItem, type CardItem, type CardProps } from "./cardParts";
+import { FixThisButton } from "./FixThisButton";
 import { CommandOutputText, lastLinesStart } from "./CommandOutputText";
 import { MoreLines } from "./EditCard";
 import { cutLinesClassName, LinesButton, useCut, WrapButton } from "./longContent";
@@ -44,6 +49,8 @@ export function CommandCard(props: CardProps) {
   const ctx = use(TimelineRowCtx);
   const gt = useGT();
   const { open, toggle, resize, running, recovered } = useCardDisclosure(props, "command");
+  const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
+  const inActiveTurn = isWorking && entry.runId === latestRunId;
   const projected = entry.projectedItem!;
   const environmentStreams = useCommandOutputStreaming(ctx.activeThreadEnvironmentId);
   const source = ctx.turnItemSource;
@@ -125,6 +132,9 @@ export function CommandCard(props: CardProps) {
             failed={outcome === "failed"}
             resize={resize}
           />
+          {outcome === "failed" && !recovered && !inActiveTurn ? (
+            <FixThisButton entry={entry} item={item} streams={streams} />
+          ) : null}
         </div>
       ) : null}
     </div>
