@@ -3893,6 +3893,9 @@ const layerWsRpc = (
                                 ...(input.initialMessage.context === undefined
                                   ? {}
                                   : { context: input.initialMessage.context }),
+                                ...(input.initialMessage.sourcePlanRef === undefined
+                                  ? {}
+                                  : { sourcePlanRef: input.initialMessage.sourcePlanRef }),
                               },
                             }),
                         createdBy: "user",

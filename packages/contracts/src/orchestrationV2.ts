@@ -68,6 +68,7 @@ import {
   OrchestrationGetTurnDiffResult,
 } from "./checkpointDiff.ts";
 import { ModelSelection } from "./modelSelection.ts";
+import { NvStepListEta, NvTimeRange } from "./nv/eta.ts";
 import { ThreadIssueKey, ThreadIssueLink, ThreadIssueLinkSource } from "./issue.ts";
 import {
   ThreadLinkedPullRequest,
@@ -1009,6 +1010,8 @@ export const OrchestrationV2Run = Schema.Struct({
       planId: PlanId,
     }),
   ),
+  /** The mode its message was sent in; the thread's own can change while it waits. */
+  interactionMode: Schema.optional(ProviderInteractionMode),
   delegatedCompletion: Schema.optional(OrchestrationV2DelegatedCompletionCohort),
   workspacePreparation: Schema.optional(OrchestrationV2ThreadLaunchWorkspaceStrategy),
   /** Starts a new provider conversation; earlier runs stay visible but never reach the provider. */
@@ -1876,6 +1879,8 @@ export const OrchestrationV2PlanArtifact = Schema.Union([
     ...OrchestrationV2PlanArtifactBaseFields,
     kind: Schema.Literal("proposed_plan"),
     markdown: Schema.String,
+    /** NV-CODE: how long building it should take. */
+    eta: Schema.optional(NvTimeRange),
   }),
   Schema.Struct({
     ...OrchestrationV2PlanArtifactBaseFields,
@@ -1884,6 +1889,8 @@ export const OrchestrationV2PlanArtifact = Schema.Union([
     explanation: Schema.optional(Schema.String),
     /** The run that sent the latest update; a later turn can update a list another run wrote. */
     reportedByRunId: Schema.optional(RunId),
+    /** NV-CODE: how long its steps took, and the time left. */
+    eta: Schema.optional(NvStepListEta),
   }),
 ]);
 export type OrchestrationV2PlanArtifact = typeof OrchestrationV2PlanArtifact.Type;
@@ -3720,6 +3727,7 @@ export const OrchestrationV2Command = Schema.Union([
         senderThreadId: Schema.optional(ThreadId),
         linkedSender: Schema.optional(OrchestrationV2LinkedSender),
         outputSchema: Schema.optional(Schema.Record(Schema.String, Schema.Json)),
+        sourcePlanRef: Schema.optional(Schema.Struct({ threadId: ThreadId, planId: PlanId })),
         workspaceStrategy: Schema.optional(OrchestrationV2ThreadLaunchWorkspaceStrategy),
       }),
     ),
@@ -4685,6 +4693,8 @@ export const OrchestrationV2ThreadLaunchInput = Schema.Struct({
       text: Schema.String,
       context: Schema.optional(OrchestrationMessageContext),
       attachments: Schema.Array(ChatAttachment),
+      /** The plan this thread builds, which another thread wrote. */
+      sourcePlanRef: Schema.optional(Schema.Struct({ threadId: ThreadId, planId: PlanId })),
     }),
   ),
 });

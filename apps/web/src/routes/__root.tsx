@@ -21,6 +21,7 @@ import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
 import { AppSidebarLayout } from "../components/AppSidebarLayout";
 import { CommandPalette } from "../components/CommandPalette";
 import { ScreenshotModeHost } from "../nv/screenshot/ScreenshotMode";
+import { SourceUpdateHost } from "../nv/update/SourceUpdateHost";
 import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
@@ -237,6 +238,7 @@ function RootRouteBranch() {
         <Outlet />
       </AppSidebarLayout>
       <ScreenshotModeHost />
+      <SourceUpdateHost />
       {/* Beside the layout, so a pop-out does not read the main window's sidebar state. */}
       <ThreadPopoutHost />
     </CommandPalette>

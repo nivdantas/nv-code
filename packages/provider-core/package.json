@@ -28,6 +28,8 @@
     "./server/ModelCatalog": "./src/server/ModelCatalog.ts",
     "./server/nativeProtocolLogging": "./src/server/nativeProtocolLogging.ts",
     "./server/notification": "./src/server/notification.ts",
+    "./server/nv/listTools": "./src/server/nv/listTools.ts",
+    "./server/nv/stepListInstructions": "./src/server/nv/stepListInstructions.ts",
     "./server/orchestrationInstructions": "./src/server/orchestrationInstructions.ts",
     "./server/pathExpansion": "./src/server/pathExpansion.ts",
     "./server/processGroup": "./src/server/processGroup.ts",

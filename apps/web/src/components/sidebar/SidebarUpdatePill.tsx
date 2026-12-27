@@ -15,6 +15,8 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { cn } from "../../lib/utils";
 import { ensureLocalApi } from "../../localApi";
+import { SourceUpdateButton } from "../../nv/update/SourceUpdateButton";
+import { withoutSourceUpdate } from "../../nv/update/sourceUpdateState";
 import { useDesktopUpdateState } from "../../state/desktopUpdate";
 import { usePrimaryManagedPolicy } from "../../state/managedPolicy";
 import { stackedThreadToast, toastManager } from "../ui/toast";
@@ -286,11 +288,16 @@ function ManualUpdateNotice({
 }
 
 export function SidebarUpdatePill() {
-  return <SidebarUpdateControl />;
+  return (
+    <>
+      <SourceUpdateButton />
+      <SidebarUpdateControl />
+    </>
+  );
 }
 
 function SidebarUpdateControl() {
-  const state = useDesktopUpdateState();
+  const state = withoutSourceUpdate(useDesktopUpdateState());
   const gt = useGT();
   const messages = useMessages();
   // The desktop updates this machine, whose policy the primary environment reports.

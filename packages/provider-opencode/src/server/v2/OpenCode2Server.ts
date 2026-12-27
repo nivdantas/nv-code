@@ -1,3 +1,4 @@
+import { withOpenCodeListTool } from "@t3tools/provider-core/server/nv/listTools";
 import { resolveProviderProbeTimeoutMs } from "@t3tools/provider-core/server/snapshotProbe";
 // One OpenCode 2 process serves all directories; share it across instance threads.
 import type { OpenCodeClient } from "@opencode/client/effect";
@@ -67,7 +68,7 @@ const serverEnvironment = (
   password: Redacted.Redacted,
   disableBackgroundCompaction: boolean,
 ): NodeJS.ProcessEnv => {
-  const { OPENCODE_SERVER_PASSWORD: _inherited, ...rest } = environment;
+  const { OPENCODE_SERVER_PASSWORD: _inherited, ...rest } = withOpenCodeListTool(environment);
   const env: NodeJS.ProcessEnv = { ...rest, OPENCODE_PASSWORD: Redacted.value(password) };
   // OpenCode 2.3.1+ precomputes by default. When enabled, leave its own config
   // (including explicit opt-outs) alone. Never replace unrecognized inline config.

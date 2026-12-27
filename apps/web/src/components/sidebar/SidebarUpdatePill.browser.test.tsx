@@ -238,3 +238,47 @@ describe("SidebarChromeFooter at the narrowest sidebar", () => {
     );
   });
 });
+
+describe("NV-CODE updates built from source", () => {
+  it("has one button of its own, beside Update everything", async () => {
+    await page.viewport(1280, 800);
+    const update = nightlyUpdate([]);
+    const nv: DesktopUpdateState["nv"] = {
+      step: null,
+      blocked: null,
+      failure: null,
+      project: "/nv-code",
+      worktree: "/update/nv-code",
+      branch: "nv/update",
+      asksForPassword: false,
+      previous: null,
+      branchNotice: null,
+    };
+    const downloadUpdate = vi.fn(async () => ({ accepted: true, completed: true, state: update }));
+    using _bridge = stubGlobal("desktopBridge", { downloadUpdate });
+    setup({ ...update, nv });
+    await using screen = await render(
+      <SidebarProvider style={{ "--sidebar-width": "13rem" } as CSSProperties}>
+        <Sidebar>
+          <SidebarChromeFooter isElectron />
+        </Sidebar>
+      </SidebarProvider>,
+    );
+    const build = screen.getByRole("button", { name: /Click to build it/ });
+    await expect.element(build).toBeVisible();
+    const footer = build.element().closest('[data-sidebar="footer"]')!;
+    expect(footer.querySelectorAll("[data-sidebar-update]")).toHaveLength(1);
+
+    mocks.hasUpdates = true;
+    mocks.notify();
+    const everything = screen.getByRole("button", { name: "Update everything" });
+    await expect.element(everything).toBeVisible();
+    expect(everything.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+      footer.getBoundingClientRect().right,
+    );
+
+    await userEvent.click(build);
+    expect(downloadUpdate).toHaveBeenCalledOnce();
+    await expect.element(page.getByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+  });
+});

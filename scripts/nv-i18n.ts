@@ -46,7 +46,9 @@ for (const [locale, translations] of Object.entries(overlay)) {
     const source = sourceKey(entry);
     // Only fill strings still in English, so an upstream translation always wins.
     if (sourceKey(catalog[key]) !== source) continue;
-    const translation = Object.hasOwn(translations, source) ? translations[source] : undefined;
+    // `Build [7336bcbb8f716dea]` names one entry, where the same English means other things too.
+    const name = [`${source} [${key}]`, source].find((each) => Object.hasOwn(translations, each));
+    const translation = name === undefined ? undefined : translations[name];
     if (translation === undefined || translation === source) continue;
     catalog[key] =
       typeof entry === "string" || typeof translation !== "string"

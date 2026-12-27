@@ -684,6 +684,8 @@ export interface ProviderAdapterTurnInput {
   readonly providerTurnOrdinal: number;
   readonly restartContinuationOfRunId?: RunId;
   readonly resume?: true;
+  /** This turn builds a proposed plan. */
+  readonly buildsPlan?: boolean;
   readonly attemptId: RunAttemptId;
   readonly rootNodeId: NodeId;
   readonly providerThread: OrchestrationV2ProviderThread;

@@ -57,6 +57,7 @@ import {
 } from "./splitViewStore";
 import { afterPaint } from "../tabs/tabSwitchMotion";
 import { focusComposerInPane } from "./focusComposerInPane";
+import { paneShowingPage } from "./splitPaneFocus";
 import { useSplitPanes } from "./useSplitPanes";
 
 const RESERVED_TOP_SEGMENTS = new Set([
@@ -278,6 +279,17 @@ export function SplitThreadLayout({
       },
     });
   }, [background, router]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a page in the desktop app is drawn outside its pane, so a press in it only reaches the document
+  useEffect(() => {
+    if (!splitVisible) return;
+    const focusPaneOfPage = (event: PointerEvent) => {
+      const side = paneShowingPage(containerRef.current, event.target);
+      if (side !== null) focusPane(side);
+    };
+    document.addEventListener("pointerdown", focusPaneOfPage);
+    return () => document.removeEventListener("pointerdown", focusPaneOfPage);
+  }, [focusPane, splitVisible]);
 
   const handleDividerPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;

@@ -1041,8 +1041,13 @@ export const layer: Layer.Layer<
       if (projection.thread.deletedAt != null || run.status !== "starting") {
         return;
       }
+      // A queued message keeps the mode it was sent in.
+      const interactionMode = run.interactionMode ?? projection.thread.interactionMode;
       const resolvePolicy = runtimePolicy
-        .resolve({ thread: projection.thread, modelSelection: run.modelSelection })
+        .resolve({
+          thread: { ...projection.thread, interactionMode },
+          modelSelection: run.modelSelection,
+        })
         .pipe(Effect.result);
       // A project can gain folders while queued. Check the actual grants before any startup
       // writes and use that same policy so a removed folder stays revoked.
@@ -3224,7 +3229,7 @@ export const layer: Layer.Layer<
         startedAt: now,
         startedModes: {
           runtimeMode: projection.thread.runtimeMode,
-          interactionMode: projection.thread.interactionMode,
+          interactionMode,
         },
       };
       const runningRootNode: OrchestrationV2ExecutionNode = {
@@ -3744,11 +3749,19 @@ export const layer: Layer.Layer<
       const deliverySession = carriesPendingContext
         ? makeDeliverySession(session, startWithHandoffs)
         : session;
+      // Tells the adapter this turn builds a plan.
+      const turnSession: typeof deliverySession =
+        run.sourcePlanRef === undefined
+          ? deliverySession
+          : {
+              ...deliverySession,
+              startTurn: (turn) => deliverySession.startTurn({ ...turn, buildsPlan: true }),
+            };
       return runExecution.startRootRun({
         commandId: CommandId.make(`command:effect:provider-turn.start:${run.id}`),
         appThread: projection.thread,
         providerSessionId,
-        session: deliverySession,
+        session: turnSession,
         run: runningRun,
         rootNode: runningRootNode,
         checkpointScope,

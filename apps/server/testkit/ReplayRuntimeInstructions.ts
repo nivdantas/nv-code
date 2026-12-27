@@ -1,12 +1,28 @@
 import type { ProviderReplayTranscript } from "@t3tools/contracts/orchestrationV2";
 import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 
+import { STEP_LIST_INSTRUCTIONS } from "@t3tools/provider-core/server/nv/stepListInstructions";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
+
+/** Muse recordings hold upstream's instructions as text, and NV-CODE's step list comes after them. */
+const withStepListInstructions = <T>(value: T): T => {
+  const end = "</pull_request_linking>";
+  const add = (part: unknown): unknown =>
+    typeof part === "string"
+      ? part.replaceAll(end, `${end}\n\n${STEP_LIST_INSTRUCTIONS}`)
+      : Array.isArray(part)
+        ? part.map(add)
+        : isRecord(part)
+          ? Object.fromEntries(Object.entries(part).map(([key, entry]) => [key, add(entry)]))
+          : part;
+  return add(value) as T;
+};
 
 export function materializeReplayTranscriptRuntimeInstructions(
   transcript: ProviderReplayTranscript,
   runtime: { readonly driver: ProviderDriverKind; readonly model: string },
 ): ProviderReplayTranscript {
+  if (runtime.driver === "muse") return withStepListInstructions(transcript);
   const harness =
     runtime.driver === "cursor"
       ? "Cursor"

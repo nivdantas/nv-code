@@ -244,6 +244,7 @@ import * as ServerConfig from "../../config.ts";
 import { NativeTelemetryClient } from "../../resourceTelemetry/NativeTelemetryClient.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
 import * as ProcessRunner from "../../processRunner.ts";
+import { makeCurrentClaudeTasks } from "../../nv/plan/currentClaudeTasks.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
@@ -7588,6 +7589,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
         const taskListsByNativeThread = yield* Ref.make(
           new Map<string, ClaudeTaskList | undefined>(),
         );
+        const currentClaudeTasks = makeCurrentClaudeTasks();
         const providerRetries = yield* Ref.make(
           new Map<OrchestrationV2ProviderTurn["id"], ActiveClaudeProviderRetry>(),
         );
@@ -15060,12 +15062,24 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 taskListsByNativeThread,
                 new Map(taskLists).set(liveQuery.nativeThreadId, taskList ?? knownTaskList),
               );
-              if (taskList !== undefined) {
+              const currentTasks =
+                taskList &&
+                currentClaudeTasks({
+                  threadId: context.input.threadId,
+                  turnId: context.providerTurnId,
+                  buildsPlan: context.input.buildsPlan,
+                  toolName: toolCall.toolName,
+                  createdId:
+                    claudeTaskString(claudeTaskField(outputValue, "task"), "id") ??
+                    claudeCreatedTaskFromText(outputValue)?.id,
+                  tasks: taskList,
+                });
+              if (currentTasks) {
                 yield* emitClaudePlanProjection({
                   context,
                   nativeItemId: `claude-tasks:${context.providerTurnId}`,
                   kind: "todo_list",
-                  steps: claudeTaskSteps(taskList),
+                  steps: claudeTaskSteps(currentTasks),
                 }).pipe(Effect.orDie);
               }
             }

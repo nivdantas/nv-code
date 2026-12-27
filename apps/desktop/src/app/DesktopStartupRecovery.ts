@@ -14,6 +14,7 @@ import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { m } from "../i18n/messages.ts";
+import { goBackText, NvUpdates, type PreviousVersion } from "../nv/updates/NvUpdates.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import type { BackendStartupFailure } from "../backend/DesktopBackendManager.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
@@ -37,7 +38,7 @@ export type StartupRecoveryOffer =
   | { readonly _tag: "Releases" }
   | { readonly _tag: "ManagedPolicy" };
 
-const STARTUP_RECOVERY_ACTIONS = ["update", "releases", "copy", "quit"] as const;
+const STARTUP_RECOVERY_ACTIONS = ["update", "releases", "go-back", "copy", "quit"] as const;
 type StartupRecoveryAction = (typeof STARTUP_RECOVERY_ACTIONS)[number];
 
 // Even a build that failed before readiness may have migrated the database past the last good version.
@@ -120,8 +121,16 @@ function buildStartupRecoveryHtml(input: {
   readonly failure: BackendStartupFailure;
   readonly offer: StartupRecoveryOffer;
   readonly logDir: string;
+  readonly previous: PreviousVersion | null;
 }): string {
-  const offer = describeOffer(input.offer);
+  const { previous } = input;
+  // The releases page is T3 Code's, and an app that can go back builds its own updates.
+  const offer =
+    previous !== null && input.offer._tag === "Releases"
+      ? { text: "", action: "" }
+      : describeOffer(input.offer);
+  const description = previous === null ? offer.text : `${offer.text} ${goBackText(previous)}`;
+  const goBack = previous === null ? "" : actionLink("go-back", `Go back to ${previous.version}`);
   const output = input.failure.output.trim();
   const footer =
     input.failure.kind === "incompatible-database"
@@ -133,8 +142,8 @@ function buildStartupRecoveryHtml(input: {
   return renderHtml(recoveryTemplate, {
     title,
     reason: escapeHtml(input.failure.reason),
-    description: escapeHtml(offer.text),
-    action: offer.action,
+    description: escapeHtml(description.trim()),
+    action: `${offer.action}${goBack}`,
     copy: actionLink("copy", m(msg("Copy details"))),
     quit: actionLink("quit", m(msg({ context: "button, quits the app" })`Quit`)),
     output: escapeHtml(output.length > 0 ? output : m(msg("The server wrote no output."))),
@@ -171,6 +180,8 @@ export const listen: Effect.Effect<
   let backendHasStarted = false;
   const { latest, changes: updateChanges } = yield* updates.subscribe;
   const updateStateRef = yield* Ref.make(latest);
+  const nvUpdates = yield* Effect.serviceOption(NvUpdates);
+  const previous = Option.isSome(nvUpdates) ? yield* nvUpdates.value.previousVersion : null;
 
   const offer = Effect.all([Ref.get(updateStateRef), Ref.get(failureRef)]).pipe(
     Effect.map(([state, failure]) =>
@@ -187,6 +198,7 @@ export const listen: Effect.Effect<
       failure: failure.value,
       offer: yield* offer,
       logDir: environment.logDir,
+      previous,
     });
     if ((yield* Ref.getAndSet(renderedHtmlRef, html)) === html) return;
     void window.value.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
@@ -214,6 +226,9 @@ export const listen: Effect.Effect<
       }
       case "releases":
         yield* electronShell.openExternal(RELEASES_URL);
+        return;
+      case "go-back":
+        if (Option.isSome(nvUpdates)) yield* nvUpdates.value.goBack;
         return;
       case "copy": {
         const failure = yield* Ref.get(failureRef);

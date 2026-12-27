@@ -92,6 +92,8 @@ import {
 import { chatMarkdownClipboardPayload } from "@t3tools/shared/markdownClipboard";
 import type { ChatMarkdownContextReference } from "../ChatMarkdown";
 import { cn } from "~/lib/utils";
+import { BuildMessageRow } from "~/nv/plan/BuildMessageRow";
+import { planFromBuildPrompt } from "~/nv/plan/planPrompt";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
@@ -417,6 +419,10 @@ export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mes
         </>
       ) : resolveUserMessagePresentation(row.message).attribution === "automation" ? (
         <AutomationMessageRow row={row} note={note} />
+      ) : planFromBuildPrompt(row.message.text) !== null ? (
+        <BuildMessageRow row={row}>
+          {(shown) => <UserTimelineRow row={shown} note={note} />}
+        </BuildMessageRow>
       ) : (
         <UserTimelineRow row={row} note={note} />
       )}

@@ -8,6 +8,7 @@ import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "../i18n/messages";
+import { sourceUpdateLabel } from "../nv/update/sourceUpdateLabels";
 import { channelSwitchLabel } from "./sidebar/updateEverything.logic";
 
 export type DesktopUpdateButtonAction = "download" | "install" | "none";
@@ -128,6 +129,8 @@ export function getDesktopUpdateButtonTooltip(
       msg`Update ${{ version: state.notAppliedVersion }} did not apply. Click to retry.`,
     );
   }
+  const sourceLabel = sourceUpdateLabel(state, resolve);
+  if (sourceLabel !== null) return sourceLabel;
   if (
     (state.status === "available" || state.status === "error") &&
     state.errorContext === "download" &&

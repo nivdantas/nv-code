@@ -93,6 +93,9 @@ import {
   RESET_THREAD_DETAILS_ITEMS,
 } from "../chat/threadDetailsItems";
 import { isMacPlatform } from "../../lib/utils";
+import { PreviousVersionSettingsRow } from "../../nv/update/PreviousVersionSettingsRow";
+import { sourceUpdateButtonLabel } from "../../nv/update/sourceUpdateLabels";
+import { useSourceUpdateAction } from "../../nv/update/useSourceUpdateAction";
 import {
   useEnvironmentProvidersIgnoringCheckedAt,
   useEnvironments,
@@ -230,9 +233,11 @@ function AboutVersionSection() {
         ),
     ).length;
 
+  const runSourceUpdate = useSourceUpdateAction(updateState);
   const handleButtonClick = async () => {
     const bridge = window.desktopBridge;
     if (!bridge) return;
+    if (runSourceUpdate) return runSourceUpdate();
 
     const action = updateState ? resolveDesktopUpdateButtonAction(updateState) : "none";
 
@@ -303,7 +308,10 @@ function AboutVersionSection() {
     ...(appOffTrack ? {} : { "up-to-date": gt`Up to Date` }),
   };
   const buttonLabel =
-    actionLabel[action] ?? statusLabel[updateState?.status ?? ""] ?? gt`Check for Updates`;
+    (updateState && sourceUpdateButtonLabel(updateState, messages)) ??
+    actionLabel[action] ??
+    statusLabel[updateState?.status ?? ""] ??
+    gt`Check for Updates`;
   const description =
     updateState?.status === "manual" && updateState.availableVersion && !updatesDenial ? (
       <>
@@ -352,7 +360,9 @@ function AboutVersionSection() {
           </Tooltip>
         }
       />
-      {hasDesktopBridge ? (
+      {updateState?.nv ? (
+        <PreviousVersionSettingsRow nv={updateState.nv} />
+      ) : hasDesktopBridge ? (
         <SettingsRow
           {...setting("update-track")}
           description={

@@ -69,7 +69,7 @@ import { clampManagedRuntimeMode } from "@t3tools/contracts/managedPolicy";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import type { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import type {
@@ -180,6 +180,11 @@ import {
 } from "./composerContextUndo";
 import { ComposerBanner } from "./ComposerBanner";
 import { ReadAloudBar } from "./ReadAloudBar";
+import { usePlanModeSwitch, useTurnInOtherMode } from "~/nv/plan/planMode";
+import { PlanModeSwitch } from "~/nv/plan/PlanModeSwitch";
+import { PlanReadyBar, usePlanToRefine } from "~/nv/plan/PlanReadyBar";
+import { TaskProgressBar } from "~/nv/plan/TaskProgressBar";
+import type { BuildPlan } from "~/nv/plan/useBuildPlan";
 import { composerMainSurfaceClassName } from "./ComposerSurface";
 import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -511,6 +516,9 @@ export interface ChatComposerHandle {
     selectedProvider: ProviderDriverKind;
     selectedModel: string;
     selectedProviderModels: ReadonlyArray<ServerProvider["models"][number]>;
+    interactionMode: ProviderInteractionMode;
+    /** Null when the provider cannot plan. */
+    togglePlanMode: (() => void) | null;
     shownPendingApprovalIds: ReadonlyArray<RuntimeRequestId>;
   };
   validateProviderInput: (providerInput: string) => boolean;
@@ -649,6 +657,8 @@ export interface ChatComposerProps {
     },
   ) => void;
   onResume: () => void;
+  /** Unset where a message goes to another agent, which plans on its own. */
+  onBuildPlan: BuildPlan | undefined;
   onInterrupt: () => void;
   onSelectActivePendingUserInputOption: (questionId: string, optionValue: string) => boolean;
   onAdvanceActivePendingUserInput: () => void;
@@ -782,7 +792,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     isRevertingCheckpoint = false,
     sendDisabledReason: externalSendDisabledReason,
     isPreparingWorktree,
-    canSteer,
+    canSteer: turnTakesSteers,
     environmentUnavailable,
     activePendingApproval: incomingPendingApproval,
     pendingApprovals,
@@ -1388,6 +1398,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         (multipleModelSelections === null ? providerSendBlockReason : null)));
   const isSendDisabled = sendDisabledReason !== null;
   const selectedProviderStatus = selectedProviderEntry?.snapshot ?? null;
+  const planMode = usePlanModeSwitch({
+    target: composerDraftTarget,
+    provider: props.onBuildPlan === undefined ? null : selectedProviderStatus,
+    threadMode: activeThread?.interactionMode,
+    isDraftThread: routeKind === "draft",
+  });
+  const canSteer = !useTurnInOtherMode(routeThreadRef, planMode.mode) && turnTakesSteers;
+  const planToRefine = usePlanToRefine(routeThreadRef, planMode, activeThread?.interactionMode);
   const selectedProviderSkills = selectedProviderStatus
     ? resolveProviderSkillsForCwd(selectedProviderStatus, gitCwd)
     : NO_PROVIDER_SKILLS;
@@ -1603,6 +1621,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     forkAvailable: props.onForkLatest !== undefined,
     secretAvailable: canStorePastedSecrets && !requiresSelections,
     freshSessionAvailable: props.onFreshSession !== undefined,
+    planMode: planMode.available ? planMode.mode : null,
     compactSlashCommandAvailable,
     slashCommandAtPromptStart,
     selectedProvider,
@@ -2735,6 +2754,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }
         return;
       }
+      if (item.command === "plan") {
+        const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
+          expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
+        });
+        if (applied) {
+          setComposerHighlightedItemId(null);
+          planMode.toggle();
+        }
+        return;
+      }
       if (item.command === "secret") {
         const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
           expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
@@ -3343,7 +3372,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     !isComposerApprovalState &&
     !activePendingProgress &&
     !projectSelectionRequired &&
-    !showProviderUnavailable
+    !showProviderUnavailable &&
+    planMode.mode !== "plan"
       ? promptSuggestion
       : null;
 
@@ -3376,6 +3406,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       isSoftwareKeyboardOpen,
       hasSoftwareKeyboard,
       isLiteralPendingAnswer,
+      togglePlanMode: planMode.available ? planMode.toggle : null,
       readPromptHistory,
       canRecallPromptHistory,
       pendingPromptHistoryRef,
@@ -4898,6 +4929,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         selectedProvider,
         selectedModel,
         selectedProviderModels,
+        interactionMode: planMode.mode,
+        togglePlanMode: planMode.available ? planMode.toggle : null,
       }),
       setMultipleModelSelections,
       validateProviderInput: (providerInput: string) => {
@@ -5140,6 +5173,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />
           <ReadAloudBar />
+          <TaskProgressBar threadRef={routeThreadRef} />
+          {props.onBuildPlan && planToRefine !== null ? (
+            <PlanReadyBar
+              plan={planToRefine}
+              onBuild={props.onBuildPlan}
+              disabled={!canOperateThread || isSendBusy || primaryActionEnvironmentUnavailable}
+            />
+          ) : null}
           {showComposerTopDrawer ? (
             <ComposerBanner.Attachment>
               <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
@@ -5430,7 +5471,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             ? gt`Choose a project above to start a thread`
                             : showProviderUnavailable
                               ? gt`Enable a provider in Settings to send a message`
-                              : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
+                              : planToRefine !== null
+                                ? gt`Type to change the plan, or press Build`
+                                : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
                     }
                     placeholderSuffix={
                       offeredPromptSuggestion !== null ? (
@@ -5531,6 +5574,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 )}
               >
                 {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                <PlanModeSwitch planMode={planMode} />
                 {keys.length > 0 ? (
                   <Button
                     type="button"
