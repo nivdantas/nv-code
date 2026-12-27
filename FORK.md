@@ -55,6 +55,8 @@ The singleton hooks live in `server.ts` (which also starts Orchestrator compacti
 
 Orchestrator protections also cover project and workspace cleanup through `ProjectService.ts`, `ThreadDeletion.ts` and `storageCleanup.ts`. Their regression tests are `ProjectService.deletion.test.ts` and `storageCleanup.test.ts`. Historical search authorization is covered by `apps/server/src/mcp/toolkits/core.test.ts`.
 
+CI runners: `ci.yml` and `mobile-fingerprint-check.yml` run on GitHub's own runners, which are free for public repositories. Upstream's `blacksmith-*` labels never start here, because Blacksmith serves only repositories that belong to an organization: a job that asks for one waits 24 hours and is cancelled. When an upstream update adds a job to either file, change its label to `ubuntu-24.04` or `macos-26`.
+
 Diff reviews: `GitVcsDriverCore.ts` compares a branch with the closest of several merge bases through `apps/server/src/nv/vcs/closestMergeBase.ts`, and lists only commits missing from all of them.
 
 The upstream coordinator branch is still separate from the main baseline. Its imported files and merge resolutions also appear in the touch-point check:
