@@ -414,6 +414,14 @@ export function commandIndicatesFailure(command: {
   );
 }
 
+/**
+ * Whether a command's output is Claude Code's notice that it left the foreground still running,
+ * so the command did not finish even though its item says it completed.
+ */
+export function commandMovedToBackground(output: string | undefined): boolean {
+  return /^Command [^\n]*background/u.test(output ?? "");
+}
+
 export interface ToolOutputImage {
   readonly mimeType: string;
   readonly data?: string;
