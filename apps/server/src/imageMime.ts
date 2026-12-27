@@ -3,6 +3,7 @@ import * as Mime from "effect/http/Mime";
 
 const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
   "image/avif": ".avif",
+  // lab: a second push to the pull request
   "image/bmp": ".bmp",
   "image/gif": ".gif",
   "image/heic": ".heic",
