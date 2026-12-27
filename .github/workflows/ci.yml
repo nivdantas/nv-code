@@ -13,8 +13,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer push replaces an older run on the trunk too. Full runs queued behind each
+  # other would fill the account's 20 job slots and hold up pull requests.
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # Skips jobs a pull request cannot affect: a web change does not run the
