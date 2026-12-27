@@ -4,12 +4,13 @@ import { ListChecksIcon } from "lucide-react";
 import { useId, useState } from "react";
 
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
+import { TimeLeftText } from "~/nv/eta/TimeEstimate";
 import { useQuietThreadShell, useThreadStructureValue } from "~/state/entities";
 import { textDirection } from "~/textDirection";
 import { selectLiveTaskProgress } from "./taskProgress";
 import { TaskStepList } from "./TaskStepList";
 
-/** Above the composer while the agent works through a step list: how far it is, and on what. */
+/** Above the composer while an agent works through a step list: how far it is, and the time left. */
 export function TaskProgressBar({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const listId = useId();
@@ -51,6 +52,9 @@ export function TaskProgressBar({ threadRef }: { readonly threadRef: ScopedThrea
             </span>
           </ComposerBanner.Content>
           <ComposerBanner.Actions>
+            {progress.timeLeft === null ? null : (
+              <TimeLeftText environmentId={threadRef.environmentId} timeLeft={progress.timeLeft} />
+            )}
             <ComposerBanner.ToggleIcon expanded={expanded} />
           </ComposerBanner.Actions>
         </ComposerBanner.Row>

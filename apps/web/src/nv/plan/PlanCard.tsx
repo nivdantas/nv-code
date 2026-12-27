@@ -31,7 +31,10 @@ export function PlanCard({ planId, ...card }: { readonly planId: PlanId } & Plan
         <ProposedPlanCard
           {...card}
           footer={
-            <BuildAction plan={{ id: planId, markdown: card.planMarkdown }} busy={state.busy} />
+            <BuildAction
+              plan={{ id: planId, markdown: card.planMarkdown, eta: state.eta }}
+              busy={state.busy}
+            />
           }
         />
       );
@@ -56,7 +59,7 @@ function BuildAction({ plan, busy }: { readonly plan: PlanToBuild; readonly busy
   const { isWorking } = use(TimelineRowActivityCtx);
   if (!ctx.canOperateThread || ctx.onBuildPlan === undefined) return null;
   return (
-    <div className="mt-4 flex justify-end">
+    <div className="mt-4 flex items-center justify-end gap-3">
       <BuildPlanButton plan={plan} onBuild={ctx.onBuildPlan} disabled={busy || isWorking} />
     </div>
   );

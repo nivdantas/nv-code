@@ -1,0 +1,250 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { assert, describe, it } from "@effect/vitest";
+import {
+  NodeId,
+  PlanId,
+  ProjectId,
+  ProviderSessionId,
+  RunId,
+  RuntimeRequestId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2PlanStep } from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as TestClock from "effect/testing/TestClock";
+
+import * as ServerConfig from "../../config.ts";
+import * as EventSink from "../../orchestration-v2/EventSink.ts";
+import * as EventStore from "../../orchestration-v2/EventStore.ts";
+import * as ProjectionStore from "../../orchestration-v2/ProjectionStore.ts";
+import * as ProviderEventIngestor from "../../orchestration-v2/ProviderEventIngestor.ts";
+import * as ThreadCommandExecutor from "../../orchestration-v2/ThreadCommandExecutor.ts";
+import * as SqlitePersistence from "../../persistence/Sqlite.ts";
+import * as ProviderInstanceRegistry from "../../provider/ProviderInstanceRegistry.ts";
+import * as GitVcsDriver from "../../vcs/GitVcsDriver.ts";
+import * as TimeEstimates from "./TimeEstimates.ts";
+
+const threadId = ThreadId.make("thread:eta");
+const runId = RunId.make("run:eta");
+const providerInstanceId = ProviderInstanceId.make("codex");
+const driver = ProviderDriverKind.make("codex");
+
+const layer = (() => {
+  const database = SqlitePersistence.layerMemory;
+  const stores = Layer.merge(
+    EventStore.layer,
+    ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layer)),
+  ).pipe(Layer.provide(database));
+  const git = GitVcsDriver.layer.pipe(
+    Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "nv-eta-" })),
+    Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  );
+  return ProviderEventIngestor.layer.pipe(
+    Layer.provide(TimeEstimates.layer),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        database,
+        stores,
+        EventSink.layer.pipe(Layer.provide(Layer.mergeAll(stores, database))),
+        IdAllocator.layer,
+        ThreadCommandExecutor.layer,
+        ProviderInstanceRegistry.layerEmpty,
+      ).pipe(Layer.provideMerge(git)),
+    ),
+  );
+})();
+
+const createThread = Effect.gen(function* () {
+  const now = yield* DateTime.now;
+  const idAllocator = yield* IdAllocator.IdAllocatorV2;
+  const eventSink = yield* EventSink.EventSinkV2;
+  yield* eventSink.write({
+    events: [
+      {
+        id: yield* idAllocator.allocate.event({ threadId }),
+        type: "thread.created",
+        threadId,
+        occurredAt: now,
+        payload: {
+          createdBy: "user",
+          creationSource: "web",
+          id: threadId,
+          projectId: ProjectId.make("project:eta"),
+          title: "Time left",
+          providerInstanceId,
+          modelSelection: { instanceId: providerInstanceId, model: "test" },
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          branch: null,
+          worktreePath: null,
+          branchPullRequest: null,
+          activeOrderKey: null,
+          activeProviderThreadId: null,
+          lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
+          forkedFrom: null,
+          createdAt: now,
+          updatedAt: now,
+          archivedAt: null,
+          settledOverride: null,
+          settledAt: null,
+          lastVisitedAt: null,
+          deletedAt: null,
+        },
+      },
+    ],
+  });
+});
+
+const ingest = Effect.fnUntraced(function* (
+  event: ProviderEventIngestor.ProviderEventIngestInput["event"],
+) {
+  const ingestor = yield* ProviderEventIngestor.ProviderEventIngestorV2;
+  const [stored] = yield* ingestor.ingestNormalized({
+    providerSessionId: ProviderSessionId.make("provider-session:eta"),
+    providerInstanceId,
+    threadId,
+    runId,
+    event,
+  });
+  return stored?.event;
+});
+
+/** The list as an agent sends it, with this many of its four steps done. */
+const listSteps = (done: number): ReadonlyArray<OrchestrationV2PlanStep> =>
+  ["[read S] Look", "[edit M] Change", "[test M] Try", "Say so"].map((text, index) => ({
+    id: `${index + 1}`,
+    text,
+    status: index < done ? "completed" : index === done ? "running" : "pending",
+  }));
+
+const report = Effect.fnUntraced(function* (list: string, done: number) {
+  const event = yield* ingest({
+    type: "plan.updated",
+    driver,
+    plan: {
+      id: PlanId.make(`plan:thread:eta:provider:codex:run:eta:${list}`),
+      threadId,
+      runId,
+      nodeId: NodeId.make(`node:${list}`),
+      kind: "todo_list",
+      status: "active",
+      steps: listSteps(done),
+    },
+  });
+  assert(event?.type === "plan.updated" && event.payload.kind === "todo_list");
+  return event.payload;
+});
+
+const waitForApproval = Effect.fnUntraced(function* (minutes: number) {
+  const createdAt = yield* DateTime.now;
+  const request = {
+    id: RuntimeRequestId.make("request:eta"),
+    nodeId: NodeId.make("node:request"),
+    providerTurnId: null,
+    nativeRequestRef: null,
+    kind: "command",
+    responseCapability: { type: "not_resumable", reason: "test" },
+    createdAt,
+  } as const;
+  const send = (answer: { status: "pending" | "resolved"; resolvedAt: DateTime.Utc | null }) =>
+    ingest({
+      type: "runtime_request.updated",
+      driver,
+      threadId,
+      runtimeRequest: { ...request, ...answer },
+    });
+  yield* send({ status: "pending", resolvedAt: null });
+  yield* TestClock.adjust(`${minutes} minutes`);
+  yield* send({ status: "resolved", resolvedAt: yield* DateTime.now });
+});
+
+describe("time left", () => {
+  it.effect("learns from finished lists, without the time the user took to answer", () =>
+    Effect.gen(function* () {
+      yield* createThread;
+      // Lists that take one to three minutes a step.
+      for (let list = 1; list <= 11; list += 1) {
+        const first = yield* report(`past-${list}`, 0);
+        assert.isUndefined(first.eta?.estimates[0]?.range, "too early to say");
+        for (let done = 1; done <= 4; done += 1) {
+          yield* TestClock.adjust(`${1 + ((list + done) % 3)} minutes`);
+          yield* report(`past-${list}`, done);
+        }
+      }
+
+      const started = yield* report("now", 0);
+      const range = started.eta?.estimates[0]?.range;
+      assert(range !== undefined);
+      // Four steps of two minutes, give or take.
+      assert.isBelow(range.lowMs, 8 * 60_000);
+      assert.isAbove(range.highMs, 8 * 60_000);
+
+      yield* TestClock.adjust("1 minute");
+      yield* waitForApproval(45);
+      yield* TestClock.adjust("1 minute");
+      const next = yield* report("now", 1);
+      assert.equal(next.eta?.steps[0]?.workedMs, 2 * 60_000);
+      const estimates = next.eta?.estimates ?? [];
+      assert.deepEqual(
+        estimates.map(({ done, workedMs }) => ({ done, workedMs })),
+        [
+          { done: 0, workedMs: 0 },
+          { done: 1, workedMs: 2 * 60_000 },
+        ],
+      );
+      assert.isBelow(estimates[1]!.range!.highMs, range.highMs);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("keeps what the agent said about a step out of sight", () =>
+    Effect.gen(function* () {
+      yield* createThread;
+      const list = yield* report("tags", 0);
+      const texts = ["Look", "Change", "Try", "Say so"];
+      assert.deepEqual(
+        list.steps.map((step) => step.text),
+        texts,
+      );
+      assert.deepEqual(
+        list.eta?.steps.map((step) => step.tag),
+        ["read S", "edit M", "test M", undefined],
+      );
+
+      const now = yield* DateTime.now;
+      const row = yield* ingest({
+        type: "turn_item.updated",
+        driver,
+        turnItem: {
+          type: "todo_list",
+          id: TurnItemId.make("item:eta"),
+          planId: list.id,
+          steps: listSteps(0),
+          threadId,
+          runId,
+          nodeId: list.nodeId,
+          providerThreadId: null,
+          providerTurnId: null,
+          nativeItemRef: null,
+          parentItemId: null,
+          ordinal: 1,
+          status: "completed",
+          title: null,
+          startedAt: now,
+          completedAt: now,
+          updatedAt: now,
+        },
+      });
+      assert(row?.type === "turn-item.updated" && row.payload.type === "todo_list");
+      assert.deepEqual(
+        row.payload.steps.map((step) => step.text),
+        texts,
+      );
+    }).pipe(Effect.provide(layer)),
+  );
+});

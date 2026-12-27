@@ -14,6 +14,7 @@ import {
   useComposerDraftStore,
 } from "~/composerDraftStore";
 import { cn } from "~/lib/utils";
+import { TimeLeftText } from "~/nv/eta/TimeEstimate";
 import { useAgentActivity } from "~/nv/plan/agentActivity";
 import { selectReadyPlan } from "~/nv/plan/planBuild";
 import { selectLiveTaskProgress } from "~/nv/plan/taskProgress";
@@ -81,6 +82,7 @@ export function FloatingComposerPill({
   if (working && !worked) setWorked(true);
 
   const waiting = waitingFor !== null;
+  const timeLeft = waiting || sent ? null : (progress?.timeLeft ?? null);
   const [topic, detail] = ((): [string, string?] => {
     if (waitingFor === "approval") return [gt`Needs your approval`];
     if (waitingFor === "answer") return [gt`Needs your answer`];
@@ -131,6 +133,12 @@ export function FloatingComposerPill({
               >
                 {detail}
               </span>
+            </>
+          )}
+          {timeLeft === null ? null : (
+            <>
+              <span aria-hidden>·</span>
+              <TimeLeftText environmentId={threadRef.environmentId} timeLeft={timeLeft} />
             </>
           )}
         </Button>

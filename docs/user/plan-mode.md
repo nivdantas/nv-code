@@ -24,3 +24,11 @@ When an agent works through a list of steps, a line above the message box on web
 - The agent decides when to write a list, so short tasks often have none.
 - Claude only writes lists after you turn them on. See [Task lists](./providers-claude.md#steering-usage-limits-and-tasks).
 - Unfinished steps carry on into your next message. Once every step is done, the next message starts a new list.
+
+## See how long it will take
+
+The same line shows how long the rest should take, such as **~5–15 min left**. The estimate comes from how long that agent's earlier steps took, without the time it waited for your answers.
+
+- It appears once the agent has finished about a dozen lists. Each agent learns from its own.
+- About six in ten estimates are right. The range narrows as steps finish, and grows when a step runs long.
+- Once the agent has also built about ten plans, a plan shows the time it should take beside **Build**.

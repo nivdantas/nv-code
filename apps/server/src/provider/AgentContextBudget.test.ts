@@ -3,6 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import { STEP_TAG_INSTRUCTIONS } from "@t3tools/provider-core/server/nv/stepTagInstructions";
 import * as SecretResolverCore from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
@@ -315,7 +316,9 @@ const layerAdvertisedTools = McpHttpServer.layerTools.pipe(
   Layer.provide(Layer.mock(BotService.BotService)({})),
 );
 
-const utf8Bytes = (text: string) => Buffer.byteLength(text, "utf8");
+// Upstream changes the budget almost daily, so NV-CODE's own line stays out of its numbers.
+const utf8Bytes = (text: string) =>
+  Buffer.byteLength(text.replace(`${STEP_TAG_INSTRUCTIONS}\n`, ""), "utf8");
 
 const claudeSystemAppend = () => {
   const { systemPrompt } = makeClaudeQueryOptions({

@@ -68,6 +68,7 @@ import {
   OrchestrationGetTurnDiffResult,
 } from "./checkpointDiff.ts";
 import { ModelSelection } from "./modelSelection.ts";
+import { NvStepListEta, NvTimeRange } from "./nv/eta.ts";
 import { ThreadIssueKey, ThreadIssueLink, ThreadIssueLinkSource } from "./issue.ts";
 import {
   ThreadLinkedPullRequest,
@@ -1876,6 +1877,8 @@ export const OrchestrationV2PlanArtifact = Schema.Union([
     ...OrchestrationV2PlanArtifactBaseFields,
     kind: Schema.Literal("proposed_plan"),
     markdown: Schema.String,
+    /** NV-CODE: how long building it should take. */
+    eta: Schema.optional(NvTimeRange),
   }),
   Schema.Struct({
     ...OrchestrationV2PlanArtifactBaseFields,
@@ -1884,6 +1887,8 @@ export const OrchestrationV2PlanArtifact = Schema.Union([
     explanation: Schema.optional(Schema.String),
     /** The run that sent the latest update; a later turn can update a list another run wrote. */
     reportedByRunId: Schema.optional(RunId),
+    /** NV-CODE: how long its steps took, and the time left. */
+    eta: Schema.optional(NvStepListEta),
   }),
 ]);
 export type OrchestrationV2PlanArtifact = typeof OrchestrationV2PlanArtifact.Type;

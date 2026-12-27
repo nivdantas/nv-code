@@ -12731,6 +12731,8 @@
   "c7f05b9224ce2112": "Niveau le plus bas",
   "ea335d52c735b3be": "Filtrer par ordinateur",
   "a65ad03dda72be9a": "Tous",
+  "9155c989fdbb5e14": ["encore ~", ["range"]],
+  "a85904be1ef29ac4": ["durée : ~", ["range"]],
   "74d237ab73571150": "Masquer la discussion",
   "5fd9898bcaca35a0": "Masquer la discussion (Esc)",
   "df86d0973b334280": "Attend votre approbation",

@@ -13425,6 +13425,8 @@
   "c7f05b9224ce2112": "Najniższy poziom",
   "ea335d52c735b3be": "Filtruj według komputera",
   "a65ad03dda72be9a": "Wszystkie",
+  "9155c989fdbb5e14": ["pozostało ~", ["range"]],
+  "a85904be1ef29ac4": ["zajmie ~", ["range"]],
   "74d237ab73571150": "Ukryj czat",
   "5fd9898bcaca35a0": "Ukryj czat (Esc)",
   "df86d0973b334280": "Wymaga Twojego zatwierdzenia",

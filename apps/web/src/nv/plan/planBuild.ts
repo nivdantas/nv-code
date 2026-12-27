@@ -4,13 +4,12 @@ import type { OrchestrationV2PlanArtifact } from "@t3tools/contracts/orchestrati
 
 import { findLatestTaskList } from "~/session-logic";
 import { isOpenRun, type TaskProgress, taskProgress } from "./taskProgress";
+import type { PlanToBuild } from "./useBuildPlan";
 
 type ProposedPlan = Extract<OrchestrationV2PlanArtifact, { readonly kind: "proposed_plan" }>;
 type Run = ThreadStructure["runs"][number];
 
-export interface ReadyPlan {
-  readonly id: PlanId;
-  readonly markdown: string;
+export interface ReadyPlan extends PlanToBuild {
   /** The agent wrote it in its last turn, so it is what the thread is waiting on. */
   readonly fromLatestRun: boolean;
 }
@@ -25,7 +24,7 @@ export interface PlanBuild {
 export type PlanState =
   /** An older version, or a plan another thread owns. */
   | { readonly kind: "idle" }
-  | { readonly kind: "ready"; readonly busy: boolean }
+  | { readonly kind: "ready"; readonly busy: boolean; readonly eta: ProposedPlan["eta"] }
   | { readonly kind: "built-elsewhere" }
   | PlanBuild;
 
@@ -67,6 +66,7 @@ export function selectReadyPlan(structure: ThreadStructure | null): ReadyPlan | 
   return {
     id: plan.id,
     markdown: plan.markdown,
+    eta: plan.eta,
     fromLatestRun: plan.runId !== null && plan.runId === latestRun?.id,
   };
 }
@@ -147,7 +147,7 @@ export function planState(structure: ThreadStructure | null, planId: PlanId): Pl
   if (build !== null) return build;
   if (plan.status === "completed") return { kind: "built-elsewhere" };
   return plan.status === "active" && newestProposedPlan(structure)?.id === planId
-    ? { kind: "ready", busy: structure.runs.some(isOpenRun) }
+    ? { kind: "ready", busy: structure.runs.some(isOpenRun), eta: plan.eta }
     : IDLE;
 }
 

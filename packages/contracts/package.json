@@ -47,6 +47,7 @@
     "./milestones": "./src/milestones.ts",
     "./model": "./src/model.ts",
     "./modelSelection": "./src/modelSelection.ts",
+    "./nv/eta": "./src/nv/eta.ts",
     "./nv/opSession": "./src/nv/opSession.ts",
     "./nv/sourceUpdate": "./src/nv/sourceUpdate.ts",
     "./orchestrationDispatch": "./src/orchestrationDispatch.ts",

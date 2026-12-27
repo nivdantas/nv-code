@@ -38,6 +38,8 @@ import {
 } from "../telemetry/ProviderUsageAnalytics.ts";
 import { TOOL_COUNT_FIELDS, type ToolCountField } from "../telemetry/eventProjection.ts";
 import { countToolNames, toolNameKey } from "../telemetry/toolNames.ts";
+import { takeStepTags, withoutStepTags } from "../nv/eta/stepTags.ts";
+import { TimeEstimates } from "../nv/eta/TimeEstimates.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import { UsageLimitResetFallback } from "../usage/UsageLimitSources.ts";
@@ -306,6 +308,7 @@ export const layer: Layer.Layer<
     const agentScope = yield* AgentScope;
     const instances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
     const usageLimitResets = yield* UsageLimitResetFallback;
+    const timeEstimates = yield* TimeEstimates;
     const scope = yield* Effect.scope;
     const completedTurnAnalytics = new Set<string>();
     // Events built here pass the domain schema; events assembled elsewhere (rewind retirements) do not.
@@ -856,7 +859,7 @@ export const layer: Layer.Layer<
                   threadId: input.event.turnItem.threadId,
                   payload: capToolItemForStorage(
                     boundFileChangeForStorage(
-                      stripUnservedToolOutputImageBytes(input.event.turnItem),
+                      stripUnservedToolOutputImageBytes(withoutStepTags(input.event.turnItem)),
                     ),
                   ),
                   runId: input.event.turnItem.runId,
@@ -875,7 +878,7 @@ export const layer: Layer.Layer<
               ];
             case "plan.updated": {
               const occurredAt = yield* DateTime.now;
-              const plan = input.event.plan;
+              const { plan, tags } = takeStepTags(input.event.plan);
               const previous =
                 plan.kind === "todo_list"
                   ? yield* projections.getPlan(plan.threadId, plan.id)
@@ -895,7 +898,13 @@ export const layer: Layer.Layer<
                 yield* makeDomainEvent(input, {
                   type: "plan.updated",
                   threadId: plan.threadId,
-                  payload,
+                  payload: yield* timeEstimates.add({
+                    plan: payload,
+                    previous,
+                    tags,
+                    occurredAt,
+                    driver: input.event.driver,
+                  }),
                   runId: plan.runId,
                   nodeId: plan.nodeId,
                   occurredAt,

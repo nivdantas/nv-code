@@ -8,6 +8,7 @@ import {
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, PlanId } from "@t3tools/contracts/baseSchemas";
+import type { NvTimeRange } from "@t3tools/contracts/nv/eta";
 import type { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { truncate } from "@t3tools/shared/String";
 import { useNavigate } from "@tanstack/react-router";
@@ -34,6 +35,8 @@ import { planBuildPrompt, planBuildThreadTitle } from "./planPrompt";
 export interface PlanToBuild {
   readonly id: PlanId;
   readonly markdown: string;
+  /** How long that should take, once earlier builds say. */
+  readonly eta?: NvTimeRange | undefined;
 }
 
 export type BuildPlan = (plan: PlanToBuild, where: "here" | "new-thread") => void;

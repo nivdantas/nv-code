@@ -12922,6 +12922,8 @@
   "c7f05b9224ce2112": "Niedrigste Stufe",
   "ea335d52c735b3be": "Nach Computer filtern",
   "a65ad03dda72be9a": "Alle",
+  "9155c989fdbb5e14": ["noch ~", ["range"]],
+  "a85904be1ef29ac4": ["dauert ~", ["range"]],
   "74d237ab73571150": "Chat ausblenden",
   "5fd9898bcaca35a0": "Chat ausblenden (Esc)",
   "df86d0973b334280": "Braucht deine Genehmigung",

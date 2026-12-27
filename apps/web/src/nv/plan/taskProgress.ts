@@ -6,6 +6,7 @@ import {
   type OrchestrationV2RunStatus,
 } from "@t3tools/contracts/orchestrationV2";
 
+import { listTimeLeft, type TimeLeft } from "~/nv/eta/timeLeft";
 import { findLatestTaskList } from "~/session-logic";
 
 export interface TaskProgress {
@@ -38,11 +39,19 @@ export function taskProgress(
   };
 }
 
+export interface LiveTaskProgress extends TaskProgress {
+  readonly timeLeft: TimeLeft | null;
+}
+
 /** The list an open run is working through; null when there is none or its run has ended. */
-export function selectLiveTaskProgress(structure: ThreadStructure | null): TaskProgress | null {
+export function selectLiveTaskProgress(structure: ThreadStructure | null): LiveTaskProgress | null {
   const list = findLatestTaskList(structure);
   if (structure === null || list === null) return null;
   const reporterId = list.reportedByRunId ?? list.runId;
   const reporter = structure.runs.find((run) => run.id === reporterId);
-  return reporter !== undefined && isOpenRun(reporter) ? taskProgress(list.id, list.steps) : null;
+  if (reporter === undefined || !isOpenRun(reporter)) return null;
+  return {
+    ...taskProgress(list.id, list.steps),
+    timeLeft: listTimeLeft(list, structure.runtimeRequests),
+  };
 }
