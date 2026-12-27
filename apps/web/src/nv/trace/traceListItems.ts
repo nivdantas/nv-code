@@ -123,7 +123,8 @@ export function liveTraceToggleId(timelineEntryId: string): string {
 /**
  * One line of a running turn carries its clock and Follow edits: the working row when it has more
  * to say, or else the trace's last header, which then stands in for it. A turn can show several
- * headers, since an earlier step can still run when a later one fails or waits on the user.
+ * headers, since an earlier step can still run when a later one fails or waits on the user. While a
+ * reply streams, the reply itself shows the progress.
  */
 export function placeTurnClock(
   rows: MessagesTimelineRow[],
@@ -135,7 +136,9 @@ export function placeTurnClock(
     const traceFollows = rows.some(
       (row, index) =>
         index > workingIndex &&
-        (row.kind === "work-live" || row.kind === "thinking" || row.kind === "message"),
+        (row.kind === "work-live" ||
+          row.kind === "thinking" ||
+          (row.kind === "message" && row.message.streaming)),
     );
     if (!traceMayCarryIt || working.agents || working.compacting || !traceFollows) return rows;
   }

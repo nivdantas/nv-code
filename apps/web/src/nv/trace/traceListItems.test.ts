@@ -53,6 +53,7 @@ it("puts a running turn's clock on exactly one line", () => {
   const running = row("work-live", { id: "running" });
   const waiting = row("work-live", { id: "waiting", active: false });
   const thinking = row("thinking");
+  const reply = (streaming: boolean) => row("message", { message: { streaming } });
   const clocks = (rows: MessagesTimelineRow[], traceMayCarryIt = true) =>
     placeTurnClock(rows, traceMayCarryIt).flatMap((shown) =>
       shown.kind === "working" || ("timesTurn" in shown && shown.timesTurn) ? [shown.id] : [],
@@ -63,6 +64,9 @@ it("puts a running turn's clock on exactly one line", () => {
   // An earlier step still runs when a later one fails, or waits for an approval.
   expect(clocks([working, running, thinking])).toEqual(["thinking"]);
   expect(clocks([working, running, waiting])).toEqual(["waiting"]);
+  // An approval without a step of its own waits below a finished message.
+  expect(clocks([working, reply(false), row("work")])).toEqual(["working"]);
+  expect(clocks([working, reply(true)])).toEqual([]);
   expect(clocks([row("working", { agents: {} }), running, thinking])).toEqual(["working"]);
   expect(clocks([working, running], false)).toEqual(["working"]);
 });
