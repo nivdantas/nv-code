@@ -27,9 +27,9 @@ import { stepResult } from "./turnSummary";
 export const TRACE_REVEAL_EVENT = "nv-trace-reveal";
 const END_TOAST_ID = "nv-trace-jump-end";
 /** Frames to wait for folds to open, rows to mount and the list to settle. */
-const MOST_FRAMES = 90;
-/** Frames a step must stay in place before the jump is done. */
-const SETTLED_FRAMES = 3;
+const MOST_FRAMES = 120;
+/** Frames a step must stay in place before the jump is done. The list can still move it when it measures late. */
+const SETTLED_FRAMES = 30;
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
@@ -117,6 +117,7 @@ export function useTraceJumps(options: {
     const escaped = CSS.escape(id);
     const opened = new Set<string>();
     let settled = 0;
+    let focused = false;
     options.navigate();
     for (let frame = 0; frame < MOST_FRAMES; frame += 1) {
       await nextFrame();
@@ -149,6 +150,9 @@ export function useTraceJumps(options: {
         ? step
         : (step.querySelector<HTMLElement>("button, [tabindex]") ?? step);
       if (document.activeElement !== target) {
+        // A remounted row drops focus to the body. Focus that went anywhere else was moved on purpose.
+        if (focused && document.activeElement !== document.body) return;
+        focused = true;
         // Also scrolls a live trace, which the chat list's own offset does not reach.
         target.scrollIntoView({ block: "nearest" });
         target.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
