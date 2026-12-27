@@ -603,13 +603,20 @@ async function cmdStop([arg]) {
     ? fs.readdirSync(RUN_DIR).filter((f) => f.endsWith('.sock')).map((f) => path.join(RUN_DIR, f))
     : [paths(resolveEnv(arg).id).sock];
   let stopped = 0;
+  let failed = 0;
   for (const sock of socks) {
-    try { await request(sock, { op: 'stop' }, { timeoutMs: KILL_GRACE_MS + 3000 }); stopped++; } catch {
-      try { fs.unlinkSync(sock); } catch {} // stale socket of a dead session
+    try { await request(sock, { op: 'stop' }, { timeoutMs: KILL_GRACE_MS + 3000 }); stopped++; } catch (e) {
+      // Only a refused or missing socket means a dead session. Anything else may hold secrets.
+      if (e.code === 'ECONNREFUSED') { try { fs.unlinkSync(sock); } catch {} }
+      else if (e.code !== 'ENOENT') {
+        failed++;
+        say(`could not stop a session (${e.message}). It may still hold the secrets.`);
+      }
     }
   }
-  console.log(stopped ? `stopped ${stopped} session(s)` : 'not running');
-  return 0;
+  if (stopped) console.log(`stopped ${stopped} session(s)`);
+  else if (!failed) console.log('not running');
+  return failed ? EXIT.ERROR : 0;
 }
 
 async function cmdList() {
