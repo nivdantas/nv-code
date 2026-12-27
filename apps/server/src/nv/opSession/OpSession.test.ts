@@ -338,6 +338,19 @@ it.live.skipIf(windowsHost)("does not replace a live session it cannot reach", (
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
+it.live.skipIf(windowsHost)(
+  "refuses an MCP address that would send the token over plain http",
+  () =>
+    Effect.gen(function* () {
+      const { start } = yield* cliSandbox();
+      const url = "http://n8n.example.test/mcp";
+      const install = start("mcp-install", "n8n", environmentId, "--url", url, "--print");
+      assert.equal(yield* install.exitCode, 2);
+      assert.include(install.output.stderr, "must use https");
+      assert.equal(install.output.stdout, "");
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
 it.live.skipIf(windowsHost)("pins every MCP preset to an exact, date-frozen package", () =>
   Effect.gen(function* () {
     const { start } = yield* cliSandbox();
