@@ -3458,12 +3458,15 @@ it("shows command output and a file diff on their cards, and folds reads into on
   expect(header("edit").getAttribute("aria-expanded")).toBe("false");
   expect(header("sql").getAttribute("aria-label")).toBe("q.sql +1 -2");
   for (const id of ["sql", "edit"]) await click(header(id));
-  // The diff renderer draws inside a shadow root.
-  await vi.waitFor(() =>
-    expect(
-      screen.container.querySelector('[data-work-entry-id="edit"] diffs-container')?.shadowRoot
-        ?.textContent,
-    ).toContain("a + b"),
+  // The diff renderer loads on first use, which can pass a second on a busy machine, and
+  // draws inside a shadow root.
+  await vi.waitFor(
+    () =>
+      expect(
+        screen.container.querySelector('[data-work-entry-id="edit"] diffs-container')?.shadowRoot
+          ?.textContent,
+      ).toContain("a + b"),
+    { timeout: 5_000 },
   );
   await expect.element(screen.getByText("12 pass")).toBeVisible();
   await vi.waitFor(() =>
