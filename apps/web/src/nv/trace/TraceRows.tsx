@@ -117,8 +117,8 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
         shimmer={live}
         onToggle={groupId === undefined ? undefined : () => ctx.onToggleWorkGroup(groupId, row.id)}
       />
-      {/* The running turn's line turns into this one between steps; the button stays. */}
-      {isWorking ? <FollowEditsToggle /> : null}
+      {/* The button sits beside the turn's clock, which only one of its lines carries. */}
+      {isWorking && row.createdAt !== null ? <FollowEditsToggle /> : null}
     </div>
   );
 }
@@ -145,7 +145,7 @@ export function LiveWorkEntryTimelineRow({
         shimmer={row.active}
         onToggle={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
       />
-      {row.active ? <FollowEditsToggle /> : null}
+      {row.active && row.startedAt !== null ? <FollowEditsToggle /> : null}
     </div>
   );
 }
