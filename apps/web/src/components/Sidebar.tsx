@@ -50,7 +50,6 @@ import {
   createMemoizedSettledThreadSorter,
   deriveThreadListShelves,
   filterVisibleThreadListThreads,
-  partitionThreadList,
   PROJECT_FOLDER_PREVIEW_COUNT,
   resolveOlderSettledScopes,
   canLeadThreadList,
@@ -290,8 +289,17 @@ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import { listOrchestratorWorkers } from "~/nv/orchestrator/rows";
+import {
+  partitionListedThreads,
+  withGroupedSearchableThreads,
+} from "~/nv/orchestrator/sidebarPartition";
 import { ProfileThreadRows } from "~/nv/profiles/ProfileThreadRows";
 import { SidebarProfileOrb } from "~/nv/profiles/SidebarProfileOrb";
+import {
+  threadJumpCommandForIndex,
+  threadJumpIndexFromCommand,
+  useThreadJumpHintsVisible,
+} from "~/nv/tabs/sidebarJumpDisabled";
 import { showTabAfterSettling } from "~/nv/tabs/threadTabsStore";
 import {
   isSameSplitThreadRef,
@@ -348,14 +356,6 @@ declare module "@tanstack/react-router" {
 }
 
 let nextFileDropNavigationId = 0;
-
-// Keeps the partition's list identity when no worker or Bot thread joins it, so rows don't re-render.
-function withGroupedSearchableThreads<T>(
-  threads: readonly T[],
-  grouped: readonly T[],
-): readonly T[] {
-  return grouped.length === 0 ? threads : [...threads, ...grouped];
-}
 
 function sameSidebarProviderEntries(
   left: ReadonlyMap<string, SidebarProviderEntry>,
@@ -742,7 +742,7 @@ function useSidebarThreads(input: {
     ...partition,
     workingShelfEnabled,
     threads,
-    searchableThreads: withGroupedSearchableThreads(
+    searchableThreads:
       optimisticDrop === null
         ? partition.searchableThreads
         : [
@@ -752,16 +752,6 @@ function useSidebarThreads(input: {
             ...snoozedThreads,
             ...settledThreads,
           ],
-      [
-        ...[...partition.workerGroups.values()].flatMap((group) => group.workers),
-        ...botGroups.bots,
-        ...[...botGroups.boardByBotKey.values()].flatMap((board) => [
-          ...board.needsYou,
-          ...board.working,
-          ...board.done,
-        ]),
-      ],
-    ),
     isWorkersFolded: (leaderKey: string) =>
       workerFolds[leaderKey] ?? partition.workerGroups.get(leaderKey)?.muted === true,
     toggleWorkersFold: (leaderKey: string, folded: boolean) =>
@@ -825,8 +815,8 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
   );
   const inboxObservation = inboxReturns.observe(workingShelfEnabled ? threads : null);
   // Availability gates dragging only; sorting stays consistent across clients.
-  const partition = partitionThreadList({
-    threads: grouping.listed,
+  const partition = partitionListedThreads(grouping, optimisticDrop?.key ?? null, {
+    threads,
     now: preciseNow,
     scopedProjectKeys,
     delegatedUnderParent,
@@ -835,56 +825,50 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     isWorking: inboxObservation.isWorking,
     inboxReturnAt: inboxObservation.returnedAt,
     sortSettled,
-    overrideThread: (thread, threadKey) => {
-      if (optimisticDrop === null) {
-        // Workers at work keep their group in view, even when the leader is settled or snoozed.
-        if (grouping.groupByLeaderKey.get(threadKey)?.live !== true) return null;
-        return { section: thread.pinnedAt != null ? "pinned" : "active", thread };
-      }
-      if (optimisticDrop.key !== threadKey) {
-        // A drop can pin a member of the thread's group. Hold it in Pinned until that lands.
-        const orderKey = optimisticDrop.assignedKeys.get(threadKey);
-        if (
-          optimisticDrop.section === "pinned" &&
-          orderKey !== undefined &&
-          thread.pinnedAt == null
-        ) {
-          return {
-            section: "pinned",
-            thread: {
-              ...thread,
-              pinnedAt: optimisticDrop.occurredAt,
-              pinOrderKey: orderKey,
-            },
-          };
-        }
-        if (grouping.groupByLeaderKey.get(threadKey)?.live !== true) return null;
-        return { section: thread.pinnedAt != null ? "pinned" : "active", thread };
-      }
-      const projected = applySidebarThreadDrop(
-        thread,
-        optimisticDrop.section,
-        optimisticDrop.occurredAt,
-        optimisticDrop.assignedKeys.get(threadKey),
-      );
-      const grouped = optimisticDrop.group
-        ? { ...projected, group: optimisticDrop.group.to }
-        : projected;
-      const section: SidebarSection =
-        optimisticDrop.section === "pinned"
-          ? "pinned"
-          : optimisticDrop.section === "settled"
-            ? "settled"
-            : workingShelfEnabled && !grouped.group && isThreadWorking(projected)
-              ? "working"
-              : "active";
-      return {
-        section,
-        thread: optimisticDrop.clearsSnooze
-          ? grouped
-          : { ...grouped, snoozedAt: thread.snoozedAt, snoozedUntil: thread.snoozedUntil },
-      };
-    },
+    overrideThread:
+      optimisticDrop === null
+        ? undefined
+        : (thread, threadKey) => {
+            if (optimisticDrop.key !== threadKey) {
+              // A drop can pin a member of the thread's group. Hold it in Pinned until that lands.
+              const orderKey = optimisticDrop.assignedKeys.get(threadKey);
+              return optimisticDrop.section === "pinned" &&
+                orderKey !== undefined &&
+                thread.pinnedAt == null
+                ? {
+                    section: "pinned",
+                    thread: {
+                      ...thread,
+                      pinnedAt: optimisticDrop.occurredAt,
+                      pinOrderKey: orderKey,
+                    },
+                  }
+                : null;
+            }
+            const projected = applySidebarThreadDrop(
+              thread,
+              optimisticDrop.section,
+              optimisticDrop.occurredAt,
+              optimisticDrop.assignedKeys.get(threadKey),
+            );
+            const grouped = optimisticDrop.group
+              ? { ...projected, group: optimisticDrop.group.to }
+              : projected;
+            const section: SidebarSection =
+              optimisticDrop.section === "pinned"
+                ? "pinned"
+                : optimisticDrop.section === "settled"
+                  ? "settled"
+                  : workingShelfEnabled && !grouped.group && isThreadWorking(projected)
+                    ? "working"
+                    : "active";
+            return {
+              section,
+              thread: optimisticDrop.clearsSnooze
+                ? grouped
+                : { ...grouped, snoozedAt: thread.snoozedAt, snoozedUntil: thread.snoozedUntil },
+            };
+          },
   });
   const draggableThreadKeys = resolveSidebarReorderableThreadKeys({
     threads: partition.visibleThreads,
@@ -1461,22 +1445,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           }),
         )
       : undefined;
-  const threadSearch = useThreadSearch(
+  const searchedEnvironmentIds =
     scopedProjectKeys === null
       ? connectedEnvironmentIds
       : connectedEnvironmentIds.filter((id) =>
           scopedProjectRefs.some((ref) => ref.environmentId === id),
-        ),
-    threadSearchQuery,
-    {
-      ...(scopedProjectGroups.length === 0
-        ? {}
-        : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
-      ...(searchEnvironmentLabels === undefined
-        ? {}
-        : { environmentLabels: searchEnvironmentLabels }),
-    },
-  );
+        );
+  const threadSearch = useThreadSearch(searchedEnvironmentIds, threadSearchQuery, {
+    ...(scopedProjectGroups.length === 0
+      ? {}
+      : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
+    ...(searchEnvironmentLabels === undefined
+      ? {}
+      : { environmentLabels: searchEnvironmentLabels }),
+  });
   const routeDraftIdForRows = routeTarget?.kind === "draft" ? routeTarget.draftId : null;
   const draftTerminalLabels = useDraftTerminalLabels();
 
@@ -1585,7 +1567,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     inboxReturnAt,
     workingShelfEnabled,
     snoozeNow,
-    searchableThreads,
+    searchableThreads: listedSearchableThreads,
     settledVisibleCount,
     settledCount,
     olderSettledShelf,
@@ -1634,6 +1616,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     keepEmptyFolders: (group) =>
       scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
   });
+  const searchableThreads = withGroupedSearchableThreads(
+    listedSearchableThreads,
+    workerGroups,
+    botGroups,
+  );
 
   const setThreadGroups = useSetThreadGroups();
   const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
@@ -1798,6 +1785,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const orderedRowKeys = [...draftIdByRowKey.keys(), ...orderedThreadKeys];
   const routeDraftRowKey = `draft:${routeDraftIdForRows}`;
   const routeRowKey = draftIdByRowKey.has(routeDraftRowKey) ? routeDraftRowKey : routeRowThreadKey;
+
+  const jumpLabelByKey = (() => {
+    const mapping = new Map<string, string>();
+    for (const [index, rowKey] of orderedRowKeys.entries()) {
+      const jumpCommand = threadJumpCommandForIndex(index);
+      if (!jumpCommand) break;
+      const label = shortcutLabelForCommand(keybindings, jumpCommand);
+      if (label) mapping.set(rowKey, label);
+    }
+    return mapping;
+  })();
 
   const navigateToThread = (threadRef: ScopedThreadRef, state?: HistoryState) => {
     if (useThreadSelectionStore.getState().selectedThreadKeys.size > 0) {
@@ -3802,14 +3800,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to window keydown for thread navigation shortcuts using the current thread list
   useEffect(() => {
-    const onWindowKeyDown = (event: KeyboardEvent) => {
+    const onWindowKeyDown = (event: KeyboardEvent, capture: boolean) => {
       if (event.defaultPrevented || event.repeat || isCommandPaletteOpen() || isModelPickerOpen()) {
         return;
       }
       if (isInsideKeybindingCapture(event.target)) return;
       const command = resolveShortcutCommand(event, keybindings, {
         platform: navigator.platform,
-        matchCommand: (candidate) => threadTraversalDirectionFromCommand(candidate) !== null,
+        matchCommand: (candidate) =>
+          capture
+            ? threadTraversalDirectionFromCommand(candidate) !== null
+            : threadJumpIndexFromCommand(candidate) !== null,
         readContext: () => threadShortcutContext(shortcutPanelRef),
       });
       const navigateToRowKey = (targetRowKey: string | null) => {
@@ -3824,20 +3825,33 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           navigateToThread(scopeThreadRef(targetThread.environmentId, targetThread.id));
         return true;
       };
-      // Traversal runs before a focused editor can consume the key.
-      const traversalDirection = threadTraversalDirectionFromCommand(command);
-      if (traversalDirection === null) return;
+      // Traversal runs before a focused editor can consume the key. Jumps wait for the
+      // bubble phase, because focused widgets (the SSH host suggestions) claim them.
+      const traversalDirection = capture ? threadTraversalDirectionFromCommand(command) : null;
+      const jumpIndex = capture ? null : threadJumpIndexFromCommand(command ?? "");
+      if (traversalDirection === null && jumpIndex === null) return;
       if (blockConfirmationShortcut(event)) return;
-      navigateToRowKey(
-        resolveAdjacentThreadId({
-          threadIds: orderedRowKeys,
-          currentThreadId: routeRowKey,
-          direction: traversalDirection,
-        }),
-      );
+      if (traversalDirection !== null) {
+        navigateToRowKey(
+          resolveAdjacentThreadId({
+            threadIds: orderedRowKeys,
+            currentThreadId: routeRowKey,
+            direction: traversalDirection,
+          }),
+        );
+        return;
+      }
+      if (jumpIndex === null) return;
+      navigateToRowKey(orderedRowKeys[jumpIndex] ?? null);
     };
-    window.addEventListener("keydown", onWindowKeyDown, true);
-    return () => window.removeEventListener("keydown", onWindowKeyDown, true);
+    const onCaptureKeyDown = (event: KeyboardEvent) => onWindowKeyDown(event, true);
+    const onBubbleKeyDown = (event: KeyboardEvent) => onWindowKeyDown(event, false);
+    window.addEventListener("keydown", onCaptureKeyDown, true);
+    window.addEventListener("keydown", onBubbleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onCaptureKeyDown, true);
+      window.removeEventListener("keydown", onBubbleKeyDown);
+    };
   }, [
     draftIdByRowKey,
     keybindings,
@@ -3848,6 +3862,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     shortcutPanelRef,
     threadByKey,
   ]);
+
+  const showJumpHints = useThreadJumpHintsVisible(keybindings, shortcutPanelRef);
+  const draftJumpLabelById = showJumpHints
+    ? new Map(
+        listedDraftIds.flatMap((id) => {
+          const label = jumpLabelByKey.get(`draft:${id}`);
+          return label ? [[id, label] as const] : [];
+        }),
+      )
+    : null;
 
   const viewed = newThreadContext.activeThread ?? newThreadContext.activeDraftThread;
   const hasEnvironmentFilter = excludedEnvironmentIds.size > 0;
@@ -3924,38 +3948,36 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             }}
           >
             <SidebarThreadHeader
-              hasProjects
+              leading={
+                <SidebarProfileOrb
+                  projects={scopeGroups}
+                  currentProjectKeys={projectScopeKeys}
+                  onScopeChange={() => {
+                    clearSelection();
+                    scrollSidebarToTop(sidebarContentRef.current);
+                  }}
+                  onShowAll={() => setPersistedProjectScopeKeys([])}
+                />
+              }
+              hasProjects={projects.length > 0 || excludedIds.length > 0}
               projectScope={
-                <>
-                  <SidebarProfileOrb
-                    projects={scopeGroups}
-                    currentProjectKeys={projectScopeKeys}
-                    onScopeChange={() => {
-                      clearSelection();
-                      scrollSidebarToTop(sidebarContentRef.current);
-                    }}
-                    onShowAll={() => setPersistedProjectScopeKeys([])}
-                  />
-                  {projects.length > 0 || excludedIds.length > 0 ? (
-                    <SidebarProjectScopeMenu
-                      triggerRef={projectScopeTriggerRef}
-                      environments={environments}
-                      excludedEnvironmentIds={excludedEnvironmentIds}
-                      onChangeEnvironmentFilter={changeEnvironmentFilter}
-                      scopeGroups={scopeGroups}
-                      scopedProjectGroups={scopedProjectGroups}
-                      projectScopeKeys={projectScopeKeys}
-                      showProjectEnvironments={showProjectEnvironments}
-                      primaryEnvironmentId={primaryEnvironmentId}
-                      environmentMachineById={environmentMachineById}
-                      keybindings={keybindings}
-                      onSetProjectScopeKeys={setProjectScopeKeys}
-                      onToggleProjectScopeKey={toggleProjectScopeKey}
-                      onOpenProjectSettings={openProjectSettings}
-                      onOpenAddProject={openAddProjectCommandPalette}
-                    />
-                  ) : null}
-                </>
+                <SidebarProjectScopeMenu
+                  triggerRef={projectScopeTriggerRef}
+                  environments={environments}
+                  excludedEnvironmentIds={excludedEnvironmentIds}
+                  onChangeEnvironmentFilter={changeEnvironmentFilter}
+                  scopeGroups={scopeGroups}
+                  scopedProjectGroups={scopedProjectGroups}
+                  projectScopeKeys={projectScopeKeys}
+                  showProjectEnvironments={showProjectEnvironments}
+                  primaryEnvironmentId={primaryEnvironmentId}
+                  environmentMachineById={environmentMachineById}
+                  keybindings={keybindings}
+                  onSetProjectScopeKeys={setProjectScopeKeys}
+                  onToggleProjectScopeKey={toggleProjectScopeKey}
+                  onOpenProjectSettings={openProjectSettings}
+                  onOpenAddProject={openAddProjectCommandPalette}
+                />
               }
               onNewThread={handleNewThreadClick}
               newThreadDisabled={projects.length === 0}
@@ -4281,7 +4303,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           revealRef={routeRowThreadKey === threadKey ? revealActiveRow : undefined}
                           isRouteThread={routeThreadKey === threadKey}
                           readOpensPullRequestsInRightPanel={readOpensPullRequestsInRightPanel}
-                          jumpLabel={null}
+                          jumpLabel={showJumpHints ? (jumpLabelByKey.get(threadKey) ?? null) : null}
                           environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
                           environmentMachine={
                             environmentMachineById.get(thread.environmentId) ?? "server"
@@ -4346,7 +4368,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         draftIds={draftIds}
                         routeDraftComposer={routeDraftComposer}
                         terminalLabels={draftTerminalLabels}
-                        jumpLabelByDraftId={null}
+                        jumpLabelByDraftId={draftJumpLabelById}
                         projectByKey={projectByKey}
                         projectIconFallbacksByKey={projectIconFallbacksByKey}
                         projectDisplayNameByKey={projectDisplayNameByKey}
