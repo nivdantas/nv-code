@@ -1,6 +1,7 @@
 import {
   resolveWorkEntryToolPresentation,
   summarizeToolGroup,
+  withToolCallCount,
 } from "@t3tools/client-runtime/work-log/presentation";
 import { formatWholeSecondsDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { part, plural, useGT, useLocale, useMessages } from "gt-react";
@@ -181,4 +182,38 @@ export function useTurnSummaryLine() {
   };
 
   return { line, deferredLine };
+}
+
+export function useTurnFoldLabels(
+  row: {
+    readonly label: string;
+    readonly toolCallCount?: number | undefined;
+    readonly summary?: TurnSummary | undefined;
+    readonly deferredSummary?: DeferredTurnSummary | undefined;
+  },
+  error: string | null,
+) {
+  const m = useMessages();
+  const { line, deferredLine } = useTurnSummaryLine();
+  const summaryLine = row.summary
+    ? line(row.summary)
+    : row.deferredSummary
+      ? deferredLine(row.deferredSummary)
+      : null;
+  const baseLabel =
+    summaryLine?.label ??
+    (row.toolCallCount === undefined
+      ? row.label
+      : withToolCallCount(row.label, row.toolCallCount, m));
+  const name = summaryLine?.accessibleLabel;
+  return {
+    label: error ? (
+      <>
+        {baseLabel} · {error}
+      </>
+    ) : (
+      baseLabel
+    ),
+    accessibleLabel: name && error ? `${name}, ${error}` : name,
+  };
 }

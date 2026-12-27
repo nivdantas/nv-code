@@ -1,13 +1,23 @@
 import type { LegendListRef } from "@legendapp/list/react";
 import { workEntryHiddenByToolCallVisibility } from "@t3tools/client-runtime/work-log/presentation";
+import { expandRunFold, type RunFolds } from "@t3tools/client-runtime/work-log/run-folds";
+import type {
+  MessageId,
+  RunAttemptId,
+  RunId,
+  RuntimeRequestId,
+} from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
-import { useGT } from "gt-react";
-import { useEffect, type RefObject } from "react";
+import { useGT, useMessages } from "gt-react";
+import { useEffect, type Dispatch, type RefObject, type SetStateAction } from "react";
 import {
   TIMELINE_MINIMAP_TARGET_OFFSET,
+  timelineRowEntries,
+  timelineTurnFoldRunIdsByEntryId,
   workEntryIsVisibleInGroup,
   type MessagesTimelineRow,
+  type TimelineLatestRun,
 } from "~/components/chat/MessagesTimeline.logic";
 import { toastManager } from "~/components/ui/toast";
 import { useStableCallback } from "~/hooks/useStableCallback";
@@ -36,23 +46,65 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 
 export function useTraceJumps(options: {
   threadRef: ScopedThreadRef | null;
-  /** What opening every fold would show, under the current tool call setting. */
-  shownEntries: () => ReadonlyArray<TimelineEntry>;
+  timelineEntries: ReadonlyArray<TimelineEntry>;
   toolCallVisibility: ToolCallVisibility;
+  revealedMessageId: MessageId | null;
+  isWorking: boolean;
+  latestRun: TimelineLatestRun | null;
+  runningRunId: RunId | null;
+  runlessWorkActive: boolean;
+  pendingApprovalRequestIds: ReadonlySet<RuntimeRequestId>;
+  botPresentation: boolean;
   rows: ReadonlyArray<MessagesTimelineRow>;
   listRef: RefObject<LegendListRef | null>;
   /** The chat list's scroller. */
   scrollNode: HTMLElement | null;
   /** The height the message box covers. */
   contentInsetEndAdjustment: number;
-  /** Opens the turn and attempt folds that hide an entry. */
-  reveal: (entry: TimelineEntry) => void;
+  setRunFolds: Dispatch<SetStateAction<RunFolds>>;
+  setExpandedAttemptIds: Dispatch<SetStateAction<ReadonlySet<RunAttemptId>>>;
   toggleWorkGroup: (groupId: string, rowId: string) => void;
   /** Stops the list following the end, as choosing a minimap tick does. */
   navigate: () => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const { scrollNode } = options;
+
+  /** What opening every fold would show, under the current tool call setting. */
+  const shownEntries = () =>
+    timelineRowEntries({
+      timelineEntries: options.timelineEntries,
+      toolCallVisibility: options.toolCallVisibility,
+      revealedMessageId: options.revealedMessageId,
+      isWorking: options.isWorking,
+      latestRun: options.latestRun,
+      runningRunId: options.runningRunId,
+      pendingApprovalRequestIds: options.pendingApprovalRequestIds,
+      botPresentation: options.botPresentation,
+    });
+
+  /** Opens the turn and attempt folds that hide an entry. */
+  const reveal = (entry: TimelineEntry) => {
+    const runId = timelineTurnFoldRunIdsByEntryId(
+      {
+        timelineEntries: options.timelineEntries,
+        latestRun: options.latestRun,
+        runningRunId: options.runningRunId,
+        isWorking: options.isWorking,
+        runlessWorkActive: options.runlessWorkActive,
+        toolCallVisibility: options.toolCallVisibility,
+        revealedMessageId: options.revealedMessageId,
+        botPresentation: options.botPresentation,
+      },
+      m,
+    ).get(entry.id);
+    if (runId) options.setRunFolds((folds) => expandRunFold(folds, runId));
+    const attempt = entry.kind === "work" ? entry.attempt : undefined;
+    if (attempt?.status === "superseded") {
+      options.setExpandedAttemptIds((previous) => new Set(previous).add(attempt.id));
+    }
+  };
 
   /** The part of the chat list that is not under the message box. */
   const view = useStableCallback(() => {
@@ -98,7 +150,7 @@ export function useTraceJumps(options: {
       return { index: live, closed };
     }
     // A closed group lists no steps: it is the nearest one above that reaches this far.
-    const entries = options.shownEntries();
+    const entries = shownEntries();
     const at = entries.findIndex((entry) => entry.kind === "work" && entry.entry.id === id);
     let reach = 0;
     for (let index = at; index >= 0; index -= 1) {
@@ -173,7 +225,7 @@ export function useTraceJumps(options: {
   const jump = useStableCallback((requested: TraceJump) => {
     if (!scrollNode) return;
     const signal = beginJump(window);
-    const entries = options.shownEntries();
+    const entries = shownEntries();
     const steps = entries.map((entry) => {
       // Deferred turns keep an entry for their fold even when tool calls are hidden.
       const shown =
@@ -200,7 +252,7 @@ export function useTraceJumps(options: {
       toastManager.add({ id: END_TOAST_ID, type: "info", title });
       return;
     }
-    options.reveal(next.entry);
+    reveal(next.entry);
     void show(next.entry.entry.id, signal);
   });
 

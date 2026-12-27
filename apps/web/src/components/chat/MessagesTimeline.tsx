@@ -117,7 +117,6 @@ import {
   resolveTimelineMinimapVisibleRange,
   resolveTimelineMinimapHitStrip,
   TIMELINE_MINIMAP_TARGET_OFFSET,
-  timelineRowEntries,
   timelineTurnFoldRunIdsByEntryId,
   timelineRowHistoryEndOrdinal,
   liveAnswerPreview,
@@ -149,9 +148,8 @@ import {
 import { threadLinkOrigins } from "./MarkdownThreadLink";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
-import { withToolCallCount } from "@t3tools/client-runtime/work-log/presentation";
 import { AgentTraceHeader } from "~/nv/trace/AgentTrace";
-import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
+import { useTurnFoldLabels } from "~/nv/trace/TurnSummaryLine";
 import { useTraceJumps } from "~/nv/trace/useTraceJumps";
 import { useFollowEdits } from "~/nv/trace/FollowEditsToggle";
 import {
@@ -986,42 +984,21 @@ const ConversationTimeline = memo(function ConversationTimeline({
   });
   useTraceJumps({
     threadRef: citationThreadRef,
-    shownEntries: () =>
-      timelineRowEntries({
-        timelineEntries,
-        toolCallVisibility,
-        revealedMessageId,
-        isWorking,
-        latestRun,
-        runningRunId,
-        pendingApprovalRequestIds,
-        botPresentation: bot !== null,
-      }),
+    timelineEntries,
     toolCallVisibility,
+    revealedMessageId,
+    isWorking,
+    latestRun,
+    runningRunId,
+    runlessWorkActive,
+    pendingApprovalRequestIds,
+    botPresentation: bot !== null,
     rows,
     listRef,
     scrollNode: timelineScrollNode,
     contentInsetEndAdjustment,
-    reveal: (entry) => {
-      const runId = timelineTurnFoldRunIdsByEntryId(
-        {
-          timelineEntries,
-          latestRun,
-          runningRunId,
-          isWorking,
-          runlessWorkActive,
-          toolCallVisibility,
-          revealedMessageId,
-          botPresentation: bot !== null,
-        },
-        m,
-      ).get(entry.id);
-      if (runId) setRunFolds((folds) => expandRunFold(folds, runId));
-      const attempt = entry.kind === "work" ? entry.attempt : undefined;
-      if (attempt?.status === "superseded") {
-        setExpandedAttemptIds((previous) => new Set(previous).add(attempt.id));
-      }
-    },
+    setRunFolds,
+    setExpandedAttemptIds,
     toggleWorkGroup: onToggleWorkGroup,
     navigate: navigateTimeline,
   });
@@ -2220,28 +2197,26 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
   return (
     <div
       className={cn(
-        isWorkLogRow || isWorkLogEvent
+        isWorkLogRow || isWorkLogEvent || (row.kind === "turn-fold" && row.expanded)
           ? undefined
-          : row.kind === "turn-fold" && row.expanded
-            ? undefined
-            : row.kind === "turn-fold" || row.kind === "working" || row.kind === "bot-wake"
-              ? "pb-1.5"
-              : row.kind === "message" && row.groupedWithNext
-                ? "pb-1"
-                : (row.kind === "message" &&
-                      row.message.role === "assistant" &&
-                      !row.showAssistantMeta) ||
-                    row.kind === "worktree-setup" ||
-                    row.kind === "context-compaction" ||
-                    row.kind === "event" ||
-                    row.kind === "attempt-fold" ||
-                    row.kind === "html-render" ||
-                    row.kind === "sent-message" ||
-                    row.kind === "home-widget" ||
-                    row.kind === "mcp-app" ||
-                    row.kind === "viewed-images"
-                  ? "pb-2"
-                  : "pb-4",
+          : row.kind === "turn-fold" || row.kind === "working" || row.kind === "bot-wake"
+            ? "pb-1.5"
+            : row.kind === "message" && row.groupedWithNext
+              ? "pb-1"
+              : (row.kind === "message" &&
+                    row.message.role === "assistant" &&
+                    !row.showAssistantMeta) ||
+                  row.kind === "worktree-setup" ||
+                  row.kind === "context-compaction" ||
+                  row.kind === "event" ||
+                  row.kind === "attempt-fold" ||
+                  row.kind === "html-render" ||
+                  row.kind === "sent-message" ||
+                  row.kind === "home-widget" ||
+                  row.kind === "mcp-app" ||
+                  row.kind === "viewed-images"
+                ? "pb-2"
+                : "pb-4",
         (row.kind === "message" && row.message.role === "assistant") ||
           row.kind === "assistant-meta"
           ? "group/assistant"
@@ -2464,22 +2439,10 @@ function WorkHistorySkeleton() {
 
 function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-fold" }> }) {
   const ctx = use(TimelineRowCtx);
-  const m = useMessages();
   const { loading, error, toggle } = useDeferredWorkLoading(row, () =>
     ctx.onToggleTurnFold(row.runId),
   );
-  const { line, deferredLine } = useTurnSummaryLine();
-  const summaryLine = row.summary
-    ? line(row.summary)
-    : row.deferredSummary
-      ? deferredLine(row.deferredSummary)
-      : null;
-  const baseLabel =
-    summaryLine?.label ??
-    (row.toolCallCount === undefined
-      ? row.label
-      : withToolCallCount(row.label, row.toolCallCount, m));
-  const name = summaryLine?.accessibleLabel;
+  const { label, accessibleLabel } = useTurnFoldLabels(row, error);
 
   return (
     <div
@@ -2496,16 +2459,8 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           onToggle={toggle}
           activeAgentCount={row.agents?.running}
           wrap
-          accessibleLabel={name && error ? `${name}, ${error}` : name}
-          label={
-            error ? (
-              <>
-                {baseLabel} · {error}
-              </>
-            ) : (
-              baseLabel
-            )
-          }
+          accessibleLabel={accessibleLabel}
+          label={label}
         />
         <TimelineRowTimestamp
           createdAt={row.createdAt}
