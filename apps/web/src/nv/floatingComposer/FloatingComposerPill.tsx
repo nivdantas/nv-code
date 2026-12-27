@@ -53,6 +53,7 @@ export function FloatingComposerPill({
   boxId,
   onHover,
   onHoverEnd,
+  onDragOnto,
   onPress,
 }: {
   readonly threadRef: ScopedThreadRef;
@@ -66,6 +67,7 @@ export function FloatingComposerPill({
   readonly boxId: string;
   readonly onHover: ((event: PointerEvent) => void) | undefined;
   readonly onHoverEnd: () => void;
+  readonly onDragOnto: (() => void) | undefined;
   readonly onPress: () => void;
 }) {
   const gt = useGT();
@@ -104,6 +106,7 @@ export function FloatingComposerPill({
         inert={open}
         onPointerEnter={onHover}
         onPointerLeave={onHoverEnd}
+        onDragEnter={onDragOnto}
         className={cn(
           VOICE_LEVEL_PILL_SURFACE,
           "pointer-events-auto flex min-w-0 max-w-96 rounded-full p-0.5",

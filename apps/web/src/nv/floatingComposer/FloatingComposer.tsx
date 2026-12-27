@@ -209,12 +209,18 @@ function useFloatingBox({
     event.stopPropagation();
     hide();
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hears Escape from the panel too, before the chat's listener on the window takes it to stop the agent
+  /** Sent for as long as a drag lasts, which moves no pointer and can end in the box. */
+  const onDragOver = useStableCallback(() => settle(HOVER_OPEN_GRACE_MS));
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hears drags from the panel, and Escape before the chat's listener on the window takes it to stop the agent
   useEffect(() => {
     if (!open) return;
     doc.addEventListener("keydown", onEscape);
-    return () => doc.removeEventListener("keydown", onEscape);
-  }, [doc, onEscape, open]);
+    doc.addEventListener("dragover", onDragOver, true);
+    return () => {
+      doc.removeEventListener("keydown", onEscape);
+      doc.removeEventListener("dragover", onDragOver, true);
+    };
+  }, [doc, onDragOver, onEscape, open]);
 
   const boxProps = {
     onPointerEnter: (event: PointerEvent) => {
@@ -486,6 +492,7 @@ function FloatingComposerChrome({
         boxId={boxId}
         onHover={waitsInConversation ? undefined : box.onPillHover}
         onHoverEnd={box.onPillHoverEnd}
+        onDragOnto={waitsInConversation ? undefined : show}
         onPress={press}
       />
     </div>
