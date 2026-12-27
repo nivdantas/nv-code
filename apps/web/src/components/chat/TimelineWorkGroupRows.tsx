@@ -398,7 +398,7 @@ function ExpandedWorkGroupEntries({
 
   return (
     <WorkGroupViewCtx value={groupView}>
-      <div className="contents" onFocus={noteTraceFocus}>
+      <div className="contents" onFocus={noteTraceFocus} onBlur={noteTraceFocus}>
         <WorkLogList>
           <LegendList
             ref={listRef}
