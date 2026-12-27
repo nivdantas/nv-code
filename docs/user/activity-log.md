@@ -10,7 +10,7 @@ While the agent works, web and desktop list each step as it happens. When the tu
 
 - **Edits** show the file's folder, how many lines were added and removed, and the start of the change. Select **Open diff** to review all of it.
 - **Commands** show whether they succeeded, how long they took, and the end of their output. A failed one also shows its exit code.
-- **Declined** or **Blocked** marks a step that never ran: you declined it, or a permission rule or hook stopped it.
+- **Declined** or **Blocked** marks a step that never ran: you declined it or stopped the turn first, or a permission rule or hook stopped it.
 - A failure is red only while it stays unresolved. One that the agent fixed later is gray.
 - Several similar edits in a row share one line. Select it to see each file.
 
