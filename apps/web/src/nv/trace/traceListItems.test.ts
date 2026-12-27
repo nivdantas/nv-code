@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import type { WorkLogEntry } from "~/session-logic";
-import { traceListItems } from "./traceListItems";
+import { placeTurnClock, traceListItems } from "./traceListItems";
 
 const edit = (id: string, fileName: string, status = "completed") =>
   ({
@@ -43,4 +44,25 @@ describe("similar edits", () => {
       ]),
     ).toEqual(["a", "b", "x", "c", "d", "e", "f"]);
   });
+});
+
+it("puts a running turn's clock on exactly one line", () => {
+  const row = (kind: string, fields: object = {}) =>
+    ({ kind, id: kind, ...fields }) as unknown as MessagesTimelineRow;
+  const working = row("working");
+  const running = row("work-live", { id: "running" });
+  const waiting = row("work-live", { id: "waiting", active: false });
+  const thinking = row("thinking");
+  const clocks = (rows: MessagesTimelineRow[], traceMayCarryIt = true) =>
+    placeTurnClock(rows, traceMayCarryIt).flatMap((shown) =>
+      shown.kind === "working" || ("timesTurn" in shown && shown.timesTurn) ? [shown.id] : [],
+    );
+
+  expect(clocks([working])).toEqual(["working"]);
+  expect(clocks([working, running])).toEqual(["running"]);
+  // An earlier step still runs when a later one fails, or waits for an approval.
+  expect(clocks([working, running, thinking])).toEqual(["thinking"]);
+  expect(clocks([working, running, waiting])).toEqual(["waiting"]);
+  expect(clocks([row("working", { agents: {} }), running, thinking])).toEqual(["working"]);
+  expect(clocks([working, running], false)).toEqual(["working"]);
 });

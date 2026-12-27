@@ -67,6 +67,7 @@ import {
   deriveOpenedTurnSteps,
   liveTraceToggleId,
   openedStepRows,
+  placeTurnClock,
 } from "~/nv/trace/traceListItems";
 import {
   summarizeTurn,
@@ -650,6 +651,8 @@ type MessagesTimelineRowContent =
       active: boolean;
       /** When the running turn began, so the header times the turn rather than this trace. */
       startedAt: string | null;
+      /** Set by placeTurnClock on the one line that carries the turn's clock. */
+      timesTurn?: true;
       toolCallCount: number;
     }
   | {
@@ -681,6 +684,7 @@ type MessagesTimelineRowContent =
       label?: string;
       groupId?: string;
       expanded?: boolean;
+      timesTurn?: true;
       toolCallCount?: number;
     }
   | {
@@ -3261,40 +3265,13 @@ export function deriveMessagesTimelineRows(
       revertTurnCount: revertTurnCountByUserMessageId.get(steer.message.id),
     });
   }
-  // One timer per turn: the live trace's header carries it, unless the working row has more to say.
-  const workingRowIndex = nextRows.findIndex((row) => row.kind === "working");
-  const workingRow = nextRows[workingRowIndex];
-  const traceTimesTurn =
-    workingRow?.kind === "working" &&
-    !workingRow.agents &&
-    !workingRow.compacting &&
+  const traceMayCarryClock =
     !input.worktreeSetup &&
     input.latestRun?.turnEnded !== true &&
-    input.toolCallVisibility !== "zen" &&
-    nextRows.some(
-      (row, index) =>
-        index > workingRowIndex &&
-        (row.kind === "work-live" || row.kind === "thinking" || row.kind === "message"),
-    );
-  // A step waiting on the user can split one live trace; only its latest header keeps the clock.
-  const timedLiveRow = nextRows.findLast((row) => row.kind === "work-live");
-  const timedRows = nextRows.map((row): MessagesTimelineRow =>
-    row.kind === "work-live" && row !== timedLiveRow ? { ...row, startedAt: null } : row,
-  );
-  const shownRows = traceTimesTurn
-    ? timedRows.toSpliced(workingRowIndex, 1)
-    : workingRow === undefined
-      ? timedRows
-      : timedRows.map((row): MessagesTimelineRow =>
-          row.kind === "work-live"
-            ? { ...row, startedAt: null }
-            : row.kind === "thinking"
-              ? { ...row, createdAt: null }
-              : row,
-        );
+    input.toolCallVisibility !== "zen";
   const result = attachTrailingToolGroupsToAssistant(
     attachCreatedThreadSummaries(
-      shownRows,
+      placeTurnClock(nextRows, traceMayCarryClock),
       timelineEntries,
       collapsedFoldMemberIds,
       botPresentation,
@@ -3683,6 +3660,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.createdAt === bt.createdAt &&
         a.groupId === bt.groupId &&
         a.expanded === bt.expanded &&
+        a.timesTurn === bt.timesTurn &&
         a.toolCallCount === bt.toolCallCount &&
         a.label === bt.label
       );
@@ -3815,6 +3793,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.expanded === bw.expanded &&
         a.active === bw.active &&
         a.startedAt === bw.startedAt &&
+        a.timesTurn === bw.timesTurn &&
         a.toolCallCount === bw.toolCallCount &&
         Equal.equals(a.entry, bw.entry) &&
         sameWorkEntries(a.groupedEntries, bw.groupedEntries)

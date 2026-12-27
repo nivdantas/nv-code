@@ -120,6 +120,36 @@ export function liveTraceToggleId(timelineEntryId: string): string {
   return `collapsed-trace:${timelineEntryId}`;
 }
 
+/**
+ * One line of a running turn carries its clock and Follow edits: the working row when it has more
+ * to say, or else the trace's last header, which then stands in for it. A turn can show several
+ * headers, since an earlier step can still run when a later one fails or waits on the user.
+ */
+export function placeTurnClock(
+  rows: MessagesTimelineRow[],
+  traceMayCarryIt: boolean,
+): MessagesTimelineRow[] {
+  const workingIndex = rows.findIndex((row) => row.kind === "working");
+  const working = rows[workingIndex];
+  if (working?.kind === "working") {
+    const traceFollows = rows.some(
+      (row, index) =>
+        index > workingIndex &&
+        (row.kind === "work-live" || row.kind === "thinking" || row.kind === "message"),
+    );
+    if (!traceMayCarryIt || working.agents || working.compacting || !traceFollows) return rows;
+  }
+  const headerIndex = rows.findLastIndex(
+    (row) => row.kind === "work-live" || row.kind === "thinking",
+  );
+  const header = rows[headerIndex];
+  const timed =
+    header?.kind === "work-live" || header?.kind === "thinking"
+      ? rows.with(headerIndex, { ...header, timesTurn: true })
+      : rows;
+  return working ? timed.toSpliced(workingIndex, 1) : timed;
+}
+
 export function deriveOpenedTurnSteps(input: {
   readonly timelineEntries: ReadonlyArray<TimelineEntry>;
   readonly turnFolds: Iterable<{

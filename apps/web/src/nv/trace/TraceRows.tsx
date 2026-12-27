@@ -85,7 +85,6 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
     liveAnswerPreview,
     providerStartingLabel,
     providerStarting,
-    isWorking,
   } = use(TimelineRowActivityCtx);
   if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
   // A failed group keeps this disclosure while an approval waits, but nothing is thinking then.
@@ -95,7 +94,10 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
     row.label ??
     liveAnswerPreview;
   const label = specialLabel ?? (
-    <LiveTraceLabel startedAt={row.createdAt} toolCallCount={row.toolCallCount ?? 0} />
+    <LiveTraceLabel
+      startedAt={row.timesTurn ? row.createdAt : null}
+      toolCallCount={row.toolCallCount ?? 0}
+    />
   );
   const leadingIcon =
     providerStarting === null ? undefined : (
@@ -117,8 +119,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
         shimmer={live}
         onToggle={groupId === undefined ? undefined : () => ctx.onToggleWorkGroup(groupId, row.id)}
       />
-      {/* The button sits beside the turn's clock, which only one of its lines carries. */}
-      {isWorking && row.createdAt !== null ? <FollowEditsToggle /> : null}
+      {row.timesTurn ? <FollowEditsToggle /> : null}
     </div>
   );
 }
@@ -139,13 +140,18 @@ export function LiveWorkEntryTimelineRow({
   return (
     <div className="flex min-w-0 items-center gap-1">
       <AgentTraceHeader
-        label={<LiveTraceLabel startedAt={row.startedAt} toolCallCount={row.toolCallCount} />}
+        label={
+          <LiveTraceLabel
+            startedAt={row.timesTurn ? row.startedAt : null}
+            toolCallCount={row.toolCallCount}
+          />
+        }
         accessibleLabel={row.toolCallCount === 0 ? gt`Thinking` : gt`Working...`}
         expanded={row.expanded}
         shimmer={row.active}
         onToggle={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
       />
-      {row.active && row.startedAt !== null ? <FollowEditsToggle /> : null}
+      {row.timesTurn ? <FollowEditsToggle /> : null}
     </div>
   );
 }
