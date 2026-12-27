@@ -32,8 +32,8 @@ describe("nextJumpTarget", () => {
 
   it("ends a jump at the next one and at the reader's next wheel, press or key", () => {
     const input = new EventTarget();
-    const first = beginJump(input);
-    const second = beginJump(input);
+    const { signal: first } = beginJump(input);
+    const { signal: second } = beginJump(input);
     expect([first.aborted, second.aborted]).toEqual([true, false]);
     input.dispatchEvent(new Event("wheel"));
     expect(second.aborted).toBe(true);

@@ -121,7 +121,7 @@ export function useTraceJumps(options: {
     options.navigate();
     for (let frame = 0; frame < MOST_FRAMES; frame += 1) {
       await nextFrame();
-      if (signal.aborted) return;
+      if (signal.aborted || !scrollNode?.isConnected) return;
       // The command palette hands focus back as it closes.
       if (document.querySelector(BLOCKING_POPUPS)) continue;
       const list = options.listRef.current;
@@ -149,6 +149,8 @@ export function useTraceJumps(options: {
       const target = step.matches("[tabindex]")
         ? step
         : (step.querySelector<HTMLElement>("button, [tabindex]") ?? step);
+      // A step with nothing to open can't take the focus by itself.
+      if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) target.tabIndex = -1;
       if (document.activeElement !== target) {
         // A remounted row drops focus to the body. Focus that went anywhere else was moved on purpose.
         if (focused && document.activeElement !== document.body) return;
@@ -171,7 +173,6 @@ export function useTraceJumps(options: {
 
   const jump = useStableCallback((requested: TraceJump) => {
     if (!scrollNode) return;
-    const signal = beginJump(window);
     const entries = options.shownEntries();
     const steps = entries.map((entry) => {
       // Deferred turns keep an entry for their fold even when tool calls are hidden.
@@ -200,7 +201,8 @@ export function useTraceJumps(options: {
       return;
     }
     options.reveal(next.entry);
-    void show(next.entry.entry.id, signal);
+    const run = beginJump(window);
+    void show(next.entry.entry.id, run.signal).finally(() => run.abort());
   });
 
   const threadRef = useStableCallback(() => options.threadRef);
