@@ -80,8 +80,9 @@ jobs:
           export GIT_TERMINAL_PROMPT=0
           git init -q .
           git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
-          fetch() { git fetch --no-tags --depth=1 origin "$GITHUB_SHA"; }
-          fetch || { sleep 5 && fetch; } || { sleep 10 && fetch; }
+          # GitHub sometimes stalls a transfer for minutes. Only the last try may wait that long.
+          fetch() { "$@" git fetch --no-tags --depth=1 origin "$GITHUB_SHA"; }
+          fetch timeout 45 || { sleep 5 && fetch timeout 45; } || { sleep 10 && fetch; }
           git sparse-checkout set --no-cone --stdin <<< "$SPARSE_PATTERNS"
           git -c checkout.workers=0 checkout --detach FETCH_HEAD
 
