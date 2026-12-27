@@ -864,6 +864,8 @@ export function useComposerSend(input: ComposerSendInput) {
       writeToEditor(promptAtSend);
       if (promptAtSend === "" || sendCtx.interactionMode !== "plan") sendCtx.togglePlanMode?.();
       if (promptAtSend === "") return;
+      // A running turn keeps its mode, so the request waits for a turn of its own.
+      if (sendCtx.interactionMode !== "plan" && phase === "running") dispatchMode = "queue";
       sendCtx = { ...sendCtx, interactionMode: "plan" };
     }
     const multipleModelSelections = sendCtx.multipleModelSelections;

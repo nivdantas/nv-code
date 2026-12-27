@@ -18,9 +18,16 @@ const parse = (list: string) =>
   );
 const thread = () => {
   const currentTasks = makeCurrentClaudeTasks();
-  return (turnId: string, call: string, list: string) => {
+  return (turnId: string, call: string, list: string, buildsPlan = false) => {
     const [toolName = "", createdId] = call.split(" ");
-    const tasks = currentTasks({ threadId: "t", turnId, toolName, createdId, tasks: parse(list) });
+    const tasks = currentTasks({
+      threadId: "t",
+      turnId,
+      toolName,
+      createdId,
+      buildsPlan,
+      tasks: parse(list),
+    });
     return tasks === null ? null : [...tasks.keys()].join(" ");
   };
 };
@@ -44,6 +51,18 @@ describe("current Claude tasks", () => {
     expect(call("three", "TaskCreate 5", "1✓ 2✓ 3✓ 4 5")).toBe("3 4 5");
     expect(call("three", "TaskUpdate", "1▸ 2✓ 3✓ 4 5")).toBe("1 3 4 5");
     expect(call("three", "TaskUpdate", "1✓ 2✓ 3✓ 4 5")).toBe("1 3 4 5");
+  });
+
+  it("starts a new list when a plan is built, until an old task moves again", () => {
+    const call = thread();
+    expect(call("one", "TaskCreate 1", "1✓ 2▸ 3")).toBe("1 2 3");
+
+    expect(call("build", "TaskCreate 4", "1✓ 2▸ 3 4", true)).toBe("4");
+    expect(call("build", "TaskCreate 5", "1✓ 2▸ 3 4 5", true)).toBe("4 5");
+    expect(call("build", "TaskUpdate", "1✓ 2✓ 3 4✓ 5✓", true)).toBe("2 4 5");
+
+    // What the build left behind does not keep its finished tasks around.
+    expect(call("after", "TaskCreate 6", "1✓ 2✓ 3 4✓ 5✓ 6")).toBe("6");
   });
 
   it("tells new tasks from old ones when the list is first read after a restart", () => {

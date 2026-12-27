@@ -15067,6 +15067,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 currentClaudeTasks({
                   threadId: context.input.threadId,
                   turnId: context.providerTurnId,
+                  buildsPlan: context.input.buildsPlan,
                   toolName: toolCall.toolName,
                   createdId:
                     claudeTaskString(claudeTaskField(outputValue, "task"), "id") ??

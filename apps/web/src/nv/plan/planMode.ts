@@ -68,7 +68,9 @@ export function usePlanModeSwitch(input: {
 
 function selectWorkingMode(structure: ThreadStructure | null): ProviderInteractionMode | null {
   for (const run of structure?.runs ?? []) {
-    if (!isOpenRun(run)) continue;
+    // A queued message is not the turn at work yet.
+    if (!isOpenRun(run) || run.status === "queued") continue;
+    if (run.interactionMode) return run.interactionMode;
     const attempt = structure?.attempts.find((candidate) => candidate.id === run.activeAttemptId);
     if (attempt?.startedModes) return attempt.startedModes.interactionMode;
   }

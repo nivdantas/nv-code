@@ -102,7 +102,7 @@ export function useBuildPlan(input: BuildPlanInput): BuildPlan {
       text: planBuildPrompt(plan.markdown),
     });
     return composer.validateProviderInput(text)
-      ? { text, modelSelection: send.selectedModelSelection }
+      ? { text, modelSelection: send.selectedModelSelection, shownMode: send.interactionMode }
       : null;
   };
 
@@ -149,6 +149,9 @@ export function useBuildPlan(input: BuildPlanInput): BuildPlan {
           createdAt,
         },
       });
+      if (result._tag === "Failure") {
+        useComposerDraftStore.getState().setInteractionMode(threadRef, turn.shownMode);
+      }
     }
     if (result._tag === "Success") return;
     input.setOptimisticUserMessages((messages) =>
