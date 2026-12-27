@@ -3,7 +3,7 @@
  * then time and status at the end, then the chevron.
  */
 import { useGT } from "gt-react";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, XIcon } from "lucide-react";
 import { use, useId, type ReactNode } from "react";
 import { cn } from "~/lib/utils";
 import { ShimmerText, TimelineRowTimestamp } from "~/components/chat/TimelineRowParts";
@@ -21,8 +21,8 @@ export const stepHeaderClassName =
 export const stepToggleClassName =
   "absolute inset-0 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70";
 
-/** The body sits under the name, past the icon. */
-export const stepBodyClassName = "min-w-0 ps-6 select-text";
+/** The body sits under the name, past the icon's column, which is as wide as `WorkLogRow`'s. */
+export const stepBodyClassName = "min-w-0 ps-8 select-text";
 
 /** Splits "Read foo.ts" so the verb reads stronger than what it acted on. */
 function VerbLabel({ text }: { text: string }) {
@@ -54,6 +54,16 @@ export function NotRunLabel({ id, reason }: { id?: string; reason: NotRun }) {
     <span id={id} className="shrink-0 text-xs text-muted-foreground">
       {reason === "declined" ? gt`Declined` : gt`Blocked`}
     </span>
+  );
+}
+
+/** Red only while nothing fixed it. The step's name says that it failed. */
+export function FailedMark({ recovered }: { recovered: boolean }) {
+  return (
+    <XIcon
+      aria-hidden
+      className={cn("size-3.5 shrink-0", recovered ? "text-muted-foreground" : "text-destructive")}
+    />
   );
 }
 
@@ -89,7 +99,7 @@ export function StepHeader({
     <>
       <span
         aria-hidden
-        className="flex size-4 shrink-0 items-center justify-center text-icon-muted"
+        className="flex h-4 w-6 shrink-0 items-center justify-center text-icon-muted"
       >
         {icon}
       </span>

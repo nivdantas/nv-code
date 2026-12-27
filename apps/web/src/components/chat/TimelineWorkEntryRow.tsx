@@ -84,7 +84,7 @@ import {
 import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp } from "./TimelineRowParts";
 import { useApprovalStepLabel } from "~/nv/trace/useApprovalStepLabel";
 import { TraceWorkLogDetails } from "~/nv/trace/longContent";
-import { TraceStepLabel, useNotRunNote } from "~/nv/trace/StepHeader";
+import { FailedMark, TraceStepLabel, useNotRunNote } from "~/nv/trace/StepHeader";
 import { useStepChoice } from "~/nv/trace/useStepChoice";
 import {
   failedToolIconClassName,
@@ -701,7 +701,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       ? "text-warning"
       : showDestructiveRowStyle
         ? "text-destructive"
-        : showFailedIndicator
+        : showFailedIndicator && !groupView
           ? failedToolIconClassName
           : workEntry.tone === "tool"
             ? "text-icon-muted"
@@ -893,6 +893,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             />
           ) : null}
           {notRun?.label}
+          {groupView && showFailedIndicator && !showDestructiveRowStyle ? (
+            <FailedMark recovered={recovered} />
+          ) : null}
           {createdThread ? (
             <button
               type="button"
@@ -919,6 +922,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             />
           ) : null}
           {showFailedIndicator &&
+          !groupView &&
           !showDestructiveRowStyle &&
           !toolIconAcceptsTint(entryToolIcon) ? (
             <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
@@ -941,6 +945,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 )}
               />
             </span>
+          ) : groupView ? (
+            // The chevron's place, so every step ends its line at the same point.
+            <span aria-hidden className="size-4 shrink-0" />
           ) : null}
         </>
       }

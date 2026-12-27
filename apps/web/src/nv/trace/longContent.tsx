@@ -104,7 +104,10 @@ export function ClampedBody({
   );
 }
 
-/** In a trace a long panel is cut and opened in place; elsewhere it scrolls itself. */
+/**
+ * In a trace a panel sits under the step's name, and a long one is cut and opened in place;
+ * elsewhere it scrolls itself.
+ */
 export function TraceWorkLogDetails({
   entryId,
   kind,
@@ -122,16 +125,18 @@ export function TraceWorkLogDetails({
   }
   return (
     <WorkLogDetails kind={kind}>
-      <ClampedBody
-        expanded={showsAll}
-        onToggle={() => {
-          groupView.onToggleEntry();
-          setShowsAll(!showsAll);
-          syncLayout();
-        }}
-      >
-        {children}
-      </ClampedBody>
+      <div className="ps-6.5">
+        <ClampedBody
+          expanded={showsAll}
+          onToggle={() => {
+            groupView.onToggleEntry();
+            setShowsAll(!showsAll);
+            syncLayout();
+          }}
+        >
+          {children}
+        </ClampedBody>
+      </div>
     </WorkLogDetails>
   );
 }

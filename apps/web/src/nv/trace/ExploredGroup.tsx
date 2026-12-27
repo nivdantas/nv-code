@@ -111,11 +111,11 @@ export function ExploredGroup({
         <WorkGroupViewCtx
           value={groupView && { ...groupView, holdGroup: () => setExpanded(expanded) }}
         >
-          <div className="min-w-0 ps-6">{children}</div>
+          <div className="min-w-0 ps-8">{children}</div>
         </WorkGroupViewCtx>
       ) : null}
       {current && !expanded ? (
-        <div className="min-h-7 truncate ps-6 text-muted-foreground">
+        <div className="min-h-7 truncate ps-8 text-muted-foreground">
           <ShimmerText active>
             {liveWorkEntryLabel(current, ctx.workspaceRoot, true, m)}
           </ShimmerText>
