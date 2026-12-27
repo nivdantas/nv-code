@@ -29,6 +29,7 @@ jobs:
       desktop_launch: ${{ steps.detect.outputs.desktop_launch }}
       test: ${{ steps.detect.outputs.test }}
       test_packages: ${{ steps.detect.outputs.test_packages }}
+      test_groups: ${{ steps.detect.outputs.test_groups }}
       test_web: ${{ steps.detect.outputs.test_web }}
       test_server: ${{ steps.detect.outputs.test_server }}
       rust: ${{ steps.detect.outputs.rust }}
@@ -368,17 +369,21 @@ jobs:
   # below. `--parallel` drops the package dependency ordering that `vp run`
   # applies by default: these `test` tasks declare no `dependsOn` and resolve
   # workspace deps from source, so ordering only bought us idle runners between
-  # dependency layers. The concurrency limit is 3, not the default 4: four at once
-  # overload GitHub's 4-core runners, and a client-runtime benchmark hit its 5s timeout.
+  # dependency layers. ci-changes.cjs splits the packages into groups, one runner
+  # each, and splits the mobile test files between two of them.
   test:
     permissions:
       contents: read
       id-token: write
-    name: Test
+    name: Test ${{ matrix.group }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.test_groups) }}
     steps:
       - name: Checkout
         env:
@@ -389,16 +394,12 @@ jobs:
         run: *shallow_checkout
 
       - uses: ./.github/actions/setup-apt-mirrors
-        if: >-
-          needs.changes.outputs.test_packages == '' ||
-          contains(needs.changes.outputs.test_packages, '@t3tools/desktop')
+        if: matrix.desktop
 
       # The desktop tests compile the browser secret helper. The install runs in
       # the background while Vite+ installs; the step before the tests waits for it.
       - name: Start installing browser secret helper build libraries
-        if: >-
-          needs.changes.outputs.test_packages == '' ||
-          contains(needs.changes.outputs.test_packages, '@t3tools/desktop')
+        if: matrix.desktop
         run: |
           # Fetch only the indexes these main and universe packages need. The full set is ~42 MB,
           # which a slow mirror can stretch past the wait below.
@@ -422,34 +423,33 @@ jobs:
         uses: ./.github/actions/setup-ci-deps
         with:
           task-cache-read-token: ${{ secrets.T3_TASK_CACHE_READ_TOKEN }}
+          install-args: ${{ matrix.install }}
+          # Lint saves the full store, and these installs restore that one.
+          save-pnpm-store: false
 
       # electron's install.js (run by ensure:electron) reads this cache before it
       # downloads from GitHub. The key changes only with the Electron version.
       - name: Restore Electron download
-        if: >-
-          needs.changes.outputs.test_packages == '' ||
-          contains(needs.changes.outputs.test_packages, '@t3tools/desktop')
+        if: matrix.desktop
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/electron
           key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/electron@*/node_modules/electron/package.json') }}
 
       - name: Ensure Electron runtime is installed
-        if: >-
-          needs.changes.outputs.test_packages == '' ||
-          contains(needs.changes.outputs.test_packages, '@t3tools/desktop')
+        if: matrix.desktop
         run: vp run --filter @t3tools/desktop ensure:electron
 
       - name: Test preview artifact validation
+        if: matrix.checks
         run: python3 -B .github/scripts/stage-preview-bundle.test.py
 
       - name: Test release checks
+        if: matrix.checks
         run: node --test .github/scripts/*.test.mjs .github/scripts/*.test.cjs
 
       - name: Finish installing browser secret helper build libraries
-        if: >-
-          needs.changes.outputs.test_packages == '' ||
-          contains(needs.changes.outputs.test_packages, '@t3tools/desktop')
+        if: matrix.desktop
         timeout-minutes: 5
         run: |
           # Give up before the step timeout so a stuck install still prints its log.
@@ -462,40 +462,52 @@ jobs:
         uses: ./.github/actions/fork-test-results
         with:
           mode: restore
-          suite: packages
+          suite: packages-${{ matrix.group }}
 
-      # `changes` lists the affected packages, or nothing when all of them are.
+      # FILTERS names this group's packages. SHARD is its part of the mobile tests,
+      # which run alongside them in a second `vp run`, the only way to pass `--shard`.
       - name: Test
         env:
-          TEST_PACKAGES: ${{ needs.changes.outputs.test_packages }}
+          FILTERS: ${{ matrix.filters }}
+          SHARD: ${{ matrix.shard }}
         run: |
           set -o pipefail
-          filters=(--filter '!t3' --filter '!@t3tools/monorepo' --filter '!@t3tools/web')
-          if [[ -n "$TEST_PACKAGES" ]]; then
-            filters=()
-            for package in $TEST_PACKAGES; do filters+=(--filter "$package"); done
-          fi
           # The runner's trace writer can crash on surrogate pairs in test output.
-          vp run --parallel --concurrency-limit 3 "${filters[@]}" test 2>&1 | python3 -u -c '
+          ascii() {
+            python3 -u -c '
           import sys
           for line in sys.stdin:
               sys.stdout.write(line.encode("ascii", "backslashreplace").decode("ascii"))
           '
+          }
+          limit=4
+          if [[ -n "$SHARD" ]]; then
+            limit=3
+            vp run --filter @t3tools/mobile test --shard "$SHARD" > "$RUNNER_TEMP/mobile.log" 2>&1 &
+            mobile=$!
+          fi
+          status=0
+          if [[ -n "$FILTERS" ]]; then
+            read -ra filters <<< "$FILTERS"
+            vp run --parallel --concurrency-limit "$limit" "${filters[@]}" test 2>&1 | ascii || status=$?
+          fi
+          if [[ -n "$SHARD" ]]; then
+            wait "$mobile" || status=$?
+            ascii < "$RUNNER_TEMP/mobile.log"
+          fi
+          exit "$status"
 
       - name: Save fork test results
         uses: ./.github/actions/fork-test-results
         with:
           mode: save
-          suite: packages
+          suite: packages-${{ matrix.group }}
 
       # `@t3tools/client-runtime#test` is remotely cached, so run the wire benchmark
       # uncached whenever client-runtime is in scope so `Check` always gets its artifact.
       # It also runs after a failed suite: a budget regression must still publish its numbers.
       - name: Measure client wire benchmark
-        if: >-
-          !cancelled() &&
-          (needs.changes.outputs.test_packages == '' ||
-          contains(needs.changes.outputs.test_packages, '@t3tools/client-runtime'))
+        if: ${{ !cancelled() && matrix.client_runtime }}
         working-directory: packages/client-runtime
         env:
           T3CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH: ${{ runner.temp }}/t3code-client-wire-benchmark.md
@@ -695,8 +707,8 @@ jobs:
           save-pnpm-store: ${{ matrix.shard == 1 }}
 
       # No Electron setup here: `t3` (apps/server) has no Electron dependency
-      # and none of its tests touch the runtime. Only the non-server `test`
-      # job, which covers @t3tools/desktop, needs the download.
+      # and none of its tests touch the runtime. Only the `test` group that
+      # covers @t3tools/desktop needs the download.
       # Cache the pinned browser and skip apt unless shared libraries are missing.
       - name: Resolve Playwright version
         id: playwright_version

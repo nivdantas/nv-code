@@ -212,7 +212,8 @@ it("still renders an SVG whose stylesheet the CSS middleware cannot apply", asyn
         />,
       ),
     );
-    await vi.waitFor(() => expect(parse).toHaveBeenLastCalledWith(xml));
+    // The view imports react-native-svg/css on demand, which can take over a second on a busy machine.
+    await vi.waitFor(() => expect(parse).toHaveBeenLastCalledWith(xml), { timeout: 10_000 });
     expect(container.textContent).not.toContain("Image unavailable");
   } finally {
     await act(async () => root.unmount());
