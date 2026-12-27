@@ -1591,6 +1591,18 @@ describe("v2 run and attempt history", () => {
       command: input,
       structuredPayload: { type: "command_execution", input } as never,
     });
+    // A provider without a status for it: the request is cancelled and its tool call failed.
+    const nativeItemRef = { nativeId: "call-1" };
+    const cancelled = {
+      itemType: "approval_request" as const,
+      toolLifecycleStatus: "stopped" as const,
+      structuredPayload: { type: "approval_request", prompt: "sh a.sh", nativeItemRef } as never,
+    };
+    const failedCall = {
+      ...command("sh a.sh"),
+      toolLifecycleStatus: "failed" as const,
+      structuredPayload: { type: "command_execution", input: "sh a.sh", nativeItemRef } as never,
+    };
 
     const expanded = deriveMessagesTimelineRows({
       timelineEntries: [
@@ -1603,6 +1615,8 @@ describe("v2 run and attempt history", () => {
         work("list", 4, command("dir a\\b")),
         // Running the same command later does not hide that it was refused.
         work("remove", 4, command("rm -rf build")),
+        work("cancelled", 4, cancelled),
+        work("refused-call", 4, failedCall),
         {
           id: "answer",
           kind: "message" as const,
@@ -1631,8 +1645,11 @@ describe("v2 run and attempt history", () => {
       ["refused", true],
       ["list", true],
       ["remove", true],
+      ["refused-call", true],
       ["answer", false],
     ]);
+    // What the user refused neither ran nor failed.
+    expect(expanded[0]).toMatchObject({ summary: { commands: 3, failure: null } });
   });
 
   it("folds settled-turn commentary and work behind a Worked-for row", () => {

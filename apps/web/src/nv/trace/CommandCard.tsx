@@ -31,6 +31,7 @@ import { CommandOutputText, lastLinesStart } from "./CommandOutputText";
 import { MoreLines } from "./EditCard";
 import { cutLinesClassName, LinesButton, useCut, WrapButton } from "./longContent";
 import {
+  NotRunLabel,
   StepHeader,
   stepBodyClassName,
   stepHeaderClassName,
@@ -131,7 +132,7 @@ export function CommandCard(props: CardProps) {
             detail={detail}
             streams={streams}
             running={running}
-            failed={outcome === "failed"}
+            failed={outcome === "failed" || result.notRun !== null}
             resize={resize}
           />
           {outcome === "failed" && !recovered && !inActiveTurn ? (
@@ -156,15 +157,19 @@ function CommandStatus({
 }) {
   const gt = useGT();
   const m = useMessages();
-  // For a command left in the background that span is only the time it took to start.
+  const notRun = outcome === "declined" || outcome === "blocked" ? outcome : null;
+  // For a command left in the background that span is only the time it took to start, and for a
+  // refused one the time it took to answer.
   const elapsed =
-    item.startedAt && item.completedAt && !movedToBackground(item)
+    item.startedAt && item.completedAt && !notRun && !movedToBackground(item)
       ? DateTime.toEpochMillis(item.completedAt) - DateTime.toEpochMillis(item.startedAt)
       : 0;
   return (
     <span id={id} className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
       {outcome === "passed" ? (
         <CheckIcon role="img" aria-label={gt`Succeeded`} className="size-3.5" />
+      ) : notRun ? (
+        <NotRunLabel reason={notRun} />
       ) : outcome === "noMatch" ? (
         <span>
           <T>No matches</T>

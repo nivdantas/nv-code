@@ -33,10 +33,12 @@ export function useStepSituation(entry: TimelineWorkEntry, kind: StepSituation["
   const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
   const groupView = use(WorkGroupViewCtx);
   const density = useClientSettings((settings) => settings.nvTraceDensity);
+  const { failed, notRun } = stepResult(entry);
   const situation = {
     kind,
-    failed: stepResult(entry).failed,
+    failed,
     recovered: groupView?.recovered?.has(entry.id) === true,
+    notRun: notRun !== null,
     running: isWorking && entry.runId === latestRunId && entry.toolLifecycleStatus === "inProgress",
     live: groupView?.live === true,
     latest: groupView?.latestStepId === entry.id,

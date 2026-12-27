@@ -2,11 +2,13 @@
  * The one header every trace step shares, matching `WorkLogRow`'s line: icon, name, muted detail,
  * then time and status at the end, then the chevron.
  */
+import { useGT } from "gt-react";
 import { ChevronRightIcon } from "lucide-react";
 import { use, type ReactNode } from "react";
 import { cn } from "~/lib/utils";
 import { TimelineRowTimestamp } from "~/components/chat/TimelineRowParts";
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
+import type { NotRun } from "./turnSummary";
 
 export const stepHeaderClassName =
   "group/timeline-row relative flex min-h-7 w-full min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-md px-0.5 text-start text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70";
@@ -20,6 +22,16 @@ export const stepToggleClassName =
 
 /** The body sits under the name, past the icon. */
 export const stepBodyClassName = "min-w-0 ps-6 select-text";
+
+/** Stands where a result would, for a step that never ran. */
+export function NotRunLabel({ id, reason }: { id?: string; reason: NotRun }) {
+  const gt = useGT();
+  return (
+    <span id={id} className="shrink-0 text-xs text-muted-foreground">
+      {reason === "declined" ? gt`Declined` : gt`Blocked`}
+    </span>
+  );
+}
 
 export function StepHeader({
   icon,

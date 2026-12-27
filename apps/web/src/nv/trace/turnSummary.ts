@@ -51,10 +51,13 @@ export interface DeferredTurnSummary {
   readonly failure?: TurnFailure;
 }
 
+/** Why a step never ran: the user refused it, or a permission rule or hook did. */
+export type NotRun = "declined" | "blocked";
+
 interface StepFacts {
   readonly kind: "command" | "edit" | "lookup" | "tool" | "thought" | null;
   readonly failed: boolean;
-  readonly declined: boolean;
+  readonly notRun: NotRun | null;
   /** A search or comparison that exited 1. */
   readonly noMatch?: boolean;
   readonly command?: { readonly parsed: ParsedCommand; readonly name: string };
@@ -76,16 +79,24 @@ const NOT_STEPS: ReadonlySet<WorkLogEntry["itemType"]> = new Set([
   "error",
 ]);
 
+function readNotRun(entry: WorkLogEntry): NotRun | null {
+  if (entry.toolLifecycleStatus === "declined") return "declined";
+  const kind = (entry.projectedItem?.item ?? entry.structuredPayload)?.toolNonExecutionKind;
+  // A stopped turn takes its open tool calls with it, which nobody refused.
+  if (kind === undefined || entry.toolLifecycleStatus === "stopped") return null;
+  return kind === "user-rejected" ? "declined" : "blocked";
+}
+
 function readStep(entry: WorkLogEntry): StepFacts {
-  const none = { failed: false, declined: false, files: [] };
+  const none = { failed: false, notRun: null, files: [] };
   if (entry.itemType === "reasoning") return { ...none, kind: "thought" };
   if (NOT_STEPS.has(entry.itemType) || entry.tone === "error") return { ...none, kind: null };
   const action = toolGroupAction(entry);
   if (action === "update") return { ...none, kind: null };
   const item = entry.projectedItem?.item ?? entry.structuredPayload;
-  const declined = entry.toolLifecycleStatus === "declined";
+  const notRun = readNotRun(entry);
   let failed =
-    !declined &&
+    notRun === null &&
     (workEntryDisplayIndicatesToolFailure(entry) ||
       (item?.type === "command_execution" && (item.exitCode ?? 0) !== 0));
   const commandText = item?.type === "command_execution" ? item.input : entry.command;
@@ -126,7 +137,7 @@ function readStep(entry: WorkLogEntry): StepFacts {
   return {
     kind,
     failed,
-    declined,
+    notRun,
     files,
     ...(noMatch ? { noMatch } : {}),
     ...(command ? { command } : {}),
@@ -143,13 +154,14 @@ function factsFor(entry: WorkLogEntry): StepFacts {
   return facts;
 }
 
-/** Whether a step failed, or is a search that found nothing. */
+/** Whether a step failed, never ran, or is a search that found nothing. */
 export function stepResult(entry: WorkLogEntry): {
   readonly failed: boolean;
+  readonly notRun: NotRun | null;
   readonly noMatch: boolean;
 } {
-  const { failed, noMatch = false } = factsFor(entry);
-  return { failed, noMatch };
+  const { failed, notRun, noMatch = false } = factsFor(entry);
+  return { failed, notRun, noMatch };
 }
 
 /** The failed steps a later one made up for. */
@@ -176,10 +188,7 @@ function passed({ entry, facts }: { entry: WorkLogEntry; facts: StepFacts }) {
   if (item?.type !== "command_execution") {
     return !facts.failed && entry.toolLifecycleStatus === "completed";
   }
-  const outcome = commandOutcome(item, {
-    failed: facts.failed || facts.declined,
-    noMatch: facts.noMatch === true,
-  });
+  const outcome = commandOutcome(item, stepResult(entry));
   return outcome === "passed" || outcome === "noMatch";
 }
 
@@ -394,7 +403,7 @@ function computeSummary(input: SummaryInput): TurnSummary {
     ({ entry, facts }) =>
       facts.kind === "edit" &&
       !facts.failed &&
-      !facts.declined &&
+      facts.notRun === null &&
       entry.toolLifecycleStatus !== "stopped",
   );
   const files = new Set<string>();
@@ -412,7 +421,9 @@ function computeSummary(input: SummaryInput): TurnSummary {
         : null;
   }
   const editedFiles = files.size + editsWithoutFiles;
-  const commands = steps.filter(({ facts }) => facts.kind === "command" && !facts.declined).length;
+  const ran = (kind: StepFacts["kind"]) =>
+    steps.filter(({ facts }) => facts.kind === kind && facts.notRun === null).length;
+  const commands = ran("command");
   return {
     lead: input.lead,
     durationMs: input.durationMs !== null && input.durationMs >= 1_000 ? input.durationMs : null,
@@ -422,7 +433,7 @@ function computeSummary(input: SummaryInput): TurnSummary {
         ? null
         : (reported ?? (input.wholeRun ? checkpointCounts(edits, input.turnDiffSummaries) : null)),
     commands,
-    otherTools: steps.filter(({ facts }) => facts.kind === "tool" && !facts.declined).length,
+    otherTools: ran("tool"),
     lookups:
       editedFiles === 0 && commands === 0
         ? steps.flatMap(({ entry, facts }) => (facts.kind === "lookup" ? [entry] : []))

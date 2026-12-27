@@ -11,6 +11,7 @@ const open = (
       kind,
       failed: false,
       recovered: false,
+      notRun: false,
       running: false,
       live: false,
       latest: false,
