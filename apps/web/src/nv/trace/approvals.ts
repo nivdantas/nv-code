@@ -27,22 +27,7 @@ function asksAbout(approval: WorkLogEntry, step: WorkLogEntry): boolean {
   });
 }
 
-/**
- * Providers report a refused tool call as a failed one. Claude marks every call that never ran,
- * though it names a permission rule even when the user declined. Elsewhere an exit code tells.
- */
-function ranAndFailed(step: WorkLogEntry): boolean {
-  const item = itemOf(step);
-  if (!item || step.toolLifecycleStatus !== "failed") return false;
-  return item.nativeItemRef?.driver === "claudeAgent"
-    ? item.toolNonExecutionKind === undefined
-    : item.type === "command_execution" && item.exitCode !== undefined;
-}
-
-/**
- * Stopping a turn closes an open request together with the step that waited for it. One that a
- * hook answered closed earlier, before its step ran.
- */
+/** Stopping a turn closes an open request together with the step that waited for it. */
 function closedTogether(approval: WorkLogEntry, step: WorkLogEntry): boolean {
   const asked = itemOf(approval)?.completedAt;
   const ended = itemOf(step)?.completedAt;
@@ -50,12 +35,27 @@ function closedTogether(approval: WorkLogEntry, step: WorkLogEntry): boolean {
   return DateTime.toEpochMillis(ended) - DateTime.toEpochMillis(asked) < 1_000;
 }
 
+/**
+ * Whether a step ran although its request reads as cancelled. Only Claude withdraws a request, once
+ * a hook answered it, and it marks calls that never ran unless a stop dropped them. Elsewhere the
+ * user refused, or the turn ended first, unless the step has an exit code.
+ */
+function ranUnapproved(approval: WorkLogEntry, step: WorkLogEntry): boolean {
+  if (step.toolLifecycleStatus === "completed") return true;
+  const item = itemOf(step);
+  if (item?.nativeItemRef?.driver !== "claudeAgent") {
+    return item?.type === "command_execution" && item.exitCode !== undefined;
+  }
+  if (item.toolNonExecutionKind !== undefined) return false;
+  return step.toolLifecycleStatus !== "stopped" || !closedTogether(approval, step);
+}
+
 function wasRefused(approval: WorkLogEntry, step: WorkLogEntry): boolean {
-  if (approval.toolLifecycleStatus === "completed" || !gates(approval, step)) return false;
-  if (step.toolLifecycleStatus === "stopped") return closedTogether(approval, step);
   return (
-    (step.toolLifecycleStatus === "declined" || step.toolLifecycleStatus === "failed") &&
-    !ranAndFailed(step)
+    approval.toolLifecycleStatus !== "completed" &&
+    step.toolLifecycleStatus !== "inProgress" &&
+    gates(approval, step) &&
+    !ranUnapproved(approval, step)
   );
 }
 
@@ -93,13 +93,11 @@ export function foldAnsweredApprovals(
       refused.add(refusedStep);
       return false;
     }
-    // A refusal is the reader's own answer, and stays even if the same thing ran later.
-    if (approval.toolLifecycleStatus === "declined") return true;
-    // A request that a hook answered reads as cancelled, so a step that then ran was let through.
+    // A refusal is the reader's own answer, so it stays even if the same thing ran later.
     return !steps.some((step) =>
-      approval.toolLifecycleStatus === "completed" || step.toolLifecycleStatus === "completed"
+      approval.toolLifecycleStatus === "completed"
         ? asksAbout(approval, step)
-        : ranAndFailed(step) && gates(approval, step),
+        : gates(approval, step) && ranUnapproved(approval, step),
     );
   });
   if (refused.size === 0) return kept;

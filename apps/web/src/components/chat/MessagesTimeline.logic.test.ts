@@ -29,6 +29,7 @@ import {
   withStreamedText,
 } from "../../test-fixtures";
 import type { TurnDiffSummary } from "../../types";
+import { foldAnsweredApprovals } from "~/nv/trace/approvals";
 import { describe, expect, it } from "vite-plus/test";
 import {
   computeStableMessagesTimelineRows,
@@ -1581,7 +1582,8 @@ describe("v2 run and attempt history", () => {
         ...entry,
       },
     });
-    const approval = (prompt: string, status: "completed" | "declined") => ({
+    // The server stores a request that nobody approved as cancelled, which reads as stopped.
+    const approval = (prompt: string, status: "completed" | "stopped") => ({
       itemType: "approval_request" as const,
       toolLifecycleStatus: status,
       structuredPayload: { type: "approval_request", prompt } as never,
@@ -1591,18 +1593,18 @@ describe("v2 run and attempt history", () => {
       command: input,
       structuredPayload: { type: "command_execution", input } as never,
     });
-    // A cancelled request, and its tool call reported as failed or, once the turn stopped, as such.
+    // Such a request and its tool call, which failed, still runs, or was stopped with the turn.
     const cancelled = (
       input: string,
       driver: string,
-      step: { toolNonExecutionKind?: string; stoppedAfterMs?: number } = {},
+      step: { toolNonExecutionKind?: string; running?: true; stoppedAfterMs?: number } = {},
     ) => {
       const nativeItemRef = { nativeId: input, driver };
       const asked = DateTime.makeUnsafe("2026-01-01T00:00:04Z");
+      const stopped = step.stoppedAfterMs !== undefined;
       return [
         work(`${input}-request`, 4, {
-          itemType: "approval_request",
-          toolLifecycleStatus: "stopped",
+          ...approval(input, "stopped"),
           structuredPayload: {
             type: "approval_request",
             prompt: input,
@@ -1612,13 +1614,15 @@ describe("v2 run and attempt history", () => {
         }),
         work(input, 4, {
           ...command(input),
-          toolLifecycleStatus: step.stoppedAfterMs === undefined ? "failed" : "stopped",
+          toolLifecycleStatus: step.running ? "inProgress" : stopped ? "stopped" : "failed",
           structuredPayload: {
             type: "command_execution",
             input,
             nativeItemRef,
             toolNonExecutionKind: step.toolNonExecutionKind,
-            completedAt: DateTime.add(asked, { milliseconds: step.stoppedAfterMs ?? 0 }),
+            completedAt: step.running
+              ? null
+              : DateTime.add(asked, { milliseconds: step.stoppedAfterMs ?? 0 }),
           } as never,
         }),
       ];
@@ -1630,21 +1634,23 @@ describe("v2 run and attempt history", () => {
         work("read-b", 1, { itemType: "file_change", requestKind: "file-read" }),
         work("allowed", 2, approval("vp test", "completed")),
         work("test", 3, command("vp test")),
-        work("refused", 4, approval("rm -rf build", "declined")),
+        work("refused", 4, approval("rm -rf build", "stopped")),
         work("allowed-backslash", 4, approval("dir a\\b", "completed")),
         work("list", 4, command("dir a\\b")),
         // Running the same command later does not hide that it was refused.
         work("remove", 4, command("rm -rf build")),
         ...cancelled("declined", "cursor"),
+        // Its agent left the call open until the turn was stopped.
+        ...cancelled("declined-left-open", "cursor", { stoppedAfterMs: 9_000 }),
         // Claude's own mark for a call that the user declined.
         ...cancelled("declined-in-claude", "claudeAgent", {
           toolNonExecutionKind: "permission-rule",
         }),
         // Without the mark it ran: a hook answered the request.
         ...cancelled("allowed-by-hook", "claudeAgent"),
-        // The turn was stopped while the request was open, or while its step ran.
-        ...cancelled("stopped-asking", "cursor", { stoppedAfterMs: 2 }),
-        ...cancelled("stopped-running", "cursor", { stoppedAfterMs: 9_000 }),
+        // The turn was stopped while the request was open, or while a step that a hook allowed ran.
+        ...cancelled("stopped-asking", "claudeAgent", { stoppedAfterMs: 2 }),
+        ...cancelled("stopped-running", "claudeAgent", { stoppedAfterMs: 9_000 }),
         {
           id: "answer",
           kind: "message" as const,
@@ -1672,17 +1678,20 @@ describe("v2 run and attempt history", () => {
       ["turn-fold:turn-1", false, undefined],
       ["explored:read-a", true, "completed"],
       ["test", true, "completed"],
-      ["refused", true, "declined"],
+      ["refused", true, "stopped"],
       ["list", true, "completed"],
       ["remove", true, "completed"],
       ["declined", true, "declined"],
+      ["declined-left-open", true, "declined"],
       ["declined-in-claude", true, "declined"],
       ["allowed-by-hook", true, "failed"],
       ["stopped-asking", true, "declined"],
-      ["stopped-running-request", true, "stopped"],
       ["stopped-running", true, "stopped"],
       ["answer", false, undefined],
     ]);
+    const shown = (entries: ReturnType<typeof cancelled>) =>
+      foldAnsweredApprovals(entries).map((entry) => entry.id);
+    expect(shown(cancelled("running", "claudeAgent", { running: true }))).toEqual(["running"]);
     // What the user refused neither ran nor failed.
     expect(expanded[0]).toMatchObject({
       summary: {
