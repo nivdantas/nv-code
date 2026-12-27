@@ -106,8 +106,16 @@ export function CommandCard(props: CardProps) {
           }
           detail={
             description ? (
-              <span ref={measure} id={commandId} dir="ltr" className="truncate font-mono text-xs">
-                {program.split("\n")[0]}
+              <span className="@container flex min-w-0 flex-1">
+                <span
+                  ref={measure}
+                  id={commandId}
+                  dir="ltr"
+                  // With less room than this, only a slice of its first letter would show.
+                  className="truncate font-mono text-xs @max-[1.5rem]:invisible"
+                >
+                  {program.split("\n")[0]}
+                </span>
               </span>
             ) : null
           }
