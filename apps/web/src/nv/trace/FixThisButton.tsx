@@ -125,5 +125,6 @@ function focusNearestComposer(from: HTMLElement) {
     const selection = target.ownerDocument.getSelection();
     selection?.selectAllChildren(target);
     selection?.collapseToEnd();
+    target.lastElementChild?.scrollIntoView({ block: "nearest" });
   });
 }

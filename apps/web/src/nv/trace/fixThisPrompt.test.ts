@@ -6,11 +6,11 @@ const prompt = (output: string | null, command = "npm test") =>
   fixThisPrompt({ sentence: "Failed.", earlierLeftOut: "(cut)", command, output });
 
 describe("fixThisPrompt", () => {
-  it("fences what the terminal printed, without its escapes", () => {
+  it("fences what the terminal printed, without its escapes, and ends on the sentence", () => {
     expect(prompt("\u001b[31mbad\u001b[0m\r\n```\u0007\n")).toBe(
-      "Failed.\n\n```sh\nnpm test\n```\n\n````text\nbad\n```\n````",
+      "```sh\nnpm test\n```\n\n````text\nbad\n```\n````\n\nFailed.",
     );
-    expect(prompt(null)).toBe("Failed.\n\n```sh\nnpm test\n```");
+    expect(prompt(null)).toBe("```sh\nnpm test\n```\n\nFailed.");
   });
 
   it("keeps the last lines, from a line start, and says so", () => {

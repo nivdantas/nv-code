@@ -38,11 +38,13 @@ export function fixThisPrompt(input: {
   /** The host already dropped the start of the output. */
   readonly truncated?: boolean | undefined;
 }): string {
-  const blocks = [input.sentence, fenced("sh", clean(input.command).trimEnd())];
+  const blocks = [fenced("sh", clean(input.command).trimEnd())];
   const tail = outputTail(input.output ?? "");
   if (tail.text) {
     if (tail.cut || input.truncated) blocks.push(input.earlierLeftOut);
     blocks.push(fenced("text", tail.text));
   }
+  // Last, so the caret lands after it and what the reader types stays out of the code blocks.
+  blocks.push(input.sentence);
   return blocks.join("\n\n");
 }
