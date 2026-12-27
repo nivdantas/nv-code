@@ -639,12 +639,17 @@ async function cmdRun(args) {
 
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
+// These packages run with the user's token. npm resolves their whole dependency tree as of this
+// date, so nothing published later is picked up. Move it only after checking the newer tree.
+const NPM_BEFORE = '2026-12-20';
+const NPX = `npx -y --before=${NPM_BEFORE}`;
+
 const MCP_PRESETS = {
   monday: {
     about: 'monday.com official MCP server (local, via npx)',
     secret: 'MONDAY_API_TOKEN',
     shell: (o) => `MONDAY_TOKEN="$${o.secret}"; export MONDAY_TOKEN; ` +
-      'exec npx -y @mondaydotcomorg/monday-api-mcp@latest',
+      `exec ${NPX} @mondaydotcomorg/monday-api-mcp@3.3.1`,
     env: { NODE_OPTIONS: '--no-node-snapshot' },
   },
   n8n: {
@@ -654,7 +659,7 @@ const MCP_PRESETS = {
     bearerCheck: true, // mcp-remote falls back to browser OAuth on a bad token, so check it first
     // mcp-remote expands ${AUTH_HEADER} itself, so the token never appears in process arguments.
     shell: (o) => `AUTH_HEADER="Bearer $${o.secret}"; export AUTH_HEADER; ` +
-      `exec npx -y mcp-remote@0.16.6 ${shq(o.url)} --header 'Authorization:\${AUTH_HEADER}'`,
+      `exec ${NPX} mcp-remote@0.16.6 ${shq(o.url)} --header 'Authorization:\${AUTH_HEADER}'`,
   },
 };
 

@@ -113,7 +113,8 @@ op-session mcp-install n8n <env> --url https://<host>/mcp-server/http        # n
 What it guarantees:
 - The entry is `/bin/bash <this skill>/scripts/op-session run --stdin <env> -- /bin/sh -c '...'` with full paths, so it works when the editor is started from the Dock (nvm's `node` is not on `PATH` there).
 - monday: the official `@mondaydotcomorg/monday-api-mcp`, with the token mapped to `MONDAY_TOKEN` (the name the server really reads).
-- n8n: the instance's MCP endpoint bridged with a pinned `mcp-remote`, token sent as `Authorization: Bearer`, and kept out of process arguments.
+- n8n: the instance's MCP endpoint bridged with `mcp-remote`, token sent as `Authorization: Bearer`, and kept out of process arguments.
+- Both packages are pinned to an exact version and installed with npm's `--before` date, so a release published after that date, including of a dependency, is not picked up. An entry installed earlier keeps its old command: replace it with `--force`.
 - The token is checked first. A missing variable or a rejected token stops with a clear message and **nothing is written**.
 
 Before running it, tell the user in one line that a 1Password approval may appear (if no session is open). If it fails:
