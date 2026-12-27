@@ -1,6 +1,7 @@
 import type { AnyRouter } from "@tanstack/react-router";
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { dismissContextMenu } from "../contextMenuFallback";
+import { paneInUseFirst } from "../nv/splitView/splitPaneFocus";
 import { useRightPanelStore } from "../rightPanelStore";
 import { threadPopoutWindow } from "../threadPopoutStore";
 import {
@@ -229,8 +230,10 @@ export function createWorkspaceFocusController(doc: Document) {
     return false;
   };
   const focus = (name: string, restore = true, selector?: string, keepScroll = false) => {
-    const areas = Array.from(doc.querySelectorAll<HTMLElement>(AREA_SELECTOR)).filter(
-      isWorkspaceElementVisible,
+    const areas = paneInUseFirst(
+      Array.from(doc.querySelectorAll<HTMLElement>(AREA_SELECTOR)).filter(
+        isWorkspaceElementVisible,
+      ),
     );
     const area =
       name === "content"

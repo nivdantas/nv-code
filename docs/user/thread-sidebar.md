@@ -135,6 +135,14 @@ On web and desktop, subagents, side chats, and [threads on linked machines](./re
 - From a right-panel tab, choose **Open in main view** to promote it.
 - On mobile, they open in the inspector where available, or full screen otherwise.
 
+## Maximize the right panel
+
+On web and desktop, **Maximize panel** (`mod+alt+e`) gives a page, a file, or a diff the whole window and hides the thread list. Your chat box stays within reach: a pill at the bottom shows what the agent is doing.
+
+- Hover over the pill, click it, or press `mod+alt+c` to open the chat box. Press `Escape` to hide it. It is the same box, so your draft, files, and picked elements stay in it.
+- It opens by itself when the agent needs your approval or an answer, and when you [pick an element](./browser.md#pick-elements-annotate-and-record) on a page.
+- To read replies, restore the panel. The thread list comes back as you left it.
+
 ## Pop a thread out into its own window (beta)
 
 In the desktop app, enable **Settings → Labs → Thread pop-out windows**. Then choose **Pop out into window** from the thread's title menu, its right-click menu in the sidebar, or the command palette. You can also bind a key to `thread.popout`. The thread opens in its own window, so you can keep it on another screen while you work in the main window.

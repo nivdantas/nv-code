@@ -139,6 +139,8 @@ interface ChatShortcutsInput {
   readonly composerRef: ComposerHandleRef;
   readonly branchToolbarRef: { readonly current: BranchToolbarHandle | null };
   readonly closeThreadFind: () => void;
+  /** Runs before a composer chord, whose control can be in a chat box that is closed. */
+  readonly revealComposer?: () => void;
   readonly commands: ChatShortcutCommands;
   /** Handles commands not in `commands`, such as project scripts. */
   readonly fallback: (command: KeybindingCommand) => ChatShortcutHandler | undefined;
@@ -270,6 +272,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       command === "rightPanel.close" ||
       command === "rightPanel.toggle" ||
       command === "rightPanel.toggleMaximized" ||
+      command === "rightPanel.toggleChat" ||
       command === "terminal.toggle" ||
       command === "diff.toggle" ||
       command === "threadPanel.toggle";
@@ -285,6 +288,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       input.fallback(command);
     if (!run) return;
     if (!inSideChatPane) popupOwners.delete(doc);
+    if (COMPOSER_SHORTCUT_COMMANDS.has(command)) input.revealComposer?.();
     const handled = run({ event, terminalFocusOwner });
     if (
       handled === false &&

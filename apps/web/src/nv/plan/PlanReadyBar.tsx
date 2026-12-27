@@ -3,8 +3,10 @@ import type { ProviderInteractionMode } from "@t3tools/contracts/providerPolicy"
 import { proposedPlanTitle } from "@t3tools/shared/proposedPlanText";
 import { T, useGT } from "gt-react";
 import { PencilRulerIcon } from "lucide-react";
+import { use } from "react";
 
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
+import { FloatingComposerContext } from "~/nv/floatingComposer/placement";
 import { useQuietThreadShell, useThreadStructureValue } from "~/state/entities";
 import { textDirection } from "~/textDirection";
 import { BuildPlanButton } from "./BuildPlanButton";
@@ -37,6 +39,8 @@ export function PlanReadyBar({
   readonly disabled: boolean;
 }) {
   const gt = useGT();
+  const cardHidden = use(FloatingComposerContext);
+  if (plan.fromLatestRun && !cardHidden) return null;
   const title = proposedPlanTitle(plan.markdown) ?? gt`Proposed plan`;
   return (
     <ComposerBanner.Attachment className="transition-opacity duration-150 ease-out starting:opacity-0 motion-reduce:transition-none">

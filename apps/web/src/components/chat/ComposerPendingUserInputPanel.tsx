@@ -204,6 +204,8 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
       if (event.defaultPrevented) return;
       const target = event.target;
       if (isInSideChatPane(target)) return;
+      // An expanded panel can hide the question; never answer one the user cannot see.
+      if (optionsRef.current?.closest("[inert]")) return;
       // Focus starts in the answer box, where a bare digit types, so a modifier selects there.
       let digit: number;
       if (isComposerEditorElement(target)) {

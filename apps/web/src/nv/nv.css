@@ -1,4 +1,5 @@
 @import "./profiles/profileOrb.css";
+@import "./floatingComposer/floatingComposer.css";
 
 .nv-draft-glow {
   position: absolute;
@@ -127,6 +128,7 @@
    titlebar drag region unless a no-drag strip inside that region covers them. */
 [data-nv-split-pane="secondary"] .drag-region > [data-nv-split-drag-hole] {
   display: block;
+  width: calc(var(--workspace-controls-right) + 12rem);
 }
 
 /* Thread tabs sit in the title bar row, so the chat's own title bar moves down one strip and

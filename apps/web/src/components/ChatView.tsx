@@ -379,6 +379,12 @@ import {
 } from "../state/entities";
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
+import {
+  FloatingComposer,
+  type FloatingComposerHandle,
+} from "~/nv/floatingComposer/FloatingComposer";
+import { floatingComposerPlacement } from "~/nv/floatingComposer/placement";
+import { HideThreadList } from "~/nv/floatingComposer/HideThreadList";
 import { useHomeOrchestrator } from "~/nv/orchestrator/useHomeOrchestrator";
 import { useBuildPlan } from "~/nv/plan/useBuildPlan";
 import {
@@ -1394,6 +1400,11 @@ export default function ChatView(props: ChatViewProps) {
   // An embedded side chat has no panel; a stale maximized flag would hide its own column.
   const rightPanelMaximized =
     !embedded && canMaximizeRightPanel && rightPanelState.maximized === true;
+  const floatingComposer = rightPanelMaximized
+    ? floatingComposerPlacement(activeRightPanelSurface)
+    : null;
+  const chatMaximizedAway = rightPanelMaximized && floatingComposer === null;
+  const floatingComposerRef = useRef<FloatingComposerHandle>(null);
   const inlineRightPanelOwnsTitleBar = rightPanelOpen && !shouldUsePlanSidebarSheet;
   const [threadPanelPopoverHandle] = useState(PopoverCreateHandle);
   const [chatCanvasStore] = useState(createChatCanvasStore);
@@ -2043,14 +2054,16 @@ export default function ChatView(props: ChatViewProps) {
   const [dockedDraftHeroThreadKey, setDockedDraftHeroThreadKey] = useState<string | null>(null);
   const draftHeroDockRequested =
     activeThreadKey !== null && dockedDraftHeroThreadKey === activeThreadKey;
-  const isDraftHeroState = resolveDraftHeroState({
-    isLocalDraftThread,
-    hasTimelineEntries: draftTimelineEntries.length > 0,
-    isWorking,
-    draftHeroDockRequested,
-    backgroundSubmissionPending,
-    hasWorktreeSetupCard: worktreeSetup !== null,
-  });
+  const isDraftHeroState =
+    floatingComposer === null &&
+    resolveDraftHeroState({
+      isLocalDraftThread,
+      hasTimelineEntries: draftTimelineEntries.length > 0,
+      isWorking,
+      draftHeroDockRequested,
+      backgroundSubmissionPending,
+      hasWorktreeSetupCard: worktreeSetup !== null,
+    });
   const {
     transitionGroupRef: draftHeroTransitionGroupRef,
     composerAnchorRef: draftHeroComposerAnchorRef,
@@ -2406,6 +2419,7 @@ export default function ChatView(props: ChatViewProps) {
     activeThreadRef &&
     activePreviewMiniPlayer &&
     previewMiniPlayerVisible &&
+    floatingComposer === null &&
     (activePreviewMiniPlayer.source.kind === "device" || canOperatePreview)
       ? activePreviewMiniPlayer
       : null;
@@ -3439,10 +3453,15 @@ export default function ChatView(props: ChatViewProps) {
       if (activeThreadKey !== null) closeThreadFindIn(activeThreadKey);
       focusComposerStable();
     },
+    revealComposer: () => floatingComposerRef.current?.reveal(),
     commands: {
       ...terminalShortcuts,
       ...rightPanelShortcuts,
       ...threadLifecycleShortcuts,
+      "rightPanel.toggleChat": ({ event }) => {
+        if (floatingComposerRef.current === null) return false;
+        if (!event.repeat) floatingComposerRef.current.toggle();
+      },
       "rightPanel.close": ({ event }) => {
         if (!activeRightPanelSurface) return false;
         if (!event.repeat) closeActiveRightPanelSurfaceStable();
@@ -3523,6 +3542,7 @@ export default function ChatView(props: ChatViewProps) {
     return window.desktopBridge?.onMenuAction((action) => {
       if (action === "rightPanel.toggle") toggleRightPanelStable();
       else if (action === "rightPanel.toggleMaximized") toggleRightPanelMaximizedStable();
+      else if (action === "rightPanel.toggleChat") floatingComposerRef.current?.toggle();
       else if (action === "rightPanel.close") closeActiveRightPanelSurfaceStable();
       else if (action === "thread.copyReference" && !isCommandPaletteOpen()) {
         copyActiveThreadReferenceStable();
@@ -3536,6 +3556,7 @@ export default function ChatView(props: ChatViewProps) {
     toggleRightPanelMaximizedStable,
     closeActiveRightPanelSurfaceStable,
     copyActiveThreadReferenceStable,
+    floatingComposerRef,
   ]);
 
   usePasteToFocusComposer(embedded ? null : activeThreadId, composerRef);
@@ -4267,14 +4288,15 @@ export default function ChatView(props: ChatViewProps) {
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
           rightPanelMaximized ? "w-0 flex-none" : "flex-1",
         )}
-        data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
+        data-chat-column-maximized-away={chatMaximizedAway ? "true" : "false"}
+        data-nv-floating-composer={floatingComposer ?? undefined}
         data-chat-column
         style={
           {
             "--chat-header-height": embedded ? "0px" : "var(--workspace-topbar-height)",
           } as CSSProperties
         }
-        inert={rightPanelMaximized}
+        inert={chatMaximizedAway}
         onMouseUp={preventMiddleClickPasteOutsideEditable}
       >
         {embedded ? null : (
@@ -4545,7 +4567,39 @@ export default function ChatView(props: ChatViewProps) {
                   : "pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2",
               )}
             >
-              <div ref={draftHeroTransitionGroupRef} className="chat-composer-lane w-full">
+              <FloatingComposer
+                ref={floatingComposerRef}
+                laneRef={draftHeroTransitionGroupRef}
+                active={floatingComposer !== null}
+                threadKey={routeThreadKey}
+                threadRef={routeThreadRef}
+                draftTarget={composerDraftTarget}
+                composerRef={composerRef}
+                workspaceRoot={activeWorkspaceRoot}
+                working={isWorking}
+                sentMessageId={optimisticUserMessages.at(-1)?.id}
+                approvals={pendingApprovals}
+                questions={pendingUserInputs}
+                heldRequestIds={heldApprovalRequestIds}
+                hideWorkerRequests={isBotThread}
+                approvalProps={{
+                  respondingRequestIds,
+                  canOperateThread,
+                  onRespondToApproval: onRespondToApprovalStable,
+                  activeThreadEnvironmentId: environmentId,
+                }}
+                error={{
+                  error:
+                    workspaceError && threadErrorIsServerRuntimeError ? null : timelineThreadError,
+                  errorClass: threadErrorIsServerRuntimeError
+                    ? (serverRuntime?.lastErrorClass ?? null)
+                    : null,
+                  errorCode: threadErrorIsServerRuntimeError
+                    ? (serverRuntime?.lastErrorCode ?? null)
+                    : null,
+                }}
+                onRestorePanel={toggleRightPanelMaximizedStable}
+              >
                 <div
                   data-chat-composer-stack="true"
                   className="group/composer-stack pointer-events-auto relative z-10 mx-auto w-full max-w-(--chat-content-max-width)"
@@ -4902,7 +4956,7 @@ export default function ChatView(props: ChatViewProps) {
                     />
                   </div>
                 </div>
-              </div>
+              </FloatingComposer>
             </div>
 
             {canOperatePreview && activeThreadRef && activeEnvironmentServerBrowser ? (
@@ -5134,6 +5188,7 @@ export default function ChatView(props: ChatViewProps) {
         onConfirm={onConfirmRevertStable}
       />
       {embedded ? null : <LinkPullRequestDialogHost />}
+      {rightPanelMaximized && !poppedOut ? <HideThreadList /> : null}
       {/* A side chat's files open over its parent. A workflow step's thread has no parent chat. */}
       {!activeThreadRef ||
       (parentPanel && scopedThreadKey(parentPanel.hostRef) !== activeThreadKey) ? null : (

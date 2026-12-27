@@ -5174,7 +5174,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           <ComposerBannerStack items={shelfItems} />
           <ReadAloudBar />
           <TaskProgressBar threadRef={routeThreadRef} />
-          {props.onBuildPlan && planToRefine !== null && !planToRefine.fromLatestRun ? (
+          {props.onBuildPlan && planToRefine !== null ? (
             <PlanReadyBar
               plan={planToRefine}
               onBuild={props.onBuildPlan}

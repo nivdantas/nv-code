@@ -71,6 +71,7 @@ const PREVIEW_FORWARDED_COMMANDS = [
   "sidebar.toggle",
   "rightPanel.toggle",
   "rightPanel.toggleMaximized",
+  "rightPanel.toggleChat",
   "rightPanel.new",
   "rightPanel.close",
   "thread.copyReference",

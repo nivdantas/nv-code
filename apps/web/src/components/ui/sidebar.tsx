@@ -49,6 +49,8 @@ type SidebarContextProps = {
   toggleSidebar: () => void;
   /** Runs before the desktop sidebar collapses. */
   onCollapse: (listener: () => void) => () => void;
+  /** Closes the desktop sidebar until released; what the user last chose stays saved. */
+  holdClosed: () => () => void;
 };
 
 type SidebarResizableOptions = {
@@ -171,7 +173,7 @@ function createSidebarOpenStore(defaultOpen: boolean, storageKey: string | undef
     state = next;
     for (const listener of listeners) listener();
   };
-  const setOpen = (open: boolean) => {
+  const applyOpen = (open: boolean) => {
     if (!open && state.open) {
       for (const listener of collapseListeners) listener();
       moveFocusOutOfCollapsingSidebar();
@@ -180,7 +182,19 @@ function createSidebarOpenStore(defaultOpen: boolean, storageKey: string | undef
       if (!isMobileViewport()) announceSidebarVisibility(open, m);
       publish({ ...state, open });
     }
+  };
+  const setOpen = (open: boolean) => {
+    applyOpen(open);
     if (storageKey) writeLocalStorageValue(storageKey, open, defaultOpen, Schema.Boolean);
+  };
+  let holds = 0;
+  const holdClosed = () => {
+    holds += 1;
+    if (holds === 1) applyOpen(false);
+    return () => {
+      holds -= 1;
+      if (holds === 0) applyOpen(readStoredSidebarOpen(storageKey) ?? defaultOpen);
+    };
   };
   const setOpenMobile = (openMobile: boolean) => {
     if (openMobile === state.openMobile) return;
@@ -197,6 +211,7 @@ function createSidebarOpenStore(defaultOpen: boolean, storageKey: string | undef
     },
     getSnapshot: () => state,
     setOpen,
+    holdClosed,
     setOpenMobile,
     toggle: () => (isMobileViewport() ? setOpenMobile(!state.openMobile) : setOpen(!state.open)),
     onCollapse: (listener: () => void) => {
@@ -245,6 +260,7 @@ function SidebarProvider({
     mobileSheetMounted,
     setMobileSheetMounted,
     setOpen: store.setOpen,
+    holdClosed: store.holdClosed,
     setOpenMobile: store.setOpenMobile,
     state,
     toggleSidebar: store.toggle,
