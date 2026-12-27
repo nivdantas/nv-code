@@ -5,14 +5,15 @@ import type {
 
 /**
  * As asked for in `packages/provider-core/src/server/nv/stepListInstructions.ts`. Agents also make
- * up kinds, such as "[create M]" or "[edit+test L]"; the first word counts.
+ * up kinds, such as "[create M]" or "[edit+test L]", and the first word counts. A capital starts a
+ * step's own words, as in "[Galaxy S] Fix the layout".
  */
-const TAG = /^\[([a-z]+)[^\]]{0,20} ([sml])\]\s+(?=\S)/i;
+const TAG = /^\[([a-z]+)[^\]]{0,20} ([SML])\]\s+(?=\S)/;
 
 function splitStep(text: string): { readonly tag: string | undefined; readonly text: string } {
   const [prefix = "", kind, size] = TAG.exec(text) ?? [];
   if (!kind || !size) return { tag: undefined, text };
-  return { tag: `${kind.toLowerCase()} ${size.toUpperCase()}`, text: text.slice(prefix.length) };
+  return { tag: `${kind} ${size}`, text: text.slice(prefix.length) };
 }
 
 /**
