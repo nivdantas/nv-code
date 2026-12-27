@@ -533,13 +533,15 @@ jobs:
   # The web suite is the largest outside the server. In the shared Test job it
   # started last and ran alone for about 40s after everything else finished.
   # Browser tests are bound by the Vite server transforming modules for each
-  # file, not by Chromium, so a second runner (and Vite server) halves the job
-  # that gated every run. release.yml mirrors this test, test_web, and test_server split.
+  # file, not by Chromium, so each shard is another runner and Vite server. The
+  # unit and browser projects run in separate jobs, which finishes sooner than
+  # the same four runners each running a quarter of both. release.yml mirrors this
+  # test, test_web, and test_server split, with two shards of the whole web suite.
   test_web:
     permissions:
       contents: read
       id-token: write
-    name: Test Web ${{ matrix.shard }}
+    name: Test Web ${{ matrix.project }} ${{ matrix.shard }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.test_web != 'false' }}
     runs-on: ubuntu-24.04
@@ -547,21 +549,31 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        project: [unit, browser]
         shard: [1, 2]
+        # The test task already names both projects, so a second `--project`
+        # would add to them. Excluding the other one is what narrows the run.
+        include:
+          - project: unit
+            exclude-project: browser
+          - project: browser
+            exclude-project: unit
     steps:
       - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          sparse-checkout: |
+        env:
+          SPARSE_PATTERNS: |
             /*
             !/.repos/
             !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
-          sparse-checkout-cone-mode: false
+        run: *shallow_checkout
 
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
         with:
           task-cache-read-token: ${{ secrets.T3_TASK_CACHE_READ_TOKEN }}
+          install-args: --filter=@t3tools/web... --filter=@t3tools/scripts --filter=@t3tools/monorepo
+          # Lint saves the full store, and this install restores that one.
+          save-pnpm-store: false
 
       # The browser project runs React tests in headless Chromium. Same cache key as
       # test_server, so both jobs share one downloaded browser.
@@ -581,7 +593,7 @@ jobs:
         run: node apps/web/node_modules/playwright/cli.js install --only-shell chromium
 
       - name: Save Chromium
-        if: github.event_name == 'push' && matrix.shard == 1 && steps.chromium_cache.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && matrix.project == 'browser' && matrix.shard == 1 && steps.chromium_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -599,16 +611,16 @@ jobs:
         uses: ./.github/actions/fork-test-results
         with:
           mode: restore
-          suite: web-${{ matrix.shard }}
+          suite: web-${{ matrix.project }}-${{ matrix.shard }}
 
       - name: Test
-        run: vp run --filter @t3tools/web test --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: vp run --filter @t3tools/web test --project='!${{ matrix.exclude-project }}' --shard ${{ matrix.shard }}/2
 
       - name: Save fork test results
         uses: ./.github/actions/fork-test-results
         with:
           mode: save
-          suite: web-${{ matrix.shard }}
+          suite: web-${{ matrix.project }}-${{ matrix.shard }}
 
   # apps/server sets `fileParallelism: false`, so its test files run strictly
   # one at a time. Sharding spreads them over separate runners instead of
