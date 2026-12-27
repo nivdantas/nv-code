@@ -1,4 +1,5 @@
-import { ChevronRightIcon, XIcon } from "lucide-react";
+import { BrainIcon, ChevronRightIcon, XIcon } from "lucide-react";
+import { StepHeader, stepBodyClassName, stepHeaderClassName } from "./StepHeader";
 import { part, plural, useGT, useMessages } from "gt-react";
 import * as DateTime from "effect/DateTime";
 import { memo, use, useState, type ReactNode } from "react";
@@ -7,7 +8,7 @@ import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { cn } from "~/lib/utils";
 import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import type { TextDirection } from "~/textDirection";
-import { ActivityShimmerOverlay } from "~/components/chat/TimelineRowParts";
+import { ActivityShimmerOverlay, ShimmerText } from "~/components/chat/TimelineRowParts";
 import { failedToolIconClassName } from "~/components/chat/TimelineToolActivityIcon";
 import { ReasoningTraceEntry } from "~/components/chat/TimelineWorkEntryRow";
 import {
@@ -163,13 +164,12 @@ export const TraceReasoningStep = memo(function TraceReasoningStep({
       data-work-entry-id={entry.id}
       data-v2-item-type={item?.type}
       data-v2-item-visibility={entry.projectedItem?.visibility}
-      className="min-w-0 px-0.5 text-sm leading-relaxed"
+      className="min-w-0 text-sm leading-relaxed"
     >
       <button
         type="button"
         aria-expanded={expanded}
         data-scroll-anchor-ignore
-        ref={isStreaming ? observeVisibleAnimation : undefined}
         onClick={() => {
           groupView?.onToggleEntry();
           if (expanded) expandedEntries.delete(entry.id);
@@ -177,13 +177,17 @@ export const TraceReasoningStep = memo(function TraceReasoningStep({
           setExpanded(!expanded);
           syncLayout();
         }}
-        className="relative block min-h-7 w-fit cursor-pointer overflow-hidden rounded-md text-start text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        className={stepHeaderClassName}
       >
-        {label}
-        {isStreaming ? <ActivityShimmerOverlay>{label}</ActivityShimmerOverlay> : null}
+        <StepHeader
+          icon={<BrainIcon className="size-3.5" />}
+          name={<ShimmerText active={isStreaming}>{label}</ShimmerText>}
+          createdAt={entry.createdAt}
+          expanded={expanded}
+        />
       </button>
       {expanded ? (
-        <div className="min-w-0 select-text pb-1 text-muted-foreground">
+        <div className={cn(stepBodyClassName, "pb-1 text-muted-foreground")}>
           <ReasoningTraceEntry
             entry={entry}
             isStreaming={isStreaming}

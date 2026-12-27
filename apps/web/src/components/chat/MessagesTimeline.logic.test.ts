@@ -1129,6 +1129,7 @@ describe("deriveMessagesTimelineRows", () => {
       "user:launch",
       "fold:Worked for 8s",
       "work",
+      "work",
       "assistant:launch-answer",
       "user:resume",
       "fold:Worked for 8s",
@@ -1565,6 +1566,69 @@ describe("deriveMessagesTimelineRows", () => {
 });
 
 describe("v2 run and attempt history", () => {
+  it("lists an opened turn step by step, folding answered approvals into their steps", () => {
+    const work = (id: string, second: number, entry: Partial<WorkLogEntry>) => ({
+      id,
+      kind: "work" as const,
+      createdAt: `2026-01-01T00:00:0${second}Z`,
+      entry: {
+        id,
+        createdAt: `2026-01-01T00:00:0${second}Z`,
+        runId: "turn-1" as never,
+        label: id,
+        tone: "tool" as const,
+        toolLifecycleStatus: "completed" as const,
+        ...entry,
+      },
+    });
+    const approval = (prompt: string, status: "completed" | "declined") => ({
+      itemType: "approval_request" as const,
+      toolLifecycleStatus: status,
+      structuredPayload: { type: "approval_request", prompt } as never,
+    });
+    const command = (input: string) => ({
+      itemType: "command_execution" as const,
+      command: input,
+      structuredPayload: { type: "command_execution", input } as never,
+    });
+
+    const expanded = deriveMessagesTimelineRows({
+      timelineEntries: [
+        work("read-a", 0, { itemType: "file_change", requestKind: "file-read" }),
+        work("read-b", 1, { itemType: "file_change", requestKind: "file-read" }),
+        work("allowed", 2, approval("vp test", "completed")),
+        work("test", 3, command("vp test")),
+        work("refused", 4, approval("rm -rf build", "declined")),
+        {
+          id: "answer",
+          kind: "message" as const,
+          createdAt: "2026-01-01T00:00:05Z",
+          message: {
+            id: "answer" as never,
+            role: "assistant" as const,
+            text: "Done",
+            runId: "turn-1" as never,
+            createdAt: "2026-01-01T00:00:05Z",
+            updatedAt: "2026-01-01T00:00:05Z",
+            streaming: false,
+          },
+        },
+      ],
+      expandedRunIds: new Set(["turn-1" as never]),
+      isWorking: false,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+
+    expect(expanded.map((row) => [row.id, row.inTurn === true])).toEqual([
+      ["turn-fold:turn-1", false],
+      ["explored:read-a", true],
+      ["test", true],
+      ["refused", true],
+      ["answer", false],
+    ]);
+  });
+
   it("folds settled-turn commentary and work behind a Worked-for row", () => {
     const timelineEntries = [
       {
@@ -1680,25 +1744,19 @@ describe("v2 run and attempt history", () => {
       "user-entry",
       "turn-fold:turn-1",
       "assistant-thought-entry",
-      "work-toggle:work-entry-1",
+      "work-entry-1",
+      "provider-recovered-entry",
       "thread-created-entry",
       "assistant-final-entry",
     ]);
     expect(
       expandedRows.find((row) => row.kind === "turn-fold" && row.expanded === true),
     ).toBeDefined();
-    const openedActivity = deriveMessagesTimelineRows({
-      timelineEntries,
-      expandedRunIds: new Set(["turn-1" as never]),
-      expandedWorkGroupIds: new Set(["work-group:work-entry-1"]),
-      isWorking: false,
-      turnDiffSummaries: [],
-      supportsConversationRollback: false,
-    });
-    const expandedWork = openedActivity.find((row) => row.kind === "work");
-    expect(expandedWork?.kind === "work" ? expandedWork.groupedEntries : []).toEqual([
-      expect.objectContaining({ id: "work-1" }),
-      expect.objectContaining({ id: "provider-recovered" }),
+    // Each step is its own row, and everything before the answer sits under the guide line.
+    expect(expandedRows.filter((row) => row.inTurn).map((row) => row.id)).toEqual([
+      "assistant-thought-entry",
+      "work-entry-1",
+      "provider-recovered-entry",
     ]);
 
     // A Bot turn reads as chat: its wake is a caption, its tools gather into one disclosure.
@@ -4061,7 +4119,7 @@ describe("failed turn transcript", () => {
       ] as const
     ).map((statuses) => ({ statuses })),
   )(
-    "keeps non-foldable trailing $statuses tools standalone while completed-only trailing groups stay collapsible",
+    "keeps non-foldable trailing $statuses tools standalone and lists every step of an opened turn",
     ({ statuses }) => {
       const runId = RunId.make("failed-trailing-run");
       const threadId = ThreadId.make("failed-trailing-thread");
@@ -4155,17 +4213,12 @@ describe("failed turn transcript", () => {
         visibleTurnItems: items,
         optimisticMessages: [],
       });
-      const hasCollapsibleCompletedPair = statuses.some(
-        (status, index) => status === "completed" && statuses[index + 1] === "completed",
-      );
       const nonCompletedIds = trailingItems
         .filter((item) => item.status !== "completed")
         .map((item) => String(item.id));
-      const standaloneWorkGroups = (rows: ReturnType<typeof deriveMessagesTimelineRows>) =>
+      const workGroups = (rows: ReturnType<typeof deriveMessagesTimelineRows>) =>
         rows.flatMap((row) =>
-          row.kind === "work" && !row.isExpandedToolGroup
-            ? [row.groupedEntries.map((entry) => entry.id)]
-            : [],
+          row.kind === "work" ? [row.groupedEntries.map((entry) => entry.id)] : [],
         );
       for (const latestRun of [
         {
@@ -4190,10 +4243,7 @@ describe("failed turn transcript", () => {
         });
         expect(collapsed.some((row) => row.kind === "turn-fold")).toBe(true);
         expect(collapsed.some((row) => row.kind === "work-toggle")).toBe(false);
-        expect(standaloneWorkGroups(collapsed)).toEqual([
-          ...nonCompletedIds.map((id) => [id]),
-          ["failure"],
-        ]);
+        expect(workGroups(collapsed)).toEqual([...nonCompletedIds.map((id) => [id]), ["failure"]]);
 
         const expanded = deriveMessagesTimelineRows({
           timelineEntries,
@@ -4203,35 +4253,13 @@ describe("failed turn transcript", () => {
           turnDiffSummaries: [],
           supportsConversationRollback: false,
         });
-        const workToggle = expanded.find((row) => row.kind === "work-toggle");
-        if (hasCollapsibleCompletedPair) {
-          expect(workToggle).toMatchObject({ hiddenCount: 2, expanded: false });
-          for (const id of nonCompletedIds) {
-            expect(standaloneWorkGroups(expanded)).toContainEqual([id]);
-          }
-        } else {
-          expect(workToggle).toBeUndefined();
-          expect(standaloneWorkGroups(expanded)).toEqual([
-            ["command-before"],
-            ...trailingItems.map((item) => [String(item.id)]),
-            ["failure"],
-          ]);
-        }
-
-        const expandedTools = deriveMessagesTimelineRows({
-          timelineEntries,
-          latestRun,
-          expandedRunIds: new Set([runId]),
-          expandedWorkGroupIds: new Set(workToggle ? [workToggle.groupId] : []),
-          isWorking: false,
-          turnDiffSummaries: [],
-          supportsConversationRollback: false,
-        });
-        expect(
-          expandedTools.flatMap((row) =>
-            row.kind === "work" ? row.groupedEntries.map((entry) => entry.id) : [],
-          ),
-        ).toEqual(["command-before", ...trailingItems.map((item) => String(item.id)), "failure"]);
+        // An opened turn lists every step on its own row, with no second fold inside it.
+        expect(expanded.some((row) => row.kind === "work-toggle")).toBe(false);
+        expect(workGroups(expanded)).toEqual([
+          ["command-before"],
+          ...trailingItems.map((item) => [String(item.id)]),
+          ["failure"],
+        ]);
       }
     },
   );

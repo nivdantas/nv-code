@@ -42,12 +42,8 @@ import {
 import { ProviderStartingIcon } from "./ProviderStartingIcon";
 import { TimelineRowTimestamp, ActivityShimmerOverlay, ShimmerText } from "./TimelineRowParts";
 import { AgentTraceHeader, TraceReasoningStep } from "~/nv/trace/AgentTrace";
-import {
-  ExploredGroup,
-  noteTraceFocus,
-  traceListItems,
-  type TraceListItem,
-} from "~/nv/trace/ExploredGroup";
+import { ExploredGroup, noteTraceFocus } from "~/nv/trace/ExploredGroup";
+import { traceListItems, type TraceListItem } from "~/nv/trace/traceListItems";
 import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
 import { isToolCardEntry, ToolCard } from "~/nv/trace/ToolCards";
 import { SimpleWorkEntryRow } from "./TimelineWorkEntryRow";
@@ -428,6 +424,32 @@ function ExpandedWorkGroupEntries({
           ) : null}
         </WorkLogList>
       </div>
+    </WorkGroupViewCtx>
+  );
+}
+
+/** One step of an opened turn, as its own row of the chat list. */
+export function TurnStepRow({ row }: { row: Extract<MessagesTimelineRow, { kind: "work" }> }) {
+  const ctx = use(TimelineRowCtx);
+  const viewedImages = useWorkGroupViewedImages(row.step!.galleryEntries);
+  const groupView = {
+    state: ctx.workGroupViewState,
+    viewedImages,
+    onToggleEntry: () => ctx.onToggleWorkEntry(row.id),
+    live: false,
+  };
+  const step = (entry: TimelineWorkEntry) => (
+    <TraceStep key={entry.id} entry={entry} workspaceRoot={ctx.workspaceRoot} />
+  );
+  return (
+    <WorkGroupViewCtx value={groupView}>
+      {row.step!.explored ? (
+        <ExploredGroup key={row.id} id={row.id} entries={row.groupedEntries}>
+          {row.groupedEntries.map(step)}
+        </ExploredGroup>
+      ) : (
+        step(row.groupedEntries[0]!)
+      )}
     </WorkGroupViewCtx>
   );
 }

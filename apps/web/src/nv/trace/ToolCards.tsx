@@ -7,7 +7,9 @@ import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-lab
 import { workEntryDisplayIndicatesToolFailure } from "@t3tools/client-runtime/work-log/presentation";
 import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { part, plural, T, Var, useGT } from "gt-react";
-import { ChevronRightIcon, TerminalIcon, XIcon } from "lucide-react";
+import { TerminalIcon, XIcon } from "lucide-react";
+import { formatWorkspaceRelativePath } from "~/filePathDisplay";
+import { StepHeader, stepBodyClassName, stepHeaderClassName } from "./StepHeader";
 import { lazy, Suspense, use, useId, useState, type ReactNode } from "react";
 import { useSyncLayout } from "@legendapp/list/react";
 import { cn } from "~/lib/utils";
@@ -151,7 +153,10 @@ export function ToolCard({
   const running =
     isWorking && entry.runId === latestRunId && entry.toolLifecycleStatus === "inProgress";
 
+  let icon: ReactNode;
   let title: ReactNode;
+  let detail: ReactNode;
+  let status: ReactNode = null;
   let accessibleName: string;
   let spokenName: string | undefined;
   const programId = useId();
@@ -161,47 +166,54 @@ export function ToolCard({
     const description = item.description?.trim();
     accessibleName = description || program;
     describedBy = description ? programId : undefined;
-    title = (
-      <>
-        <TerminalIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
-        <span className="min-w-0 truncate text-secondary-label">
-          <ShimmerText active={running}>{accessibleName}</ShimmerText>
+    icon = <TerminalIcon className="size-3.5" />;
+    title = <ShimmerText active={running}>{accessibleName}</ShimmerText>;
+    detail = description ? (
+      <span id={programId} className="truncate">
+        <Suspense fallback={null}>
+          <ProgramNames command={program} />
+        </Suspense>
+      </span>
+    ) : null;
+    if (failed && item.exitCode !== undefined) {
+      status = (
+        <span className="shrink-0 font-mono text-xs text-destructive">
+          <T>
+            exit <Var>{item.exitCode}</Var>
+          </T>
         </span>
-        {description ? (
-          <span id={programId} className="min-w-0 flex-1 truncate text-muted-foreground">
-            <Suspense fallback={null}>
-              <ProgramNames command={program} />
-            </Suspense>
-          </span>
-        ) : null}
-        {failed && item.exitCode !== undefined ? (
-          <span className="shrink-0 font-mono text-xs text-destructive">
-            <T>
-              exit <Var>{item.exitCode}</Var>
-            </T>
-          </span>
-        ) : null}
-      </>
-    );
+      );
+    }
   } else {
     const { additions, deletions } = diffCounts(item);
     const fileCount = patchFileCount(item.diffStr);
     accessibleName = item.fileName.split(/[\\/]/).at(-1) ?? item.fileName;
     if (additions !== undefined) spokenName = `${accessibleName} +${additions} -${deletions ?? 0}`;
+    icon = (
+      <PierreEntryIcon
+        pathValue={item.fileName}
+        kind="file"
+        theme={resolvedTheme}
+        className="size-3.5"
+      />
+    );
     title = (
+      <span dir="ltr">
+        <ShimmerText active={running}>{accessibleName}</ShimmerText>
+      </span>
+    );
+    const path = formatWorkspaceRelativePath(item.fileName, ctx.workspaceRoot);
+    const folder = path.slice(0, Math.max(0, path.lastIndexOf("/")));
+    detail = (
       <>
-        <PierreEntryIcon
-          pathValue={item.fileName}
-          kind="file"
-          theme={resolvedTheme}
-          className="size-3.5"
-        />
-        <span dir="ltr" className="min-w-0 truncate text-secondary-label">
-          <ShimmerText active={running}>{accessibleName}</ShimmerText>
-        </span>
         {fileCount > 1 ? (
-          <span className="shrink-0 text-muted-foreground">
+          <span className="shrink-0">
             {gt`${plural({ count: fileCount }, { one: part`${{ count: fileCount }} file`, other: part`${{ count: fileCount }} files` })}`}
+          </span>
+        ) : null}
+        {folder ? (
+          <span dir="ltr" className="min-w-0 truncate">
+            {folder}
           </span>
         ) : null}
         {additions !== undefined ? (
@@ -215,6 +227,9 @@ export function ToolCard({
       </>
     );
   }
+  if (failed && status === null) {
+    status = <XIcon aria-hidden className="size-3.5 shrink-0 text-destructive" />;
+  }
 
   return (
     <div
@@ -222,7 +237,7 @@ export function ToolCard({
       data-v2-item-type={item.type}
       data-v2-item-visibility={projected.visibility}
       data-tool-card
-      className="my-1 min-w-0 overflow-hidden rounded-lg border border-border"
+      className="min-w-0"
     >
       <button
         type="button"
@@ -235,29 +250,28 @@ export function ToolCard({
         aria-describedby={describedBy}
         data-scroll-anchor-ignore
         onClick={toggle}
-        className="group/card flex min-h-8 w-full min-w-0 cursor-pointer items-center gap-1.5 px-2.5 text-start text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        className={stepHeaderClassName}
       >
-        {title}
-        {failed && !(item.type === "command_execution" && item.exitCode !== undefined) ? (
-          <XIcon aria-hidden className="size-3.5 shrink-0 text-destructive" />
-        ) : null}
-        <ChevronRightIcon
-          aria-hidden
-          className={cn(
-            "ms-auto size-3 shrink-0 text-icon-muted transition-transform duration-200 motion-reduce:transition-none",
-            expanded ? "rotate-90" : "rtl:rotate-180",
-          )}
+        <StepHeader
+          icon={icon}
+          name={title}
+          detail={detail}
+          status={status}
+          createdAt={entry.createdAt}
+          expanded={expanded}
         />
       </button>
-      {item.type === "command_execution" ? (
-        expanded ? null : (
-          <CommandPreview entry={entry} failed={failed} />
-        )
-      ) : (
-        <DiffPreview entry={entry} item={item} expanded={expanded} />
-      )}
+      <div className={stepBodyClassName}>
+        {item.type === "command_execution" ? (
+          expanded ? null : (
+            <CommandPreview entry={entry} failed={failed} />
+          )
+        ) : (
+          <DiffPreview entry={entry} item={item} expanded={expanded} />
+        )}
+      </div>
       {expanded ? (
-        <div className="border-t border-border px-2.5 py-2 select-text">
+        <div className={cn(stepBodyClassName, "py-1")}>
           <V2ItemInspector
             projectedItem={projected}
             environmentId={ctx.activeThreadEnvironmentId}
@@ -309,7 +323,7 @@ function CommandPreview({ entry, failed }: { entry: TimelineWorkEntry; failed: b
   const command = failed ? undefined : commandWithReadableOutput(item);
   if (streams) {
     return (
-      <div className="border-t border-border px-2.5 py-1 font-mono text-xs select-text empty:hidden">
+      <div className="py-0.5 font-mono text-xs select-text empty:hidden">
         <CommandOutputPanel
           environmentId={ctx.activeThreadEnvironmentId}
           threadId={projected.sourceThreadId}
@@ -325,7 +339,7 @@ function CommandPreview({ entry, failed }: { entry: TimelineWorkEntry; failed: b
   if (!text) return null;
   const tailStart = lastLinesStart(text);
   return (
-    <pre className="overflow-hidden border-t border-border px-2.5 py-1 font-mono text-xs text-muted-foreground select-text">
+    <pre className="overflow-hidden py-0.5 font-mono text-xs text-muted-foreground select-text">
       <CommandOutputText text={text} from={tailStart} previewFrom={tailStart} command={command} />
     </pre>
   );
@@ -353,7 +367,7 @@ function DiffPreview({
     <div
       dir="ltr"
       className={cn(
-        "border-t border-border text-xs select-text",
+        "text-xs select-text",
         expanded ? "max-h-80 overflow-auto" : "max-h-40 overflow-hidden",
       )}
     >

@@ -1,0 +1,57 @@
+/**
+ * The one header every trace step shares, matching `WorkLogRow`'s line: icon, name, muted detail,
+ * then status and time at the end, then the chevron.
+ */
+import { ChevronRightIcon } from "lucide-react";
+import { use, type ReactNode } from "react";
+import { cn } from "~/lib/utils";
+import { TimelineRowTimestamp } from "~/components/chat/TimelineRowParts";
+import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
+
+export const stepHeaderClassName =
+  "group/timeline-row relative flex min-h-7 w-full min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-md px-0.5 text-start text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70";
+
+/** The body sits under the name, past the icon. */
+export const stepBodyClassName = "min-w-0 ps-6 select-text";
+
+export function StepHeader({
+  icon,
+  name,
+  detail,
+  status,
+  createdAt,
+  expanded,
+}: {
+  icon: ReactNode;
+  name: ReactNode;
+  detail?: ReactNode;
+  status?: ReactNode;
+  createdAt: string;
+  expanded: boolean;
+}) {
+  const { timestampFormat } = use(TimelineRowCtx);
+  return (
+    <>
+      <span
+        aria-hidden
+        className="flex size-4 shrink-0 items-center justify-center text-icon-muted"
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 truncate text-secondary-label">{name}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden whitespace-nowrap text-muted-foreground">
+        {detail}
+      </span>
+      {status}
+      <TimelineRowTimestamp createdAt={createdAt} timestampFormat={timestampFormat} />
+      <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">
+        <ChevronRightIcon
+          className={cn(
+            "size-3 text-icon-muted transition-transform duration-200 motion-reduce:transition-none",
+            expanded ? "rotate-90" : "rtl:rotate-180",
+          )}
+        />
+      </span>
+    </>
+  );
+}

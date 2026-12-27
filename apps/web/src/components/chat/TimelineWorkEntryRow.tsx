@@ -82,6 +82,7 @@ import {
   type TimelineWorkEntry,
 } from "./timelineRowContext";
 import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp, ShimmerText } from "./TimelineRowParts";
+import { useApprovalStepLabel } from "~/nv/trace/useApprovalStepLabel";
 import {
   failedToolIconClassName,
   toolIconAcceptsTint,
@@ -450,6 +451,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     setExpanded(next);
     syncLayout();
   };
+  const approvalLabel = useApprovalStepLabel(workEntry, workspaceRoot);
   const isReasoning = workEntry.itemType === "reasoning";
   const questionHeading = workEntry.questionAnswer
     ? getQuestionTextPreview(workEntry.questionAnswer)
@@ -459,7 +461,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       ? workEntry.toolLifecycleStatus === "inProgress"
         ? gt`Thinking`
         : gt`Thought`
-      : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
+      : questionHeading ||
+        (approvalLabel ?? displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
   const thoughtPreview =
     isReasoning && !expanded ? sliceThoughtPreviewSource(workEntry.detail ?? previewText) : null;
   const item = workEntry.projectedItem?.item;
@@ -766,26 +769,19 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       toggle={rowToggleProps}
       wrapLabel={wrapLabel}
       icon={
-        // Trace rows are bare text; only a tool's own logo, a warning or an error earns a mark.
-        groupView &&
-        !entryToolIcon &&
-        !workEntry.toolSource &&
-        !(item?.type === "dynamic_tool" && item.toolName?.startsWith("mcp__")) &&
-        !showWarningIndicator &&
-        !showDestructiveRowStyle ? null : (
-          <span
-            className={iconWrapperClass}
-            role={showFailedIndicator ? "img" : undefined}
-            aria-label={showFailedIndicator ? gt`Tool call failed` : undefined}
-          >
-            <ToolActivityIconView
-              icon={entryToolIcon}
-              fallbackName={entryIconName}
-              className="block size-4 shrink-0 stroke-2"
-              muted
-            />
-          </span>
-        )
+        // Every step has its icon, so the eye can run down one column.
+        <span
+          className={iconWrapperClass}
+          role={showFailedIndicator ? "img" : undefined}
+          aria-label={showFailedIndicator ? gt`Tool call failed` : undefined}
+        >
+          <ToolActivityIconView
+            icon={entryToolIcon}
+            fallbackName={entryIconName}
+            className="block size-4 shrink-0 stroke-2"
+            muted
+          />
+        </span>
       }
       label={
         <div className="min-w-0 flex-1 overflow-hidden">
@@ -924,6 +920,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 "flex size-4 shrink-0 items-center justify-center",
                 wrapLabel && "mt-1",
                 !expanded &&
+                  !groupView &&
                   "opacity-0 transition-opacity group-hover/timeline-row:opacity-100 group-focus-within/timeline-row:opacity-100 pointer-coarse:opacity-100",
               )}
               aria-hidden

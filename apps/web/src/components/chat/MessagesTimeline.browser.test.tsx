@@ -495,7 +495,7 @@ describe("MessagesTimeline work rows", () => {
     await using screen = await render(<MessagesTimeline {...props} timelineEntries={entries} />, {
       container,
     });
-    const heading = screen.getByRole("button", { name: /^Worked for/ });
+    const heading = screen.getByRole("button", { name: /^Used 2 tools/ });
     await expect.element(heading).toHaveStyle({ pointerEvents: "auto" });
     const viewport = props.listRef.current!.getScrollableNode()!;
     const distanceFromEnd = () =>
@@ -532,7 +532,7 @@ describe("MessagesTimeline work rows", () => {
     await using screen = await renderElement(
       <MessagesTimeline {...props} timelineEntries={entries} />,
     );
-    await click(screen.button(/^Worked for/));
+    await click(screen.button(/^Used 2 tools/));
     expect(screen.text()).toContain("Interim findings");
 
     await screen.rerender(
@@ -2814,9 +2814,13 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
   await vi.waitFor(() => expect(screen.text()).not.toContain("Waiting for approval"));
   await screen.getByRole("button", { expanded: false }).click();
   await expect
-    .element(screen.getByRole("button", { name: approvals[0]!.detail!, exact: true }))
+    .element(
+      screen.getByRole("button", { name: `Approved: run ${approvals[0]!.detail!}`, exact: true }),
+    )
     .toBeVisible();
-  await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
+  await expect
+    .element(screen.getByText("Approved: Open the current tab", { exact: true }))
+    .toBeVisible();
 });
 
 it("renders lone in-progress tools on settled failed turns in WorkGroupSection", async () => {

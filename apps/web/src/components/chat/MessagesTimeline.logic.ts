@@ -62,6 +62,8 @@ import {
   type WorkLogEntry,
 } from "../../session-logic";
 import { type ChatMessage, type ProposedPlan, type TurnDiffSummary } from "../../types";
+import { withoutApprovedRequests } from "~/nv/trace/approvals";
+import { traceListItems } from "~/nv/trace/traceListItems";
 import {
   summarizeDeferredTurn,
   summarizeTurn,
@@ -602,6 +604,8 @@ const LIVE_ACTIVITY_ROW_ID = "live-activity-row";
 
 export type MessagesTimelineRow = MessagesTimelineRowContent & {
   readonly continuesWorkLog?: boolean;
+  /** Part of an opened turn, so it sits on the turn's guide line. */
+  readonly inTurn?: boolean;
   readonly historyEndOrdinal?: number | undefined;
 };
 
@@ -642,6 +646,12 @@ type MessagesTimelineRowContent =
       createdAt: string;
       groupedEntries: WorkLogEntry[];
       isExpandedToolGroup: boolean;
+      /** One step of an opened turn: a single entry, or an explored run of reads and searches. */
+      step?: {
+        readonly explored: boolean;
+        /** The entries of the same run of work that viewed an image, for the gallery. */
+        readonly galleryEntries: ReadonlyArray<WorkLogEntry>;
+      };
       /** Steps of the running trace, whose list follows its newest step. */
       live?: boolean;
       displayLabel?: string;
@@ -946,6 +956,8 @@ interface TurnFold {
   hiddenEntryIds: ReadonlySet<string>;
   /** Every entry in the segment, including the cards a fold never hides. */
   entryIds: ReadonlySet<string>;
+  /** The segment before the final answer: what the opened turn's guide line runs beside. */
+  guideEntryIds: ReadonlyArray<string>;
   label: string;
   lead: TurnSummary["lead"];
   elapsedMs: number | null;
@@ -1674,12 +1686,17 @@ function deriveTurnFolds(input: {
     const segmentHiddenIds = (entries: ReadonlyArray<TimelineEntry>) =>
       new Set(entries.flatMap((entry) => (hiddenEntryIds.has(entry.id) ? [entry.id] : [])));
     const firstSegment = group.entries.slice(0, group.steerSegments[0]?.startIndex);
+    const beforeAnswer = (entries: ReadonlyArray<TimelineEntry>) => {
+      const answer = terminalEntry ? entries.indexOf(terminalEntry) : -1;
+      return (answer < 0 ? entries : entries.slice(0, answer)).map((entry) => entry.id);
+    };
     foldsByAnchorEntryId.set(group.anchorEntryId, {
       runId,
       anchorEntryId: group.anchorEntryId,
       createdAt: group.startBoundary ?? firstEntry.createdAt,
       hiddenEntryIds: segmentHiddenIds(firstSegment),
       entryIds: new Set(firstSegment.map((entry) => entry.id)),
+      guideEntryIds: beforeAnswer(firstSegment),
       label,
       lead: isStoppedTurn ? "stopped" : "worked",
       elapsedMs,
@@ -1705,6 +1722,7 @@ function deriveTurnFolds(input: {
         createdAt: steer.createdAt,
         hiddenEntryIds: segmentHiddenIds(entries),
         entryIds: new Set(entries.map((entry) => entry.id)),
+        guideEntryIds: beforeAnswer(entries),
         label:
           segmentMs !== null
             ? resolve(
@@ -2010,7 +2028,9 @@ function timelineRowEntries(
         entry.entry.projectedItem?.item.deferredWork?.deferredTurn === true,
     );
   }
-  const rowEntries = withoutSubagentDelegationRows(settleSupersededReasoning(shown));
+  const rowEntries = withoutApprovedRequests(
+    withoutSubagentDelegationRows(settleSupersededReasoning(shown)),
+  );
   return input.botPresentation
     ? gatherBotTurnTools(rowEntries, input.pendingApprovalRequestIds)
     : rowEntries;
@@ -2268,14 +2288,21 @@ export function deriveMessagesTimelineRows(
       }
     }
   }
-  // An opened turn whose hidden work is one trace shows its steps under the turn's own header.
-  const soleTraceSizeByEntryId = new Map<string, number>();
+  // An opened turn or superseded attempt shows its work as one row per step.
+  const openedStepIds = new Set<string>();
+  const guideEntryIds = new Set<string>();
   for (const fold of foldsByAnchorEntryId.values()) {
     if (!input.expandedRunIds?.has(fold.runId)) continue;
-    const [firstHiddenId] = fold.hiddenEntryIds;
-    if (firstHiddenId !== undefined) {
-      soleTraceSizeByEntryId.set(firstHiddenId, fold.hiddenEntryIds.size);
-    }
+    for (const entryId of fold.hiddenEntryIds) openedStepIds.add(entryId);
+    // The whole stretch, so an event between two steps does not break the line.
+    const from = timelineEntries.findIndex((entry) => entry.id === fold.guideEntryIds[0]);
+    if (from < 0) continue;
+    const to = timelineEntries.findIndex((entry) => entry.id === fold.guideEntryIds.at(-1));
+    for (let index = from; index <= to; index += 1) guideEntryIds.add(timelineEntries[index]!.id);
+  }
+  for (const fold of supersededFoldsByAnchorEntryId.values()) {
+    if (!input.expandedAttemptIds?.has(fold.attemptId)) continue;
+    for (const entryId of fold.hiddenEntryIds) openedStepIds.add(entryId);
   }
   const collapsedSupersededEntryIds = new Set<string>();
   for (const fold of supersededFoldsByAnchorEntryId.values()) {
@@ -2592,11 +2619,23 @@ export function deriveMessagesTimelineRows(
     );
   };
 
+  // Rows an entry pushed are marked at the next one, as the loop leaves in many places.
+  let guideFrom: number | null = null;
+  const markGuideRows = () => {
+    if (guideFrom === null) return;
+    for (let row = guideFrom; row < nextRows.length; row += 1) {
+      if (nextRows[row]!.kind !== "turn-fold") nextRows[row] = { ...nextRows[row]!, inTurn: true };
+    }
+  };
+
   for (let index = 0; index < timelineEntries.length; index += 1) {
     const timelineEntry = timelineEntries[index];
     if (!timelineEntry) {
       continue;
     }
+
+    markGuideRows();
+    guideFrom = guideEntryIds.has(timelineEntry.id) ? nextRows.length : null;
 
     if (input.isWorking && index === activeTurnHeaderIndex) {
       appendWorkingRow();
@@ -2871,7 +2910,26 @@ export function deriveMessagesTimelineRows(
           : latestRunningWork(visibleGroupedEntries, (entry) =>
               workEntryIsInActiveRun(entry) ? entry : null,
             );
-        if (latestActiveToolEntry !== undefined) {
+        if (openedStepIds.has(timelineEntry.id) && latestActiveToolEntry === undefined) {
+          const galleryEntries = visibleGroupedEntries.filter(
+            (entry) => workEntriesViewedImages([entry]).length > 0,
+          );
+          const entryIds = new Map(
+            groupedEntries.map((entry, offset) => [entry, timelineEntries[index + offset]!.id]),
+          );
+          for (const item of traceListItems(visibleGroupedEntries)) {
+            const entries = item.explored ? [...item.entries] : [item.entry];
+            const id = entryIds.get(entries[0]!)!;
+            nextRows.push({
+              kind: "work",
+              id: item.explored ? `explored:${id}` : id,
+              createdAt: entries[0]!.createdAt,
+              groupedEntries: entries,
+              isExpandedToolGroup: false,
+              step: { explored: item.explored === true, galleryEntries },
+            });
+          }
+        } else if (latestActiveToolEntry !== undefined) {
           const groupId = liveTraceToggleId(timelineEntry.id);
           const expanded = !input.expandedWorkGroupIds?.has(groupId);
           nextRows.push({
@@ -2915,14 +2973,6 @@ export function deriveMessagesTimelineRows(
             isExpandedToolGroup: false,
             ...(displayLabel === undefined ? {} : { displayLabel }),
           });
-        } else if (groupedEntries.length === soleTraceSizeByEntryId.get(timelineEntry.id)) {
-          nextRows.push(
-            expandedWorkGroupRow(
-              workGroupId(timelineEntry.id),
-              timelineEntry.createdAt,
-              visibleGroupedEntries,
-            ),
-          );
         } else {
           const groupId = workGroupId(timelineEntry.id);
           const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
@@ -3123,6 +3173,8 @@ export function deriveMessagesTimelineRows(
           : undefined,
     });
   }
+
+  markGuideRows();
 
   const setupHandedOff =
     input.worktreeSetup !== null &&
@@ -3676,6 +3728,7 @@ function sameWorkEntries(a: ReadonlyArray<WorkLogEntry>, b: ReadonlyArray<WorkLo
 
 function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean {
   if (a.kind !== b.kind || a.id !== b.id || a.continuesWorkLog !== b.continuesWorkLog) return false;
+  if (a.inTurn !== b.inTurn) return false;
 
   switch (a.kind) {
     case "working":
@@ -3807,6 +3860,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.isExpandedToolGroup === bw.isExpandedToolGroup &&
         a.live === bw.live &&
         a.displayLabel === bw.displayLabel &&
+        a.step?.explored === bw.step?.explored &&
+        sameWorkEntries(a.step?.galleryEntries ?? [], bw.step?.galleryEntries ?? []) &&
         sameWorkEntries(a.groupedEntries, bw.groupedEntries)
       );
     }

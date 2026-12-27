@@ -153,6 +153,7 @@ import { AgentTraceHeader } from "~/nv/trace/AgentTrace";
 import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
 import {
   WorkGroupSection,
+  TurnStepRow,
   WorkingTimelineRow,
   ThinkingTimelineRow,
   LiveWorkEntryTimelineRow,
@@ -2192,6 +2193,8 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
           row.kind === "assistant-meta"
           ? "group/assistant"
           : null,
+        // The guide line of an opened turn, from under its header's chevron. Borders are not read out.
+        row.inTurn && "ms-3 border-s border-border ps-3 @max-md:ms-2 @max-md:ps-2",
       )}
       data-timeline-row-id={row.id}
       data-timeline-row-kind={row.kind}
@@ -2211,7 +2214,8 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
                 : "standalone"
           }
         >
-          {row.kind === "work" ? (
+          {row.kind === "work" && row.step ? <TurnStepRow key={row.id} row={row} /> : null}
+          {row.kind === "work" && !row.step ? (
             <WorkGroupSection
               anchorKey={row.id}
               groupedEntries={row.groupedEntries}
