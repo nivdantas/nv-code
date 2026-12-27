@@ -13,6 +13,9 @@ function records(
     readonly bot?: boolean;
     readonly driver?: string;
     readonly pendingRequest?: boolean;
+    readonly pendingMergeBack?: boolean;
+    readonly pendingBackgroundTask?: boolean;
+    readonly runningAppOwnedWorker?: boolean;
   } = {},
 ) {
   // Only the fields the decision reads; the rest of each record does not matter here.
@@ -37,7 +40,13 @@ function records(
     ],
     messages: [{ id: "message-1", text: options.text ?? "Plan the release" }],
     providerThreads: [
-      { id: "provider-thread", driver: options.driver ?? "codex", pendingBackgroundTasks: [] },
+      {
+        id: "provider-thread",
+        driver: options.driver ?? "codex",
+        pendingBackgroundTasks: options.pendingBackgroundTask
+          ? [{ taskId: "bg-1", kind: "background_task" }]
+          : [],
+      },
     ],
     providerTurns: [
       {
@@ -49,8 +58,12 @@ function records(
       },
     ],
     runtimeRequests: options.pendingRequest ? [{ status: "pending" }] : [],
-    turnItems: [],
-    contextTransfers: [],
+    turnItems: options.runningAppOwnedWorker
+      ? [{ id: "worker-1", type: "subagent", origin: "app_owned", status: "running" }]
+      : [],
+    contextTransfers: options.pendingMergeBack
+      ? [{ type: "merge_back", targetThreadId: "nv-orchestrator", status: "pending" }]
+      : [],
   } as unknown as IdleCompactionRecords;
 }
 
@@ -68,5 +81,8 @@ describe("orchestratorCompactionRun", () => {
     expect(orchestratorCompactionRun(records({ bot: false }))).toBeNull();
     expect(orchestratorCompactionRun(records({ driver: "cursor" }))).toBeNull();
     expect(orchestratorCompactionRun(records({ pendingRequest: true }))).toBeNull();
+    expect(orchestratorCompactionRun(records({ pendingMergeBack: true }))).toBeNull();
+    expect(orchestratorCompactionRun(records({ pendingBackgroundTask: true }))).toBeNull();
+    expect(orchestratorCompactionRun(records({ runningAppOwnedWorker: true }))).toBe("run-1");
   });
 });
