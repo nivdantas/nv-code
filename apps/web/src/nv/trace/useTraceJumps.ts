@@ -1,5 +1,6 @@
 import type { LegendListRef } from "@legendapp/list/react";
 import { workEntryHiddenByToolCallVisibility } from "@t3tools/client-runtime/work-log/presentation";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import { useGT } from "gt-react";
 import { useEffect, type RefObject } from "react";
@@ -33,6 +34,7 @@ const SETTLED_FRAMES = 3;
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 export function useTraceJumps(options: {
+  threadRef: ScopedThreadRef | null;
   /** What opening every fold would show, under the current tool call setting. */
   shownEntries: () => ReadonlyArray<TimelineEntry>;
   toolCallVisibility: ToolCallVisibility;
@@ -197,9 +199,12 @@ export function useTraceJumps(options: {
     void show(next.entry.entry.id, signal);
   });
 
+  const threadRef = useStableCallback(() => options.threadRef);
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- joins the module's window key listener for as long as the timeline is mounted
   useEffect(
-    () => (scrollNode ? registerTraceTimeline({ root: () => scrollNode, jump }) : undefined),
-    [scrollNode, jump],
+    () =>
+      scrollNode ? registerTraceTimeline({ root: () => scrollNode, threadRef, jump }) : undefined,
+    [scrollNode, threadRef, jump],
   );
 }

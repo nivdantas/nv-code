@@ -978,8 +978,15 @@ const ConversationTimeline = memo(function ConversationTimeline({
     null,
   );
   const [timelineScrollNode, setTimelineScrollNode] = useState<HTMLElement | null>(null);
-  useFollowEdits({ threadRef: citationThreadRef, timelineEntries, workspaceRoot });
+  useFollowEdits({
+    threadRef: citationThreadRef,
+    timelineEntries,
+    runningRunId: isWorking ? (runningRunId ?? latestRun?.runId ?? null) : null,
+    workspaceRoot,
+    scrollNode: timelineScrollNode,
+  });
   useTraceJumps({
+    threadRef: citationThreadRef,
     shownEntries: () =>
       timelineRowEntries({
         timelineEntries,

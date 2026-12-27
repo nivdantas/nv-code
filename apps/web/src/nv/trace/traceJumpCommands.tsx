@@ -5,7 +5,13 @@ import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, EyeIcon } fr
 import { type CommandPaletteActionItem, ITEM_ICON_CLASS } from "~/components/CommandPalette.logic";
 import { readRightPanelSheetLayout } from "~/hooks/useRightPanelSheetLayout";
 import { followedRevision, toggleFollowEdits } from "./followEditsStore";
-import { hasTraceTimeline, runTraceJump, TRACE_JUMPS, traceJumpShortcutLabel } from "./traceJumps";
+import {
+  focusedTraceThread,
+  hasTraceTimeline,
+  runTraceJump,
+  TRACE_JUMPS,
+  traceJumpShortcutLabel,
+} from "./traceJumps";
 
 const ICONS = {
   arrowdown: ArrowDownIcon,
@@ -18,9 +24,11 @@ const ICONS = {
 export function traceCommandItems(
   gt: ReturnType<typeof useGT>,
   m: ReturnType<typeof useMessages>,
-  threadRef: ScopedThreadRef,
+  routeThreadRef: ScopedThreadRef,
 ): CommandPaletteActionItem[] {
   if (!hasTraceTimeline()) return [];
+  // The same pane a jump acts on, which in a split view may not be the route's.
+  const threadRef = focusedTraceThread() ?? routeThreadRef;
   const follow: CommandPaletteActionItem[] = readRightPanelSheetLayout(window)
     ? []
     : [

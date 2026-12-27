@@ -1,7 +1,7 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 import { useRightPanelStore } from "~/rightPanelStore";
-import { followedFile, followedRevision, toggleFollowEdits } from "./followEditsStore";
+import { followedFile, followedRevision, newestEdit, toggleFollowEdits } from "./followEditsStore";
 
 const ref = { environmentId: EnvironmentId.make("env"), threadId: ThreadId.make("follow") };
 const file = (fields: Record<string, unknown>) =>
@@ -18,6 +18,28 @@ describe("follow edits", () => {
     panels.openFile(ref, "src/mine.ts");
     expect(followedRevision(ref)).toBeNull();
     expect(panels.followFile(ref, "src/b.ts", undefined, revision)).toBe(false);
+  });
+
+  it("takes the running run's newest edit that is running or done", () => {
+    const edit = (id: string, runId: string, status: string) =>
+      ({
+        kind: "work",
+        entry: {
+          runId,
+          toolLifecycleStatus: status,
+          projectedItem: { item: { id, type: "file_change", fileName: `${id}.ts` } },
+        },
+      }) as never;
+    const entries = [
+      edit("older", "run-1", "completed"),
+      edit("done", "run-2", "completed"),
+      edit("failed", "run-2", "failed"),
+      edit("stopped", "run-2", "stopped"),
+    ];
+    const newest = (all: typeof entries) => newestEdit(all, RunId.make("run-2"), "/repo");
+    expect(newest(entries)).toMatchObject({ path: "done.ts", key: "done:completed" });
+    expect(newest([...entries, edit("now", "run-2", "inProgress")])?.key).toBe("now:inProgress");
+    expect(newest(entries.slice(0, 1))).toBeNull();
   });
 
   it("shows only files that exist inside the workspace, at the first changed line", () => {

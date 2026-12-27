@@ -669,6 +669,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
     liveAnswerPreview,
     providerStartingLabel,
     providerStarting,
+    isWorking,
   } = use(TimelineRowActivityCtx);
   if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
   // A failed group keeps this disclosure while an approval waits, but nothing is thinking then.
@@ -690,15 +691,19 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
     );
   const { groupId } = row;
   return (
-    <AgentTraceHeader
-      label={label}
-      accessibleLabel={specialLabel ?? (row.toolCallCount ? gt`Working...` : gt`Thinking`)}
-      labelDir={specialLabel === null ? undefined : textDirection(specialLabel)}
-      leadingIcon={leadingIcon}
-      expanded={row.expanded === true}
-      shimmer={live}
-      onToggle={groupId === undefined ? undefined : () => ctx.onToggleWorkGroup(groupId, row.id)}
-    />
+    <div className="flex min-w-0 items-center gap-1">
+      <AgentTraceHeader
+        label={label}
+        accessibleLabel={specialLabel ?? (row.toolCallCount ? gt`Working...` : gt`Thinking`)}
+        labelDir={specialLabel === null ? undefined : textDirection(specialLabel)}
+        leadingIcon={leadingIcon}
+        expanded={row.expanded === true}
+        shimmer={live}
+        onToggle={groupId === undefined ? undefined : () => ctx.onToggleWorkGroup(groupId, row.id)}
+      />
+      {/* The running turn's line turns into this one between steps; the button stays. */}
+      {isWorking ? <FollowEditsToggle /> : null}
+    </div>
   );
 }
 

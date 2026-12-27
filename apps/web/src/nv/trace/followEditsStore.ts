@@ -4,11 +4,13 @@
  * had when following was turned on, so taking over needs no bookkeeping here.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { isAbsolutePath, workspaceRelativeFilePath } from "@t3tools/shared/path";
 import { create } from "zustand";
 import { rightPanelHostRef, useRightPanelStore } from "~/rightPanelStore";
+import type { TimelineEntry } from "~/session-logic";
 
 export const useFollowEditsStore = create<{
   revisionByThreadKey: Readonly<Record<string, number | undefined>>;
@@ -50,6 +52,28 @@ function firstChangedLine(diff: string | undefined): number | undefined {
   const hunk = diff?.match(/^@@ -\d+(?:,\d+)? \+(\d+)[^\n]*\n((?: [^\n]*\n)*)/mu);
   if (!hunk) return undefined;
   return Math.max(1, Number(hunk[1]) + hunk[2]!.split("\n").length - 1);
+}
+
+/**
+ * The edit of a run to show: its newest one that is running or done and has a file to show.
+ * `key` changes when another edit takes over, and again when this one finishes.
+ */
+export function newestEdit(
+  entries: ReadonlyArray<TimelineEntry>,
+  runId: RunId,
+  workspaceRoot: string,
+) {
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    const entry = entries[index]!;
+    if (entry.kind !== "work" || entry.entry.runId !== runId) continue;
+    const { projectedItem, toolLifecycleStatus } = entry.entry;
+    const item = projectedItem?.item;
+    if (item?.type !== "file_change") continue;
+    if (toolLifecycleStatus !== "completed" && toolLifecycleStatus !== "inProgress") continue;
+    const file = followedFile(item, workspaceRoot);
+    if (file) return { key: `${item.id}:${toolLifecycleStatus}`, ...file };
+  }
+  return null;
 }
 
 /** What to show for an edit: nothing for a deleted file or one outside the workspace. */
