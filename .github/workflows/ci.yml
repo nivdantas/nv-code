@@ -969,8 +969,8 @@ jobs:
         with:
           install: "false"
 
-      # Not through the action, which restores the full pnpm store for any install.
-      # Unpacking its 1.3 GB takes longer than downloading these packages.
+      # No pnpm store: unpacking the full one (1.3 GB) takes longer than downloading
+      # these packages.
       - name: Install script dependencies
         run: vp install --filter=@t3tools/scripts...
 
