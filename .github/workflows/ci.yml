@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - main
+      # This fork's trunk. A pull request reads caches from its base and the default
+      # branch only, so without these runs every pull request starts with none.
+      - nv-code
 
 permissions:
   contents: read
@@ -18,7 +21,7 @@ jobs:
   # server shards, a server change does not run the mobile tests, and the macOS
   # lint (~6.7x a Linux minute) runs only for native mobile sources.
   # .github/scripts/ci-changes.cjs maps changed files to workspace packages and
-  # their dependents. Pushes to main still run every Linux job. Detection fails
+  # their dependents. Pushes to a trunk still run every Linux job. Detection fails
   # open: if the diff cannot be resolved, everything runs.
   changes:
     name: Changes
