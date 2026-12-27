@@ -1,7 +1,9 @@
 import type { LegendListRef } from "@legendapp/list/react";
-import { T, useMessages } from "gt-react";
+import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-label";
+import { liveActivityToolStatus } from "@t3tools/client-runtime/work-log/presentation";
+import { msg, T, useMessages } from "gt-react";
 import { use, useRef, useState, type ReactNode, type RefObject } from "react";
-import { traceStepLabel } from "~/components/chat/MessagesTimeline.logic";
+import { workEntryDisplayLabel } from "~/components/chat/MessagesTimeline.logic";
 import { ShimmerText } from "~/components/chat/TimelineRowParts";
 import { SimpleWorkEntryRow } from "~/components/chat/TimelineWorkEntryRow";
 import {
@@ -13,6 +15,7 @@ import { createUpwardScrollDetector } from "~/components/chat/timelineScrollTarg
 import { WorkLogList } from "~/components/chat/WorkLog";
 import { useClientSettings } from "~/hooks/useSettings";
 import { useStableCallback } from "~/hooks/useStableCallback";
+import type { MessageResolver } from "~/i18n/messages";
 import { TraceReasoningStep } from "./AgentTrace";
 import { EditRunGroup } from "./EditRunGroup";
 import { ExploredGroup, noteTraceFocus } from "./ExploredGroup";
@@ -155,6 +158,41 @@ export function TraceStep({
     <div className="min-h-7">
       <TraceToolStep entry={entry} workspaceRoot={workspaceRoot} />
     </div>
+  );
+}
+
+function commandStatusLabel(
+  program: string,
+  status: ReturnType<typeof liveActivityToolStatus>,
+  resolve: MessageResolver,
+): string {
+  return resolve(
+    status === "inProgress"
+      ? msg`Running ${{ program }}`
+      : status === "failed"
+        ? msg`Failed ${{ program }}`
+        : status === "declined"
+          ? msg`Declined ${{ program }}`
+          : status === "stopped"
+            ? msg`Stopped ${{ program }}`
+            : msg`Ran ${{ program }}`,
+  );
+}
+
+/** A trace step says what happened to a bare command ("Ran bun test"); other labels already do. */
+function traceStepLabel(
+  entry: TimelineWorkEntry,
+  workspaceRoot: string | undefined,
+  resolve: MessageResolver,
+): string | undefined {
+  const command = entry.command?.trim();
+  if (!command) return undefined;
+  const program = commandDisplayText(command);
+  if (workEntryDisplayLabel(entry, workspaceRoot, resolve) !== program) return undefined;
+  return commandStatusLabel(
+    program,
+    liveActivityToolStatus(entry.toolLifecycleStatus, false),
+    resolve,
   );
 }
 

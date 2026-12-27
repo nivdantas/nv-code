@@ -1,11 +1,12 @@
 /** The facts behind a finished stretch of work's one closed line. Data only: no display strings. */
+import * as DateTime from "effect/DateTime";
 import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-label";
 import {
   toolGroupAction,
   workEntryDisplayIndicatesToolFailure,
 } from "@t3tools/client-runtime/work-log/presentation";
 import type { RunId } from "@t3tools/contracts/baseSchemas";
-import type { WorkLogEntry } from "~/session-logic";
+import type { TimelineEntry, WorkLogEntry } from "~/session-logic";
 import type { TurnDiffSummary } from "~/types";
 import { commandName, commandRecovers, parseCommand, type ParsedCommand } from "./commandSteps";
 import { commandOutcome } from "./stepPolicy";
@@ -318,7 +319,7 @@ export function summarizeDeferredTurn(input: {
  * What holds for a turn of which only the end is loaded: nothing counted from its steps. The
  * failure does hold, since the steps after it are all there. Null when there is nothing to say.
  */
-export function summarizePartialTurn(input: {
+function summarizePartialTurn(input: {
   readonly runId: RunId;
   readonly lead: TurnSummary["lead"];
   /** From the run itself, never from the loaded steps. */
@@ -440,5 +441,132 @@ function computeSummary(input: SummaryInput): TurnSummary {
         : [],
     thought: steps.some(({ facts }) => facts.kind === "thought"),
     failure: findFailure(steps, input.superseded),
+  };
+}
+
+export function traceToolCallCount(entries: ReadonlyArray<WorkLogEntry>): number {
+  return entries.filter(
+    (entry) =>
+      entry.itemType !== "reasoning" &&
+      entry.itemType !== "approval_request" &&
+      entry.itemType !== "user_input_request" &&
+      entry.itemType !== "notification",
+  ).length;
+}
+
+export function traceDurationMs(entries: ReadonlyArray<WorkLogEntry>): number | null {
+  let start: string | null = null;
+  let end: string | null = null;
+  let endMs = Number.NaN;
+  for (const entry of entries) {
+    const item = entry.projectedItem?.item;
+    const startedAt = item?.startedAt ? DateTime.formatIso(item.startedAt) : entry.createdAt;
+    const completedAt = item?.completedAt ? DateTime.formatIso(item.completedAt) : entry.createdAt;
+    if (start === null || startedAt < start) start = startedAt;
+    const completedMs = Date.parse(completedAt);
+    if (
+      end === null ||
+      !Number.isFinite(endMs) ||
+      (Number.isFinite(completedMs) && completedMs > endMs)
+    ) {
+      end = completedAt;
+      endMs = completedMs;
+    }
+  }
+  const startMs = start === null ? Number.NaN : Date.parse(start);
+  const elapsed =
+    Number.isFinite(startMs) && Number.isFinite(endMs) ? Math.max(0, endMs - startMs) : null;
+  // Imported history can stamp every step alike; "for 1ms" would be noise.
+  return elapsed === 0 ? null : elapsed;
+}
+
+export function turnFoldSummaryFields(input: {
+  readonly turnFold: {
+    readonly runId: RunId;
+    readonly entryIds: ReadonlySet<string>;
+    readonly hiddenEntryIds: ReadonlySet<string>;
+    readonly label: string;
+    readonly plainLabel: string;
+    readonly lead: TurnSummary["lead"];
+    readonly elapsedMs: number | null;
+    readonly wholeRun: boolean;
+    readonly singleRun: boolean;
+    readonly unknownStart: boolean;
+    readonly runDurationMs: number | null;
+  };
+  readonly hasMoreHistory: boolean;
+  readonly firstEntryId: string;
+  readonly deferred: boolean;
+  readonly entryById: ReadonlyMap<string, TimelineEntry>;
+  readonly isVisibleWork: (entry: WorkLogEntry) => boolean;
+  readonly summaries: boolean;
+  readonly turnDiffSummaries: ReadonlyArray<TurnDiffSummary>;
+}): {
+  readonly label: string;
+  readonly toolCallCount?: number;
+  readonly summary?: TurnSummary;
+  readonly deferredSummary?: DeferredTurnSummary;
+} {
+  const { turnFold } = input;
+  // Older steps of this turn are still on the server, so nothing may be counted from here.
+  const partial =
+    input.hasMoreHistory && turnFold.unknownStart && turnFold.entryIds.has(input.firstEntryId);
+  const hiddenWorkEntries = input.deferred
+    ? []
+    : [...turnFold.hiddenEntryIds].flatMap((entryId) => {
+        const entry = input.entryById.get(entryId);
+        return entry?.kind === "work" &&
+          entry.entry.sourceActivityKind !== "context-compaction" &&
+          input.isVisibleWork(entry.entry)
+          ? [entry]
+          : [];
+      });
+  const hiddenWork = hiddenWorkEntries.map((entry) => entry.entry);
+  // A replaced attempt's work happened, but its failures are not the turn's.
+  const superseded = hiddenWorkEntries.flatMap((entry) =>
+    entry.attempt?.status === "superseded" ? [entry.entry] : [],
+  );
+  // The checkpoint totals used for unloaded steps are one run's, not every woken run's.
+  const oneRunTotals = turnFold.wholeRun && turnFold.singleRun;
+  // Hidden tool calls would be missing from the parts, so those settings keep the label.
+  const deferredSummary = !input.summaries
+    ? null
+    : partial
+      ? summarizePartialTurn({
+          runId: turnFold.runId,
+          lead: turnFold.lead,
+          durationMs: turnFold.runDurationMs,
+          turnDiffSummaries: oneRunTotals ? input.turnDiffSummaries : [],
+          entries: hiddenWork,
+          superseded,
+        })
+      : input.deferred && oneRunTotals
+        ? summarizeDeferredTurn({
+            runId: turnFold.runId,
+            lead: turnFold.lead,
+            durationMs: turnFold.elapsedMs,
+            turnDiffSummaries: input.turnDiffSummaries,
+          })
+        : null;
+  return {
+    ...(deferredSummary ? { deferredSummary } : {}),
+    label: partial ? turnFold.plainLabel : turnFold.label,
+    ...(input.deferred || partial
+      ? {}
+      : {
+          toolCallCount: traceToolCallCount(hiddenWork),
+          ...(input.summaries
+            ? {
+                summary: summarizeTurn({
+                  entries: hiddenWork,
+                  lead: turnFold.lead,
+                  durationMs: turnFold.elapsedMs,
+                  turnDiffSummaries: input.turnDiffSummaries,
+                  wholeRun: turnFold.wholeRun,
+                  superseded,
+                }),
+              }
+            : {}),
+        }),
   };
 }

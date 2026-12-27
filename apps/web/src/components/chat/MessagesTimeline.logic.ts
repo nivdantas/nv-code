@@ -63,12 +63,16 @@ import {
 } from "../../session-logic";
 import { type ChatMessage, type ProposedPlan, type TurnDiffSummary } from "../../types";
 import { foldAnsweredApprovals } from "~/nv/trace/approvals";
-import { traceListItems } from "~/nv/trace/traceListItems";
-import { recoveredStepIds } from "~/nv/trace/turnSummary";
 import {
-  summarizeDeferredTurn,
-  summarizePartialTurn,
+  deriveOpenedTurnSteps,
+  liveTraceToggleId,
+  openedStepRows,
+} from "~/nv/trace/traceListItems";
+import {
   summarizeTurn,
+  traceDurationMs,
+  traceToolCallCount,
+  turnFoldSummaryFields,
   type DeferredTurnSummary,
   type TurnSummary,
 } from "~/nv/trace/turnSummary";
@@ -275,41 +279,6 @@ export function workEntryReadOutput(
   return null;
 }
 
-function commandStatusLabel(
-  program: string,
-  status: ReturnType<typeof liveActivityToolStatus>,
-  resolve: MessageResolver,
-): string {
-  return resolve(
-    status === "inProgress"
-      ? msg`Running ${{ program }}`
-      : status === "failed"
-        ? msg`Failed ${{ program }}`
-        : status === "declined"
-          ? msg`Declined ${{ program }}`
-          : status === "stopped"
-            ? msg`Stopped ${{ program }}`
-            : msg`Ran ${{ program }}`,
-  );
-}
-
-/** A trace step says what happened to a bare command ("Ran bun test"); other labels already do. */
-export function traceStepLabel(
-  entry: WorkLogEntry,
-  workspaceRoot: string | undefined,
-  resolve: MessageResolver,
-): string | undefined {
-  const command = entry.command?.trim();
-  if (!command) return undefined;
-  const program = commandDisplayText(command);
-  if (workEntryDisplayLabel(entry, workspaceRoot, resolve) !== program) return undefined;
-  return commandStatusLabel(
-    program,
-    liveActivityToolStatus(entry.toolLifecycleStatus, false),
-    resolve,
-  );
-}
-
 /** Components pass `useMessages()` so the label follows a language switch. */
 export function liveWorkEntryLabel(
   entry: WorkLogEntry,
@@ -339,7 +308,17 @@ export function liveWorkEntryLabel(
     if (program == null) {
       return genericCommandStatusLabel(status, resolve);
     }
-    return commandStatusLabel(program, status, resolve);
+    return resolve(
+      status === "inProgress"
+        ? msg`Running ${{ program }}`
+        : status === "failed"
+          ? msg`Failed ${{ program }}`
+          : status === "declined"
+            ? msg`Declined ${{ program }}`
+            : status === "stopped"
+              ? msg`Stopped ${{ program }}`
+              : msg`Ran ${{ program }}`,
+    );
   }
   return (
     commandlessCommandLabel(entry, status, resolve) ??
@@ -847,36 +826,6 @@ export interface StableMessagesTimelineRowsState {
 
 function workGroupId(timelineEntryId: string): string {
   return `work-group:${timelineEntryId}`;
-}
-
-/** A live trace opens by itself, so its key records a collapse; settling switches keys and closes it. */
-function liveTraceToggleId(timelineEntryId: string): string {
-  return `collapsed-trace:${timelineEntryId}`;
-}
-
-function traceToolCallCount(entries: ReadonlyArray<WorkLogEntry>): number {
-  return entries.filter(
-    (entry) =>
-      entry.itemType !== "reasoning" &&
-      entry.itemType !== "approval_request" &&
-      entry.itemType !== "user_input_request" &&
-      entry.itemType !== "notification",
-  ).length;
-}
-
-function traceDurationMs(entries: ReadonlyArray<WorkLogEntry>): number | null {
-  let start: string | null = null;
-  let end: string | null = null;
-  for (const entry of entries) {
-    const item = entry.projectedItem?.item;
-    const startedAt = item?.startedAt ? DateTime.formatIso(item.startedAt) : entry.createdAt;
-    const completedAt = item?.completedAt ? DateTime.formatIso(item.completedAt) : entry.createdAt;
-    if (start === null || startedAt < start) start = startedAt;
-    end = maxIsoTimestamp(end, completedAt);
-  }
-  const elapsed = start === null || end === null ? null : computeElapsedMs(start, end);
-  // Imported history can stamp every step alike; "for 1ms" would be noise.
-  return elapsed === 0 ? null : elapsed;
 }
 
 function expandedWorkGroupRow(
@@ -2320,31 +2269,13 @@ export function deriveMessagesTimelineRows(
       }
     }
   }
-  // An opened turn or superseded attempt shows its work as one row per step.
-  const openedStepIds = new Set<string>();
-  const guideEntryIds = new Set<string>();
-  const recoveredIds = new Set<string>();
-  const openSteps = (hiddenEntryIds: Iterable<string>) => {
-    const ids = new Set(hiddenEntryIds);
-    for (const id of ids) openedStepIds.add(id);
-    const steps = timelineEntries.flatMap((entry) =>
-      entry.kind === "work" && ids.has(entry.id) ? [entry.entry] : [],
-    );
-    for (const id of recoveredStepIds(steps)) recoveredIds.add(id);
-  };
-  for (const fold of foldsByAnchorEntryId.values()) {
-    if (!input.expandedRunIds?.has(fold.runId)) continue;
-    openSteps(fold.hiddenEntryIds);
-    // The whole stretch, so an event between two steps does not break the line.
-    const from = timelineEntries.findIndex((entry) => entry.id === fold.guideEntryIds[0]);
-    if (from < 0) continue;
-    const to = timelineEntries.findIndex((entry) => entry.id === fold.guideEntryIds.at(-1));
-    for (let index = from; index <= to; index += 1) guideEntryIds.add(timelineEntries[index]!.id);
-  }
-  for (const fold of supersededFoldsByAnchorEntryId.values()) {
-    if (!input.expandedAttemptIds?.has(fold.attemptId)) continue;
-    openSteps(fold.hiddenEntryIds);
-  }
+  const { openedStepIds, guideEntryIds, recoveredIds } = deriveOpenedTurnSteps({
+    timelineEntries,
+    turnFolds: foldsByAnchorEntryId.values(),
+    supersededFolds: supersededFoldsByAnchorEntryId.values(),
+    expandedRunIds: input.expandedRunIds,
+    expandedAttemptIds: input.expandedAttemptIds,
+  });
   const collapsedSupersededEntryIds = new Set<string>();
   for (const fold of supersededFoldsByAnchorEntryId.values()) {
     if (!input.expandedAttemptIds?.has(fold.attemptId)) {
@@ -2697,53 +2628,9 @@ export function deriveMessagesTimelineRows(
           ? [String(entry.entry.projectedItem.sourceItemId)]
           : [];
       });
-      // Older steps of this turn are still on the server, so nothing may be counted from here.
-      const partial =
-        input.hasMoreHistory === true &&
-        turnFold.unknownStart &&
-        turnFold.entryIds.has(timelineEntries[0]!.id);
-      const hiddenWorkEntries =
-        deferredWorkItemIds.length > 0
-          ? []
-          : [...turnFold.hiddenEntryIds].flatMap((entryId) => {
-              const entry = timelineEntryById.get(entryId);
-              return entry?.kind === "work" &&
-                !timelineEntryIsCompaction(entry) &&
-                workEntryIsVisibleInGroup(entry.entry)
-                ? [entry]
-                : [];
-            });
-      const hiddenWork = hiddenWorkEntries.map((entry) => entry.entry);
-      // A replaced attempt's work happened, but its failures are not the turn's.
-      const superseded = hiddenWorkEntries.flatMap((entry) =>
-        entry.attempt?.status === "superseded" ? [entry.entry] : [],
-      );
-      // The checkpoint totals used for unloaded steps are one run's, not every woken run's.
-      const oneRunTotals = turnFold.wholeRun && turnFold.singleRun;
-      // Hidden tool calls would be missing from the parts, so those settings keep the label.
-      const deferredSummary = !summaries
-        ? null
-        : partial
-          ? summarizePartialTurn({
-              runId: turnFold.runId,
-              lead: turnFold.lead,
-              durationMs: turnFold.runDurationMs,
-              turnDiffSummaries: oneRunTotals ? input.turnDiffSummaries : [],
-              entries: hiddenWork,
-              superseded,
-            })
-          : deferredWorkItemIds.length > 0 && oneRunTotals
-            ? summarizeDeferredTurn({
-                runId: turnFold.runId,
-                lead: turnFold.lead,
-                durationMs: turnFold.elapsedMs,
-                turnDiffSummaries: input.turnDiffSummaries,
-              })
-            : null;
       nextRows.push({
         kind: "turn-fold",
         id: `turn-fold:${turnFold.runId}`,
-        ...(deferredSummary ? { deferredSummary } : {}),
         ...(deferredWorkItemIds.length > 0 ? { deferredWorkItemIds } : {}),
         createdAt: turnFold.createdAt,
         historyEndOrdinal: expanded
@@ -2752,24 +2639,16 @@ export function deriveMessagesTimelineRows(
               timelineEntryById.get([...turnFold.hiddenEntryIds].at(-1)!),
             ),
         runId: turnFold.runId,
-        label: partial ? turnFold.plainLabel : turnFold.label,
-        ...(deferredWorkItemIds.length > 0 || partial
-          ? {}
-          : {
-              toolCallCount: traceToolCallCount(hiddenWork),
-              ...(summaries
-                ? {
-                    summary: summarizeTurn({
-                      entries: hiddenWork,
-                      lead: turnFold.lead,
-                      durationMs: turnFold.elapsedMs,
-                      turnDiffSummaries: input.turnDiffSummaries,
-                      wholeRun: turnFold.wholeRun,
-                      superseded,
-                    }),
-                  }
-                : {}),
-            }),
+        ...turnFoldSummaryFields({
+          turnFold,
+          hasMoreHistory: input.hasMoreHistory === true,
+          firstEntryId: timelineEntries[0]!.id,
+          deferred: deferredWorkItemIds.length > 0,
+          entryById: timelineEntryById,
+          isVisibleWork: workEntryIsVisibleInGroup,
+          summaries,
+          turnDiffSummaries: input.turnDiffSummaries,
+        }),
         agents: agentsByRun.get(turnFold.runId),
         expanded,
       });
@@ -2979,30 +2858,16 @@ export function deriveMessagesTimelineRows(
               workEntryIsInActiveRun(entry) ? entry : null,
             );
         if (openedStepIds.has(timelineEntry.id) && latestActiveToolEntry === undefined) {
-          const galleryEntries = visibleGroupedEntries.filter(
-            (entry) => workEntriesViewedImages([entry]).length > 0,
+          nextRows.push(
+            ...openedStepRows({
+              visibleGroupedEntries,
+              groupedEntries,
+              timelineEntries,
+              startIndex: index,
+              density: input.nvTraceDensity,
+              recoveredIds,
+            }),
           );
-          const entryIds = new Map(
-            groupedEntries.map((entry, offset) => [entry, timelineEntries[index + offset]!.id]),
-          );
-          for (const item of traceListItems(visibleGroupedEntries, input.nvTraceDensity)) {
-            const entries = item.group ? [...item.entries] : [item.entry];
-            const id = entryIds.get(entries[0]!)!;
-            nextRows.push({
-              kind: "work",
-              id: item.group ? `${item.group}:${id}` : id,
-              createdAt: entries[0]!.createdAt,
-              groupedEntries: entries,
-              isExpandedToolGroup: false,
-              step: {
-                group: item.group,
-                galleryEntries,
-                recovered: entries.flatMap((entry) =>
-                  recoveredIds.has(entry.id) ? [entry.id] : [],
-                ),
-              },
-            });
-          }
         } else if (latestActiveToolEntry !== undefined) {
           const groupId = liveTraceToggleId(timelineEntry.id);
           const expanded = !input.expandedWorkGroupIds?.has(groupId);

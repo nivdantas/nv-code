@@ -1,7 +1,12 @@
-import { toolGroupAction } from "@t3tools/client-runtime/work-log/presentation";
+import {
+  toolGroupAction,
+  workEntriesViewedImages,
+} from "@t3tools/client-runtime/work-log/presentation";
+import type { RunAttemptId, RunId } from "@t3tools/contracts/baseSchemas";
 import type { TraceDensity } from "@t3tools/contracts/settings";
-import type { WorkLogEntry } from "~/session-logic";
-import { stepResult } from "./turnSummary";
+import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
+import type { TimelineEntry, WorkLogEntry } from "~/session-logic";
+import { recoveredStepIds, stepResult } from "./turnSummary";
 
 export type TraceListItem =
   | { readonly id: string; readonly group?: undefined; readonly entry: WorkLogEntry }
@@ -108,4 +113,94 @@ export function traceListItems(
   }
   flush();
   return groupEdits(items, FEWEST_SIMILAR_EDITS[density]);
+}
+
+/** A live trace opens by itself, so its key records a collapse; settling switches keys and closes it. */
+export function liveTraceToggleId(timelineEntryId: string): string {
+  return `collapsed-trace:${timelineEntryId}`;
+}
+
+export function deriveOpenedTurnSteps(input: {
+  readonly timelineEntries: ReadonlyArray<TimelineEntry>;
+  readonly turnFolds: Iterable<{
+    readonly runId: RunId;
+    readonly hiddenEntryIds: ReadonlySet<string>;
+    readonly guideEntryIds: ReadonlyArray<string>;
+  }>;
+  readonly supersededFolds: Iterable<{
+    readonly attemptId: RunAttemptId;
+    readonly hiddenEntryIds: ReadonlySet<string>;
+  }>;
+  readonly expandedRunIds: ReadonlySet<RunId> | undefined;
+  readonly expandedAttemptIds: ReadonlySet<RunAttemptId> | undefined;
+}): {
+  readonly openedStepIds: ReadonlySet<string>;
+  readonly guideEntryIds: ReadonlySet<string>;
+  readonly recoveredIds: ReadonlySet<string>;
+} {
+  // An opened turn or superseded attempt shows its work as one row per step.
+  const openedStepIds = new Set<string>();
+  const guideEntryIds = new Set<string>();
+  const recoveredIds = new Set<string>();
+  const openSteps = (hiddenEntryIds: Iterable<string>) => {
+    const ids = new Set(hiddenEntryIds);
+    for (const id of ids) openedStepIds.add(id);
+    const steps = input.timelineEntries.flatMap((entry) =>
+      entry.kind === "work" && ids.has(entry.id) ? [entry.entry] : [],
+    );
+    for (const id of recoveredStepIds(steps)) recoveredIds.add(id);
+  };
+  for (const fold of input.turnFolds) {
+    if (!input.expandedRunIds?.has(fold.runId)) continue;
+    openSteps(fold.hiddenEntryIds);
+    // The whole stretch, so an event between two steps does not break the line.
+    const from = input.timelineEntries.findIndex((entry) => entry.id === fold.guideEntryIds[0]);
+    if (from < 0) continue;
+    const to = input.timelineEntries.findIndex((entry) => entry.id === fold.guideEntryIds.at(-1));
+    for (let index = from; index <= to; index += 1) {
+      guideEntryIds.add(input.timelineEntries[index]!.id);
+    }
+  }
+  for (const fold of input.supersededFolds) {
+    if (!input.expandedAttemptIds?.has(fold.attemptId)) continue;
+    openSteps(fold.hiddenEntryIds);
+  }
+  return { openedStepIds, guideEntryIds, recoveredIds };
+}
+
+export function openedStepRows(input: {
+  readonly visibleGroupedEntries: ReadonlyArray<WorkLogEntry>;
+  readonly groupedEntries: ReadonlyArray<WorkLogEntry>;
+  readonly timelineEntries: ReadonlyArray<TimelineEntry>;
+  readonly startIndex: number;
+  readonly density: TraceDensity | undefined;
+  readonly recoveredIds: ReadonlySet<string>;
+}): Array<Extract<MessagesTimelineRow, { kind: "work" }>> {
+  const galleryEntries = input.visibleGroupedEntries.filter(
+    (entry) => workEntriesViewedImages([entry]).length > 0,
+  );
+  const entryIds = new Map(
+    input.groupedEntries.map((entry, offset) => [
+      entry,
+      input.timelineEntries[input.startIndex + offset]!.id,
+    ]),
+  );
+  const rows: Array<Extract<MessagesTimelineRow, { kind: "work" }>> = [];
+  for (const item of traceListItems(input.visibleGroupedEntries, input.density)) {
+    const entries = item.group ? [...item.entries] : [item.entry];
+    const id = entryIds.get(entries[0]!)!;
+    rows.push({
+      kind: "work",
+      id: item.group ? `${item.group}:${id}` : id,
+      createdAt: entries[0]!.createdAt,
+      groupedEntries: entries,
+      isExpandedToolGroup: false,
+      step: {
+        group: item.group,
+        galleryEntries,
+        recovered: entries.flatMap((entry) => (input.recoveredIds.has(entry.id) ? [entry.id] : [])),
+      },
+    });
+  }
+  return rows;
 }
