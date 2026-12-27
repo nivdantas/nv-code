@@ -21,10 +21,11 @@ import {
   revealDelta,
   type TraceJump,
 } from "./traceJumps";
+import type { TraceListItem } from "./traceListItems";
 import { stepResult } from "./turnSummary";
 
 /** Sent so a live trace, which scrolls on its own, can bring a step into view. */
-export const TRACE_REVEAL_EVENT = "nv-trace-reveal";
+const TRACE_REVEAL_EVENT = "nv-trace-reveal";
 const END_TOAST_ID = "nv-trace-jump-end";
 /** Frames to wait for folds to open, rows to mount and the list to settle. */
 const MOST_FRAMES = 120;
@@ -211,4 +212,23 @@ export function useTraceJumps(options: {
       scrollNode ? registerTraceTimeline({ root: () => scrollNode, threadRef, jump }) : undefined,
     [scrollNode, threadRef, jump],
   );
+}
+
+export function useTraceReveal(
+  listRef: RefObject<LegendListRef | null>,
+  items: ReadonlyArray<TraceListItem>,
+) {
+  // This list scrolls by itself, so a jump asks it to bring its own step into view.
+  const revealStep = useStableCallback((event: Event) => {
+    const id = (event as CustomEvent<string>).detail;
+    const index = items.findIndex((item) =>
+      item.group ? item.entries.some((entry) => entry.id === id) : item.entry.id === id,
+    );
+    if (index >= 0) void listRef.current?.scrollToIndex({ index, animated: false });
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window listener for trace jumps
+  useEffect(() => {
+    window.addEventListener(TRACE_REVEAL_EVENT, revealStep);
+    return () => window.removeEventListener(TRACE_REVEAL_EVENT, revealStep);
+  }, [revealStep]);
 }

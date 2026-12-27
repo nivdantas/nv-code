@@ -155,13 +155,12 @@ import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
 import { useTraceJumps } from "~/nv/trace/useTraceJumps";
 import { useFollowEdits } from "~/nv/trace/FollowEditsToggle";
 import {
-  WorkGroupSection,
   TurnStepRow,
-  WorkingTimelineRow,
   ThinkingTimelineRow,
   LiveWorkEntryTimelineRow,
   WorkGroupToggleTimelineRow,
-} from "./TimelineWorkGroupRows";
+} from "~/nv/trace/TraceRows";
+import { WorkGroupSection, WorkingTimelineRow } from "./TimelineWorkGroupRows";
 import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
 import { UserMessageRow } from "./TimelineUserMessageRow";
 import {
