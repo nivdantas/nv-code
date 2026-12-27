@@ -264,15 +264,12 @@ async function ensureSession(env) {
   try {
     const idle = seconds('OP_SESSION_IDLE', 1800);
     const max = seconds('OP_SESSION_MAX', 1800);
-    let cmd;
-    if (process.env.OP_SESSION_TEST_RUNNER) {
-      cmd = JSON.parse(process.env.OP_SESSION_TEST_RUNNER); // tests only: replaces `op run`
-    } else {
-      const op = findOp();
-      checkOp(op);
-      cmd = [op, 'run', '--environment', env.id, '--'];
-    }
-    cmd.push(process.execPath, SELF, 'serve', p.sock, String(idle), String(max));
+    const op = findOp();
+    checkOp(op);
+    const cmd = [
+      op, 'run', '--environment', env.id, '--',
+      process.execPath, SELF, 'serve', p.sock, String(idle), String(max),
+    ];
 
     // The server works out which variables are secrets by comparing its
     // environment with this fingerprint of ours (names + short hashes only).
