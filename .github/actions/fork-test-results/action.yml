@@ -29,13 +29,13 @@ runs:
     # Pushes to main never restore this cache, so each entry holds one run and stays bounded.
     - name: Resolve save key
       id: save
-      if: inputs.mode == 'save' && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      if: inputs.mode == 'save' && (github.event_name == 'push' || hashFiles('.lab-pr-save') != '')
       shell: bash
-      run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
+      run: echo "hour=$(date -u +%Y%m%d%H)${{ github.event_name == 'pull_request' && format('-pr-{0}', github.run_id) || '' }}" >> "$GITHUB_OUTPUT"
 
     - name: Check for this hour's save
       id: saved
-      if: inputs.mode == 'save' && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      if: steps.save.outcome == 'success'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: node_modules/.vite/task-cache
@@ -43,7 +43,7 @@ runs:
         lookup-only: true
 
     - name: Save test results
-      if: inputs.mode == 'save' && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.saved.outputs.cache-hit != 'true'
+      if: steps.saved.outcome == 'success' && steps.saved.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: node_modules/.vite/task-cache

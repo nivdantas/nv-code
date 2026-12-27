@@ -8,6 +8,7 @@ on:
       # This fork's trunk. A pull request reads caches from its base and the default
       # branch only, so without these runs every pull request starts with none.
       - nv-code
+      - ci/lab-caches
 
 permissions:
   contents: read
