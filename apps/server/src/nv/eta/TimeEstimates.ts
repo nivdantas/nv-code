@@ -55,16 +55,16 @@ const make = Effect.gen(function* () {
   const learn = Effect.fn("TimeEstimates.learn")(function* (driver: ProviderDriverKind) {
     const known = learned.get(driver);
     if (known !== undefined) return known;
-    const lists = yield* readStepLists(driver).pipe(
-      Effect.provideService(SqlClient.SqlClient, sql),
-    );
-    const own = learnStepTimes(lists.own);
-    const every = learnStepTimes(lists.every, true);
+    const read = (agent?: ProviderDriverKind) =>
+      readStepLists(agent).pipe(Effect.provideService(SqlClient.SqlClient, sql));
+    const own = learnStepTimes(yield* read(driver));
     const isBorrowed = !own.listErrors.hasEnough();
+    const hasBuilds = own.buildErrors.hasEnough();
+    const every = isBorrowed || !hasBuilds ? learnStepTimes(yield* read(), true) : own;
     const times: Learned = {
       isBorrowed,
       lists: isBorrowed ? every : own,
-      builds: own.buildErrors.hasEnough() ? own : every,
+      builds: hasBuilds ? own : every,
     };
     learned.set(driver, times);
     return times;

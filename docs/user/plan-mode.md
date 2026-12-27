@@ -13,6 +13,7 @@ The plan arrives as a card:
 While the agent builds, the card ticks off its steps. **Show plan** brings the text back. If you take a build back with [Edit from here](./composer.md#edit-an-earlier-prompt), the plan can be changed or built again.
 
 - Plan is available for Claude, Codex, Grok Build, GitHub Copilot, and OpenCode 2.
+- OpenCode writes its plan as a normal message, without a card or **Build**. To start the work, turn Plan off and tell it to go ahead.
 - Codex cannot change files in the workspace until you press **Build**, even with **Full access**.
 - If you turn Plan on or off while the agent is working, your next message waits for the current turn to finish.
 - The mobile app has no Plan switch. A thread left in Plan keeps planning there until you build the plan or turn Plan off on web or desktop.

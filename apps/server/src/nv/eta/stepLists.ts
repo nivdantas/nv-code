@@ -73,16 +73,17 @@ export const readLatestListId = Effect.fn("readLatestListId")(function* (
 });
 
 /**
- * The finished step lists of an agent and of every agent, oldest first. Lists from before NV-CODE
+ * The finished step lists of an agent, or of every agent, oldest first. Lists from before NV-CODE
  * timed them only know how long each step was open, so those of a turn that waited for the user
  * are left out.
  */
-export const readStepLists = Effect.fn("readStepLists")(function* (driver: string) {
+export const readStepLists = Effect.fn("readStepLists")(function* (driver = "%") {
   const sql = yield* SqlClient.SqlClient;
-  const rows = yield* sql<{ readonly plan_id: string; readonly payload_json: string }>`
-    SELECT plan.plan_id, plan.payload_json
+  const rows = yield* sql<{ readonly payload_json: string }>`
+    SELECT plan.payload_json
     FROM orchestration_v2_projection_plans AS plan
     WHERE plan.kind = 'todo_list'
+      AND plan.plan_id LIKE ${`%:provider:${driver}:%`}
       AND (
         json_extract(plan.payload_json, '$.eta') IS NOT NULL
         OR NOT EXISTS (
@@ -98,14 +99,11 @@ export const readStepLists = Effect.fn("readStepLists")(function* (driver: strin
     ORDER BY plan.rowid DESC
     LIMIT ${MAX_LISTS}
   `;
-  const own: StepList[] = [];
-  const every: StepList[] = [];
+  const lists: StepList[] = [];
   for (const row of rows.toReversed()) {
     const stored = yield* decodeStoredList(row.payload_json).pipe(Effect.orElseSucceed(() => null));
     const list = stored === null ? null : toStepList(stored);
-    if (list === null || list.steps.length === 0) continue;
-    every.push(list);
-    if (row.plan_id.includes(`:provider:${driver}:`)) own.push(list);
+    if (list !== null && list.steps.length > 0) lists.push(list);
   }
-  return { own, every };
+  return lists;
 });
