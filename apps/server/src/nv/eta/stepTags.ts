@@ -3,8 +3,11 @@ import type {
   OrchestrationV2TurnItem,
 } from "@t3tools/contracts/orchestrationV2";
 
-/** As asked for in `packages/provider-core/src/server/nv/stepTagInstructions.ts`. */
-const TAG = /^\[(read|edit|test|docs|run) ([sml])\]\s+(?=\S)/i;
+/**
+ * As asked for in `packages/provider-core/src/server/nv/stepListInstructions.ts`. Agents also make
+ * up kinds, such as "[create M]" or "[edit+test L]"; the first word counts.
+ */
+const TAG = /^\[([a-z]+)[^\]]{0,20} ([sml])\]\s+(?=\S)/i;
 
 function splitStep(text: string): { readonly tag: string | undefined; readonly text: string } {
   const [prefix = "", kind, size] = TAG.exec(text) ?? [];

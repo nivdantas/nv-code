@@ -33,6 +33,13 @@ export class TimeEstimates extends Context.Reference<{
   defaultValue: () => ({ add: ({ plan }) => Effect.succeed(plan) }),
 }) {}
 
+interface Learned {
+  readonly lists: StepTimes;
+  readonly builds: StepTimes;
+  /** Whether `lists` had to come from every agent. */
+  readonly isBorrowed: boolean;
+}
+
 /** Numbered steps, as in "1. Add a button" or "### Step 2: Test it". Else its bullets. */
 function countPlanSteps(markdown: string): number {
   const count = (pattern: RegExp) => markdown.match(pattern)?.length ?? 0;
@@ -42,15 +49,23 @@ function countPlanSteps(markdown: string): number {
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
-  const learned = new Map<ProviderDriverKind, StepTimes>();
+  const learned = new Map<ProviderDriverKind, Learned>();
 
+  /** From an agent's own lists. Until it has enough of them, from every agent's. */
   const learn = Effect.fn("TimeEstimates.learn")(function* (driver: ProviderDriverKind) {
     const known = learned.get(driver);
     if (known !== undefined) return known;
     const lists = yield* readStepLists(driver).pipe(
       Effect.provideService(SqlClient.SqlClient, sql),
     );
-    const times = learnStepTimes(lists);
+    const own = learnStepTimes(lists.own);
+    const every = learnStepTimes(lists.every, true);
+    const isBorrowed = !own.listErrors.hasEnough();
+    const times: Learned = {
+      isBorrowed,
+      lists: isBorrowed ? every : own,
+      builds: own.buildErrors.hasEnough() ? own : every,
+    };
     learned.set(driver, times);
     return times;
   });
@@ -152,12 +167,12 @@ const make = Effect.gen(function* () {
       workedMs === undefined ? [] : [{ tag, workedMs }],
     );
     const done = timed.length - left.length;
-    const times = yield* learn(driver);
-    const leftMs = left.length === 0 ? null : times.expectedMs(known, left);
-    const errors = times.listErrors.range();
+    const { lists, isBorrowed } = yield* learn(driver);
+    const leftMs = left.length === 0 ? null : lists.expectedMs(known, left);
+    const errors = lists.listErrors.range();
     const planSteps = before === undefined ? yield* countStepsOfBuiltPlan(plan) : before.planSteps;
     // The next estimate learns from this list, once it is stored.
-    if (left.length === 0) learned.delete(driver);
+    if (left.length === 0) learned.clear();
 
     const eta: NvStepListEta = {
       since: DateTime.formatIso(
@@ -187,6 +202,7 @@ const make = Effect.gen(function* () {
               },
             ]),
       ],
+      ...(isBorrowed || before?.borrowed ? { borrowed: true as const } : {}),
       ...(planSteps ? { planSteps } : {}),
     };
     return { ...plan, eta };
@@ -196,10 +212,10 @@ const make = Effect.gen(function* () {
     plan,
     driver,
   }: PlanUpdate<ProposedPlan>) {
-    const times = yield* learn(driver);
-    const errors = times.buildErrors.range();
+    const { builds } = yield* learn(driver);
+    const errors = builds.buildErrors.range();
     if (errors === null) return plan;
-    const expectedMs = times.expectedBuildMs(countPlanSteps(plan.markdown));
+    const expectedMs = builds.expectedBuildMs(countPlanSteps(plan.markdown));
     if (!expectedMs) return plan;
     return {
       ...plan,

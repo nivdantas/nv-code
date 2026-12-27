@@ -13,6 +13,8 @@ export interface StepList {
   readonly estimates?:
     | ReadonlyArray<{ readonly workedMs: number; readonly leftMs: number }>
     | undefined;
+  /** Whether they come from every agent's lists instead of its own agent's. */
+  readonly borrowed?: boolean | undefined;
   /** The steps of the plan it built. */
   readonly planSteps?: number | undefined;
 }
@@ -62,6 +64,7 @@ function makeErrors(minCount: number) {
   const errors = {
     tries: 0,
     hits: 0,
+    hasEnough: () => ratios.length >= minCount,
     /** Null with too little history, or when it is too wide to help. */
     range: () => {
       const { low, high } = range() ?? { low: 0, high: 0 };
@@ -87,8 +90,9 @@ function makeErrors(minCount: number) {
 /**
  * Learns from finished lists, oldest first, how long steps take and how wrong that is: each list
  * is estimated only from the ones before it, and compared with the time it really took.
+ * `fromEveryAgent` says whether they are every agent's lists or one agent's.
  */
-export function learnStepTimes(lists: ReadonlyArray<StepList>) {
+export function learnStepTimes(lists: ReadonlyArray<StepList>, fromEveryAgent = false) {
   const all: number[] = [];
   const byTag = new Map<string, number[]>();
   const listErrors = makeErrors(MIN_ESTIMATES);
@@ -119,11 +123,12 @@ export function learnStepTimes(lists: ReadonlyArray<StepList>) {
       Array.from({ length: planSteps }, () => undefined),
     );
 
-  for (const [index, { steps, estimates, planSteps }] of lists.entries()) {
+  for (const [index, { steps, estimates, borrowed = false, planSteps }] of lists.entries()) {
     const totalMs = workedMs(steps);
     if (index >= FIRST_LISTS) {
       const made =
-        estimates ??
+        // An estimate from other lists than these does not say how wrong these are.
+        (borrowed === fromEveryAgent ? estimates : undefined) ??
         steps.map((_, done) => ({
           workedMs: workedMs(steps.slice(0, done)),
           leftMs:

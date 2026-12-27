@@ -11,6 +11,7 @@ import {
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2PlanStep } from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -87,7 +88,7 @@ const ingest = Effect.fnUntraced(function* (
   return stored?.event;
 });
 
-const STEPS = ["[read S] Look", "[edit M] Change", "[test M] Try", "Say so"];
+const STEPS = ["[read S] Look", "[edit M] Change", "[check + run M] Try", "Say so"];
 
 /** The list as an agent sends it, with this many of its steps done. */
 const listSteps = (done: number, texts = STEPS): ReadonlyArray<OrchestrationV2PlanStep> =>
@@ -100,14 +101,14 @@ const listSteps = (done: number, texts = STEPS): ReadonlyArray<OrchestrationV2Pl
 const report = Effect.fnUntraced(function* (
   list: string,
   done: number,
-  { run = runId, texts = STEPS } = {},
+  { run = runId, texts = STEPS, agent = driver } = {},
 ) {
   const event = yield* ingest(
     {
       type: "plan.updated",
-      driver,
+      driver: agent,
       plan: {
-        id: PlanId.make(`plan:thread:eta:provider:codex:run:eta:${list}`),
+        id: PlanId.make(`plan:thread:eta:provider:${agent}:run:eta:${list}`),
         threadId,
         runId: run,
         nodeId: NodeId.make(`node:${list}`),
@@ -120,6 +121,17 @@ const report = Effect.fnUntraced(function* (
   );
   assert(event?.type === "plan.updated" && event.payload.kind === "todo_list");
   return event.payload;
+});
+
+/** Eleven finished lists, which is enough history, whose steps take this long on average. */
+const finishLists = Effect.fnUntraced(function* (minutes: number, agent = driver) {
+  for (let list = 1; list <= 11; list += 1) {
+    yield* report(`past-${list}`, 0, { agent });
+    for (let done = 1; done <= 4; done += 1) {
+      yield* TestClock.adjust(`${(minutes * (1 + ((list + done) % 3))) / 2} minutes`);
+      yield* report(`past-${list}`, done, { agent });
+    }
+  }
 });
 
 const waitForApproval = Effect.fnUntraced(function* (minutes: number) {
@@ -149,15 +161,9 @@ describe("time left", () => {
   it.effect("learns from finished lists, without the time the user took to answer", () =>
     Effect.gen(function* () {
       yield* createThread;
-      // Lists that take one to three minutes a step.
-      for (let list = 1; list <= 11; list += 1) {
-        const first = yield* report(`past-${list}`, 0);
-        assert.isUndefined(first.eta?.estimates[0]?.range, "too early to say");
-        for (let done = 1; done <= 4; done += 1) {
-          yield* TestClock.adjust(`${1 + ((list + done) % 3)} minutes`);
-          yield* report(`past-${list}`, done);
-        }
-      }
+      const first = yield* report("first", 0);
+      assert.isUndefined(first.eta?.estimates[0]?.range, "too early to say");
+      yield* finishLists(2);
 
       const started = yield* report("now", 0);
       const range = started.eta?.estimates[0]?.range;
@@ -180,6 +186,25 @@ describe("time left", () => {
         ],
       );
       assert.isBelow(estimates[1]!.range!.highMs, range.highMs);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("goes by every agent's lists until an agent has enough of its own", () =>
+    Effect.gen(function* () {
+      yield* createThread;
+      yield* finishLists(2);
+      const agent = ProviderDriverKind.make("opencode");
+      const borrowed = yield* report("first", 0, { agent });
+      assert.isDefined(borrowed.eta?.estimates[0]?.range);
+
+      // It turns out ten times slower, and what it borrowed must not stretch its own estimates.
+      yield* finishLists(20, agent);
+      const own = yield* report("now", 0, { agent });
+      const range = own.eta?.estimates[0]?.range;
+      assert(range !== undefined);
+      assert.isBelow(range.lowMs, 80 * 60_000);
+      assert.isAbove(range.highMs, 80 * 60_000);
+      assert.isBelow(range.highMs, 160 * 60_000);
     }).pipe(Effect.provide(layer)),
   );
 
@@ -224,7 +249,7 @@ describe("time left", () => {
       );
       assert.deepEqual(
         list.eta?.steps.map((step) => step.tag),
-        ["read S", "edit M", "test M", undefined],
+        ["read S", "edit M", "check M", undefined],
       );
 
       const now = yield* DateTime.now;

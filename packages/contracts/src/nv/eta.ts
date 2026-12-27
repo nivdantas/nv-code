@@ -35,6 +35,8 @@ export const NvStepListEta = Schema.Struct({
       range: Schema.optional(NvTimeRange),
     }),
   ),
+  /** Its agent had finished too few lists, so some of these estimates come from every agent's. */
+  borrowed: Schema.optional(Schema.Literal(true)),
   /** The steps of the plan this list builds, so past builds teach the estimate on the next plan. */
   planSteps: Schema.optional(PositiveInt),
 });
