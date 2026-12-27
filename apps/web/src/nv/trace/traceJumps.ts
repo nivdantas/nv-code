@@ -58,6 +58,50 @@ export function nextJumpTarget<T extends { readonly edit: boolean; readonly fail
   );
 }
 
+/**
+ * The position of an edge of the screen among the steps: between the last one before `at`, the
+ * time of the row there, and the first one from it on. Without a row there, `fallback`.
+ */
+export function positionAt(
+  steps: ReadonlyArray<{ readonly createdAt: string }>,
+  at: string | null | undefined,
+  fallback: "start" | "end",
+): number {
+  if (at === null || at === undefined) return fallback === "start" ? -0.5 : steps.length - 0.5;
+  const below = steps.findIndex((step) => step.createdAt >= at);
+  return (below < 0 ? steps.length : below) - 0.5;
+}
+
+/**
+ * How far to scroll so a step sits between `top` and `bottom`. One taller than that space shows
+ * its top.
+ */
+export function revealDelta(
+  step: { readonly top: number; readonly bottom: number },
+  view: { readonly top: number; readonly bottom: number },
+): number {
+  if (step.top < view.top) return step.top - view.top;
+  if (step.bottom <= view.bottom) return 0;
+  return Math.min(step.bottom - view.bottom, step.top - view.top);
+}
+
+let running: AbortController | null = null;
+
+/** Ends the jump under way. The new one ends at the reader's next wheel, press or key. */
+export function beginJump(input: EventTarget): AbortSignal {
+  running?.abort();
+  const jump = new AbortController();
+  running = jump;
+  for (const type of ["wheel", "pointerdown", "keydown"]) {
+    input.addEventListener(type, () => jump.abort(), {
+      capture: true,
+      passive: true,
+      signal: jump.signal,
+    });
+  }
+  return jump.signal;
+}
+
 /** Open dialogs and menus. Toasts are non-modal dialogs and must not count. */
 export const BLOCKING_POPUPS =
   '[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"]:not([aria-modal="false"]), [role="menu"]';

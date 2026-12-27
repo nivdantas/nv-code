@@ -117,6 +117,7 @@ import {
   resolveTimelineMinimapVisibleRange,
   resolveTimelineMinimapHitStrip,
   TIMELINE_MINIMAP_TARGET_OFFSET,
+  timelineRowEntries,
   timelineTurnFoldRunIdsByEntryId,
   timelineRowHistoryEndOrdinal,
   liveAnswerPreview,
@@ -979,10 +980,22 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const [timelineScrollNode, setTimelineScrollNode] = useState<HTMLElement | null>(null);
   useFollowEdits({ threadRef: citationThreadRef, timelineEntries, workspaceRoot });
   useTraceJumps({
-    timelineEntries,
+    shownEntries: () =>
+      timelineRowEntries({
+        timelineEntries,
+        toolCallVisibility,
+        revealedMessageId,
+        isWorking,
+        latestRun,
+        runningRunId,
+        pendingApprovalRequestIds,
+        botPresentation: bot !== null,
+      }),
+    toolCallVisibility,
     rows,
     listRef,
     scrollNode: timelineScrollNode,
+    contentInsetEndAdjustment,
     reveal: (entry) => {
       const runId = timelineTurnFoldRunIdsByEntryId(
         {
@@ -1003,7 +1016,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
         setExpandedAttemptIds((previous) => new Set(previous).add(attempt.id));
       }
     },
-    openLiveTrace: onToggleWorkGroup,
+    toggleWorkGroup: onToggleWorkGroup,
     navigate: navigateTimeline,
   });
   const {

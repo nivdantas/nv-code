@@ -2000,7 +2000,8 @@ function runningSubagentsAtRunTail(entries: ReadonlyArray<TimelineEntry>, runId:
   return countLiveSubagentTurnItems(items);
 }
 
-function timelineRowEntries(
+/** The entries rows are made from: what opening every fold would show. */
+export function timelineRowEntries(
   input: Pick<
     MessagesTimelineRowsInput,
     | "timelineEntries"

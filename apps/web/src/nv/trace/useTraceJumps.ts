@@ -1,17 +1,23 @@
 import type { LegendListRef } from "@legendapp/list/react";
+import { workEntryHiddenByToolCallVisibility } from "@t3tools/client-runtime/work-log/presentation";
+import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import { useGT } from "gt-react";
 import { useEffect, type RefObject } from "react";
 import {
   TIMELINE_MINIMAP_TARGET_OFFSET,
+  workEntryIsVisibleInGroup,
   type MessagesTimelineRow,
 } from "~/components/chat/MessagesTimeline.logic";
 import { toastManager } from "~/components/ui/toast";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import type { TimelineEntry } from "~/session-logic";
 import {
+  beginJump,
   BLOCKING_POPUPS,
   nextJumpTarget,
+  positionAt,
   registerTraceTimeline,
+  revealDelta,
   type TraceJump,
 } from "./traceJumps";
 import { stepResult } from "./turnSummary";
@@ -19,77 +25,118 @@ import { stepResult } from "./turnSummary";
 /** Sent so a live trace, which scrolls on its own, can bring a step into view. */
 export const TRACE_REVEAL_EVENT = "nv-trace-reveal";
 const END_TOAST_ID = "nv-trace-jump-end";
-/** Frames to wait for folds to open and rows to mount. */
-const MOST_FRAMES = 60;
+/** Frames to wait for folds to open, rows to mount and the list to settle. */
+const MOST_FRAMES = 90;
+/** Frames a step must stay in place before the jump is done. */
+const SETTLED_FRAMES = 3;
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 export function useTraceJumps(options: {
-  timelineEntries: ReadonlyArray<TimelineEntry>;
+  /** What opening every fold would show, under the current tool call setting. */
+  shownEntries: () => ReadonlyArray<TimelineEntry>;
+  toolCallVisibility: ToolCallVisibility;
   rows: ReadonlyArray<MessagesTimelineRow>;
   listRef: RefObject<LegendListRef | null>;
   /** The chat list's scroller. */
   scrollNode: HTMLElement | null;
+  /** The height the message box covers. */
+  contentInsetEndAdjustment: number;
   /** Opens the turn and attempt folds that hide an entry. */
   reveal: (entry: TimelineEntry) => void;
-  openLiveTrace: (groupId: string, rowId: string) => void;
+  toggleWorkGroup: (groupId: string, rowId: string) => void;
   /** Stops the list following the end, as choosing a minimap tick does. */
   navigate: () => void;
 }) {
   const gt = useGT();
   const { scrollNode } = options;
 
-  /** Where the reader is: on a focused step, else just above the first row on screen. */
-  const position = () => {
-    const { timelineEntries, rows, listRef } = options;
-    const focused = scrollNode?.contains(document.activeElement)
-      ? document.activeElement?.closest<HTMLElement>("[data-work-entry-id]")?.dataset.workEntryId
-      : undefined;
-    const index = timelineEntries.findIndex(
-      (entry) => entry.kind === "work" && entry.entry.id === focused,
-    );
-    if (index >= 0) return index;
-    const top = rows[listRef.current?.getState().start ?? 0]?.createdAt;
-    if (top === undefined || top === null) return -0.5;
-    const below = timelineEntries.findIndex((entry) => entry.createdAt >= top);
-    return (below < 0 ? timelineEntries.length : below) - 0.5;
-  };
-
-  const rowIndexOf = useStableCallback((id: string) => {
-    const holds = (row: MessagesTimelineRow) =>
-      (row.kind === "work" || row.kind === "work-live") &&
-      row.groupedEntries.some((entry) => entry.id === id);
-    const index = options.rows.findIndex((row) => row.kind === "work" && holds(row));
-    if (index >= 0) return { index };
-    const live = options.rows.findIndex(holds);
-    const row = options.rows[live];
+  /** The part of the chat list that is not under the message box. */
+  const view = useStableCallback(() => {
+    const rect = scrollNode!.getBoundingClientRect();
     return {
-      index: live,
-      closed: row?.kind === "work-live" && !row.expanded ? row : undefined,
+      top: rect.top + TIMELINE_MINIMAP_TARGET_OFFSET,
+      bottom: rect.bottom - options.contentInsetEndAdjustment,
     };
   });
 
-  const show = async (id: string) => {
-    for (let frame = 0; frame < MOST_FRAMES; frame += 1) {
-      await nextFrame();
-      const { index, closed } = rowIndexOf(id);
-      if (closed) options.openLiveTrace(closed.groupId, closed.id);
-      if (index < 0 || closed) continue;
-      options.navigate();
-      await options.listRef.current?.scrollToIndex({
-        index,
-        animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
-      });
-      break;
+  /** Where the reader is: on a focused step still on screen, else at an edge of the screen. */
+  const position = (steps: ReadonlyArray<TimelineEntry>, direction: 1 | -1) => {
+    const focused = scrollNode?.contains(document.activeElement)
+      ? document.activeElement?.closest<HTMLElement>("[data-work-entry-id]")
+      : null;
+    if (focused) {
+      const rect = focused.getBoundingClientRect();
+      const { top, bottom } = view();
+      const index = steps.findIndex(
+        (entry) => entry.kind === "work" && entry.entry.id === focused.dataset.workEntryId,
+      );
+      if (index >= 0 && rect.bottom > top && rect.top < bottom) return index;
     }
+    const { rows, listRef } = options;
+    const state = listRef.current?.getState();
+    if (direction === 1) return positionAt(steps, rows[state?.start ?? 0]?.createdAt, "start");
+    const below = rows.slice((state?.end ?? rows.length) + 1).find((row) => row.createdAt);
+    return positionAt(steps, below?.createdAt, "end");
+  };
+
+  /** The row that shows a step, and the closed group that has to open for it. */
+  const rowOf = useStableCallback((id: string) => {
+    const { rows } = options;
+    const holds = (row: MessagesTimelineRow) =>
+      (row.kind === "work" || row.kind === "work-live") &&
+      row.groupedEntries.some((entry) => entry.id === id);
+    const own = rows.findIndex((row) => row.kind === "work" && holds(row));
+    if (own >= 0) return { index: own };
+    const live = rows.findIndex(holds);
+    const liveRow = rows[live];
+    if (liveRow) {
+      const closed = liveRow.kind === "work-live" && !liveRow.expanded ? liveRow : undefined;
+      return { index: live, closed };
+    }
+    // A closed group lists no steps: it is the nearest one above that reaches this far.
+    const entries = options.shownEntries();
+    const at = entries.findIndex((entry) => entry.kind === "work" && entry.entry.id === id);
+    let reach = 0;
+    for (let index = at; index >= 0; index -= 1) {
+      const entry = entries[index]!;
+      if (entry.kind !== "work") break;
+      if (workEntryIsVisibleInGroup(entry.entry)) reach += 1;
+      const toggle = rows.findIndex((row) => row.id === `work-toggle:${entry.id}`);
+      const row = rows[toggle];
+      if (row?.kind !== "work-toggle") continue;
+      if (row.hiddenCount < reach) break;
+      return { index: toggle, closed: row.expanded ? undefined : row };
+    }
+    return { index: -1 };
+  });
+
+  const show = async (id: string, signal: AbortSignal) => {
     const escaped = CSS.escape(id);
+    const opened = new Set<string>();
+    let settled = 0;
+    options.navigate();
     for (let frame = 0; frame < MOST_FRAMES; frame += 1) {
       await nextFrame();
+      if (signal.aborted) return;
       // The command palette hands focus back as it closes.
       if (document.querySelector(BLOCKING_POPUPS)) continue;
+      const list = options.listRef.current;
       const step = scrollNode?.querySelector<HTMLElement>(`[data-work-entry-id="${escaped}"]`);
       if (!step) {
+        settled = 0;
+        const { index, closed } = rowOf(id);
+        if (closed) {
+          if (!opened.has(closed.id)) options.toggleWorkGroup(closed.groupId, closed.id);
+          opened.add(closed.id);
+          continue;
+        }
+        if (index < 0) continue;
+        void list?.scrollToIndex({
+          index,
+          animated: false,
+          viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+        });
         scrollNode
           ?.querySelector<HTMLElement>(`[data-trace-group~="${escaped}"][aria-expanded="false"]`)
           ?.click();
@@ -99,19 +146,40 @@ export function useTraceJumps(options: {
       const target = step.matches("[tabindex]")
         ? step
         : (step.querySelector<HTMLElement>("button, [tabindex]") ?? step);
-      target.scrollIntoView({ block: "nearest" });
-      target.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
-      return;
+      if (document.activeElement !== target) {
+        // Also scrolls a live trace, which the chat list's own offset does not reach.
+        target.scrollIntoView({ block: "nearest" });
+        target.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+      }
+      const delta = revealDelta(step.getBoundingClientRect(), view());
+      const scroll = list?.getState().scroll;
+      if (Math.abs(delta) < 1 || scroll === undefined) {
+        settled += 1;
+        if (settled >= SETTLED_FRAMES) return;
+        continue;
+      }
+      settled = 0;
+      void list?.scrollToOffset({ offset: scroll + delta, animated: false });
     }
   };
 
   const jump = useStableCallback((requested: TraceJump) => {
-    const steps = options.timelineEntries.map((entry) => ({
-      entry,
-      edit: entry.kind === "work" && entry.entry.projectedItem?.item.type === "file_change",
-      failed: entry.kind === "work" && stepResult(entry.entry).failed,
-    }));
-    const next = nextJumpTarget(steps, position(), requested);
+    if (!scrollNode) return;
+    const signal = beginJump(window);
+    const entries = options.shownEntries();
+    const steps = entries.map((entry) => {
+      // Deferred turns keep an entry for their fold even when tool calls are hidden.
+      const shown =
+        entry.kind === "work" &&
+        workEntryIsVisibleInGroup(entry.entry) &&
+        !workEntryHiddenByToolCallVisibility(entry.entry, options.toolCallVisibility);
+      return {
+        entry,
+        edit: shown && entry.entry.projectedItem?.item.type === "file_change",
+        failed: shown && stepResult(entry.entry).failed,
+      };
+    });
+    const next = nextJumpTarget(steps, position(entries, requested.direction), requested);
     if (next?.entry.kind !== "work") {
       const below = requested.direction === 1;
       const title =
@@ -126,7 +194,7 @@ export function useTraceJumps(options: {
       return;
     }
     options.reveal(next.entry);
-    void show(next.entry.entry.id);
+    void show(next.entry.entry.id, signal);
   });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- joins the module's window key listener for as long as the timeline is mounted
