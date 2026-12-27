@@ -25,7 +25,8 @@ function normalizeSemverVersion(version: string): string {
     segments.push("0");
   }
 
-  return prerelease ? `${segments.join(".")}-${prerelease}` : segments.join(".");
+  const core = segments.join(".");
+  return prerelease ? `${core}-${prerelease}` : core;
 }
 
 export function parseSemver(value: string): ParsedSemver | null {
