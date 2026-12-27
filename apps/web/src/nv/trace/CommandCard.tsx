@@ -106,6 +106,7 @@ export function CommandCard(props: CardProps) {
           }
           createdAt={entry.createdAt}
           expanded={open}
+          holdTimeSpace
         />
       </div>
       {open ? (

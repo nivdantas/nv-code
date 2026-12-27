@@ -29,6 +29,7 @@ export function StepHeader({
   action,
   createdAt,
   expanded,
+  holdTimeSpace = false,
 }: {
   icon: ReactNode;
   name: ReactNode;
@@ -37,6 +38,8 @@ export function StepHeader({
   action?: ReactNode;
   createdAt: string;
   expanded: boolean;
+  /** Keeps the line's width on hover, for a header whose body depends on what it cuts. */
+  holdTimeSpace?: boolean;
 }) {
   const { timestampFormat } = use(TimelineRowCtx);
   return (
@@ -52,7 +55,11 @@ export function StepHeader({
         {detail}
       </span>
       {status}
-      <TimelineRowTimestamp createdAt={createdAt} timestampFormat={timestampFormat} />
+      <TimelineRowTimestamp
+        createdAt={createdAt}
+        timestampFormat={timestampFormat}
+        className={holdTimeSpace ? "static" : ""}
+      />
       {action}
       <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">
         <ChevronRightIcon
