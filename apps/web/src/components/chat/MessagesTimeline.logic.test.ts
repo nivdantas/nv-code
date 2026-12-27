@@ -1591,23 +1591,34 @@ describe("v2 run and attempt history", () => {
       command: input,
       structuredPayload: { type: "command_execution", input } as never,
     });
-    // A cancelled request, and its tool call reported as failed.
-    const cancelled = (input: string, driver: string, toolNonExecutionKind?: string) => {
+    // A cancelled request, and its tool call reported as failed or, once the turn stopped, as such.
+    const cancelled = (
+      input: string,
+      driver: string,
+      step: { toolNonExecutionKind?: string; stoppedAfterMs?: number } = {},
+    ) => {
       const nativeItemRef = { nativeId: input, driver };
+      const asked = DateTime.makeUnsafe("2026-01-01T00:00:04Z");
       return [
         work(`${input}-request`, 4, {
           itemType: "approval_request",
           toolLifecycleStatus: "stopped",
-          structuredPayload: { type: "approval_request", prompt: input, nativeItemRef } as never,
+          structuredPayload: {
+            type: "approval_request",
+            prompt: input,
+            nativeItemRef,
+            completedAt: asked,
+          } as never,
         }),
         work(input, 4, {
           ...command(input),
-          toolLifecycleStatus: "failed",
+          toolLifecycleStatus: step.stoppedAfterMs === undefined ? "failed" : "stopped",
           structuredPayload: {
             type: "command_execution",
             input,
             nativeItemRef,
-            toolNonExecutionKind,
+            toolNonExecutionKind: step.toolNonExecutionKind,
+            completedAt: DateTime.add(asked, { milliseconds: step.stoppedAfterMs ?? 0 }),
           } as never,
         }),
       ];
@@ -1626,9 +1637,14 @@ describe("v2 run and attempt history", () => {
         work("remove", 4, command("rm -rf build")),
         ...cancelled("declined", "cursor"),
         // Claude's own mark for a call that the user declined.
-        ...cancelled("declined-in-claude", "claudeAgent", "permission-rule"),
+        ...cancelled("declined-in-claude", "claudeAgent", {
+          toolNonExecutionKind: "permission-rule",
+        }),
         // Without the mark it ran: a hook answered the request.
         ...cancelled("allowed-by-hook", "claudeAgent"),
+        // The turn was stopped while the request was open, or while its step ran.
+        ...cancelled("stopped-asking", "cursor", { stoppedAfterMs: 2 }),
+        ...cancelled("stopped-running", "cursor", { stoppedAfterMs: 9_000 }),
         {
           id: "answer",
           kind: "message" as const,
@@ -1662,12 +1678,15 @@ describe("v2 run and attempt history", () => {
       ["declined", true, "declined"],
       ["declined-in-claude", true, "declined"],
       ["allowed-by-hook", true, "failed"],
+      ["stopped-asking", true, "declined"],
+      ["stopped-running-request", true, "stopped"],
+      ["stopped-running", true, "stopped"],
       ["answer", false, undefined],
     ]);
     // What the user refused neither ran nor failed.
     expect(expanded[0]).toMatchObject({
       summary: {
-        commands: 4,
+        commands: 5,
         failure: { step: { kind: "command", name: "allowed-by-hook" }, others: 0 },
       },
     });

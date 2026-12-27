@@ -152,7 +152,6 @@ export function useTurnSummaryLine() {
     if (summary.failure) parts.push(failurePart(summary.failure));
     const time = duration(summary.durationMs);
     if (!didSomething) {
-      if (lead) return join(parts);
       const { declined, blocked } = summary.notRun;
       if (declined > 0) {
         parts.push(

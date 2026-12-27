@@ -1,4 +1,5 @@
 /** Answered approvals. The row is only worth keeping when the step it asked about isn't there. */
+import * as DateTime from "effect/DateTime";
 import type { TimelineEntry, WorkLogEntry } from "~/session-logic";
 
 type WorkEntry = Extract<TimelineEntry, { kind: "work" }>;
@@ -38,12 +39,23 @@ function ranAndFailed(step: WorkLogEntry): boolean {
     : item.type === "command_execution" && item.exitCode !== undefined;
 }
 
+/**
+ * Stopping a turn closes an open request together with the step that waited for it. One that a
+ * hook answered closed earlier, before its step ran.
+ */
+function closedTogether(approval: WorkLogEntry, step: WorkLogEntry): boolean {
+  const asked = itemOf(approval)?.completedAt;
+  const ended = itemOf(step)?.completedAt;
+  if (!asked || !ended) return false;
+  return DateTime.toEpochMillis(ended) - DateTime.toEpochMillis(asked) < 1_000;
+}
+
 function wasRefused(approval: WorkLogEntry, step: WorkLogEntry): boolean {
+  if (approval.toolLifecycleStatus === "completed" || !gates(approval, step)) return false;
+  if (step.toolLifecycleStatus === "stopped") return closedTogether(approval, step);
   return (
-    approval.toolLifecycleStatus !== "completed" &&
     (step.toolLifecycleStatus === "declined" || step.toolLifecycleStatus === "failed") &&
-    !ranAndFailed(step) &&
-    gates(approval, step)
+    !ranAndFailed(step)
   );
 }
 
