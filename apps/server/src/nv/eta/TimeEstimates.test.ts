@@ -4,7 +4,6 @@ import { assert, describe, it } from "@effect/vitest";
 import {
   NodeId,
   PlanId,
-  ProjectId,
   ProviderSessionId,
   RunId,
   RuntimeRequestId,
@@ -12,13 +11,20 @@ import {
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2PlanStep } from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 
+import {
+  makeRun,
+  makeThread,
+  runEvent,
+  TEST_PROVIDER_DRIVER as driver,
+  TEST_PROVIDER_INSTANCE_ID,
+  threadCreatedEvent,
+} from "../../../testkit/PersistenceFixtures.ts";
 import * as ServerConfig from "../../config.ts";
 import * as EventSink from "../../orchestration-v2/EventSink.ts";
 import * as EventStore from "../../orchestration-v2/EventStore.ts";
@@ -32,8 +38,6 @@ import * as TimeEstimates from "./TimeEstimates.ts";
 
 const threadId = ThreadId.make("thread:eta");
 const runId = RunId.make("run:eta");
-const providerInstanceId = ProviderInstanceId.make("codex");
-const driver = ProviderDriverKind.make("codex");
 
 const layer = (() => {
   const database = SqlitePersistence.layerMemory;
@@ -62,81 +66,58 @@ const layer = (() => {
 
 const createThread = Effect.gen(function* () {
   const now = yield* DateTime.now;
-  const idAllocator = yield* IdAllocator.IdAllocatorV2;
   const eventSink = yield* EventSink.EventSinkV2;
   yield* eventSink.write({
-    events: [
-      {
-        id: yield* idAllocator.allocate.event({ threadId }),
-        type: "thread.created",
-        threadId,
-        occurredAt: now,
-        payload: {
-          createdBy: "user",
-          creationSource: "web",
-          id: threadId,
-          projectId: ProjectId.make("project:eta"),
-          title: "Time left",
-          providerInstanceId,
-          modelSelection: { instanceId: providerInstanceId, model: "test" },
-          runtimeMode: "full-access",
-          interactionMode: "default",
-          branch: null,
-          worktreePath: null,
-          branchPullRequest: null,
-          activeOrderKey: null,
-          activeProviderThreadId: null,
-          lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-          forkedFrom: null,
-          createdAt: now,
-          updatedAt: now,
-          archivedAt: null,
-          settledOverride: null,
-          settledAt: null,
-          lastVisitedAt: null,
-          deletedAt: null,
-        },
-      },
-    ],
+    events: [threadCreatedEvent("event:thread", makeThread(threadId, now))],
   });
 });
 
 const ingest = Effect.fnUntraced(function* (
   event: ProviderEventIngestor.ProviderEventIngestInput["event"],
+  run = runId,
 ) {
   const ingestor = yield* ProviderEventIngestor.ProviderEventIngestorV2;
   const [stored] = yield* ingestor.ingestNormalized({
     providerSessionId: ProviderSessionId.make("provider-session:eta"),
-    providerInstanceId,
+    providerInstanceId: TEST_PROVIDER_INSTANCE_ID,
     threadId,
-    runId,
+    runId: run,
     event,
   });
   return stored?.event;
 });
 
-/** The list as an agent sends it, with this many of its four steps done. */
-const listSteps = (done: number): ReadonlyArray<OrchestrationV2PlanStep> =>
-  ["[read S] Look", "[edit M] Change", "[test M] Try", "Say so"].map((text, index) => ({
+const STEPS = ["[read S] Look", "[edit M] Change", "[test M] Try", "Say so"];
+
+/** The list as an agent sends it, with this many of its steps done. */
+const listSteps = (done: number, texts = STEPS): ReadonlyArray<OrchestrationV2PlanStep> =>
+  texts.map((text, index) => ({
     id: `${index + 1}`,
     text,
     status: index < done ? "completed" : index === done ? "running" : "pending",
   }));
 
-const report = Effect.fnUntraced(function* (list: string, done: number) {
-  const event = yield* ingest({
-    type: "plan.updated",
-    driver,
-    plan: {
-      id: PlanId.make(`plan:thread:eta:provider:codex:run:eta:${list}`),
-      threadId,
-      runId,
-      nodeId: NodeId.make(`node:${list}`),
-      kind: "todo_list",
-      status: "active",
-      steps: listSteps(done),
+const report = Effect.fnUntraced(function* (
+  list: string,
+  done: number,
+  { run = runId, texts = STEPS } = {},
+) {
+  const event = yield* ingest(
+    {
+      type: "plan.updated",
+      driver,
+      plan: {
+        id: PlanId.make(`plan:thread:eta:provider:codex:run:eta:${list}`),
+        threadId,
+        runId: run,
+        nodeId: NodeId.make(`node:${list}`),
+        kind: "todo_list",
+        status: "active",
+        steps: listSteps(done, texts),
+      },
     },
-  });
+    run,
+  );
   assert(event?.type === "plan.updated" && event.payload.kind === "todo_list");
   return event.payload;
 });
@@ -199,6 +180,36 @@ describe("time left", () => {
         ],
       );
       assert.isBelow(estimates[1]!.range!.highMs, range.highMs);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("goes on from a list the agent sends again as a new one", () =>
+    Effect.gen(function* () {
+      yield* createThread;
+      yield* report("one", 0);
+      yield* TestClock.adjust("2 minutes");
+      yield* report("two", 1);
+      yield* TestClock.adjust("3 minutes");
+      // A step the agent adds moves the ones after it.
+      const texts = ["[read S] Look", "[edit M] Change", "[edit S] Tidy", "[test M] Try", "Say so"];
+      const moved = yield* report("three", 2, { texts });
+      assert.deepEqual(
+        moved.eta?.steps.map((step) => step.workedMs),
+        [2 * 60_000, 3 * 60_000, undefined, undefined, undefined],
+      );
+
+      // Nobody works between two turns.
+      yield* TestClock.adjust("1 hour");
+      const later = RunId.make("run:eta-later");
+      const run = makeRun(threadId, later, yield* DateTime.now, { ordinal: 2, status: "running" });
+      const eventSink = yield* EventSink.EventSinkV2;
+      yield* eventSink.write({ events: [runEvent("event:later", "run.created", run)] });
+      yield* TestClock.adjust("4 minutes");
+      const last = yield* report("four", 4, { run: later, texts });
+      assert.deepEqual(
+        last.eta?.steps.map((step) => step.workedMs),
+        [2 * 60_000, 3 * 60_000, 2 * 60_000, 2 * 60_000, undefined],
+      );
     }).pipe(Effect.provide(layer)),
   );
 

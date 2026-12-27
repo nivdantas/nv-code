@@ -1,3 +1,4 @@
+import type { PlanId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { NvStepListEta } from "@t3tools/contracts/nv/eta";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -46,6 +47,25 @@ function toStepList({ steps, eta }: typeof StoredList.Type): StepList | null {
         );
   return { steps: shareTimes(times), estimates: eta?.estimates, planSteps: eta?.planSteps };
 }
+
+/** The newest timed list of an agent in a thread. */
+export const readLatestListId = Effect.fn("readLatestListId")(function* (
+  threadId: ThreadId,
+  driver: string,
+) {
+  const sql = yield* SqlClient.SqlClient;
+  const [row] = yield* sql<{ readonly plan_id: PlanId }>`
+    SELECT plan_id
+    FROM orchestration_v2_projection_plans
+    WHERE thread_id = ${threadId}
+      AND kind = 'todo_list'
+      AND plan_id LIKE ${`%:provider:${driver}:%`}
+      AND json_extract(payload_json, '$.eta') IS NOT NULL
+    ORDER BY rowid DESC
+    LIMIT 1
+  `;
+  return row?.plan_id;
+});
 
 /**
  * The finished step lists of one agent, oldest first. Lists from before NV-CODE timed them only

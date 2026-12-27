@@ -8,7 +8,7 @@ import * as Layer from "effect/Layer";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import * as ProjectionStore from "../../orchestration-v2/ProjectionStore.ts";
-import { readStepLists } from "./stepLists.ts";
+import { readLatestListId, readStepLists } from "./stepLists.ts";
 import { learnStepTimes, type StepTime, type StepTimes } from "./stepTimes.ts";
 
 type TodoList = Extract<OrchestrationV2PlanArtifact, { readonly kind: "todo_list" }>;
@@ -55,17 +55,46 @@ const make = Effect.gen(function* () {
     return times;
   });
 
+  const readRun = Effect.fn("TimeEstimates.readRun")(function* (list: TodoList) {
+    const runId = list.reportedByRunId ?? list.runId;
+    if (runId === null) return undefined;
+    const { runs } = yield* projections.getThreadRecords(list.threadId, ["runs"], {
+      runIds: [runId],
+    });
+    return runs[0];
+  });
+
   const countStepsOfBuiltPlan = Effect.fn("TimeEstimates.countStepsOfBuiltPlan")(function* (
     list: TodoList,
   ) {
-    if (list.runId === null) return 0;
-    const { runs } = yield* projections.getThreadRecords(list.threadId, ["runs"], {
-      runIds: [list.runId],
-    });
-    const source = runs[0]?.sourcePlanRef;
+    const source = (yield* readRun(list))?.sourcePlanRef;
     if (!source) return 0;
     const plan = yield* projections.getPlan(source.threadId, source.planId);
     return plan?.kind === "proposed_plan" ? countPlanSteps(plan.markdown) : 0;
+  });
+
+  /**
+   * The list as it was before this update. Some agents send a new list each time, and most do in
+   * a later turn, so a list with no earlier version goes on from the last one it shares steps with.
+   */
+  const findEarlier = Effect.fn("TimeEstimates.findEarlier")(function* (
+    list: TodoList,
+    previous: OrchestrationV2PlanArtifact | undefined,
+    driver: ProviderDriverKind,
+  ) {
+    if (previous?.kind === "todo_list" && previous.eta !== undefined) return previous;
+    const latestId = yield* readLatestListId(list.threadId, driver).pipe(
+      Effect.provideService(SqlClient.SqlClient, sql),
+    );
+    if (latestId === undefined) return undefined;
+    const latest = yield* projections.getPlan(list.threadId, latestId);
+    if (latest?.kind !== "todo_list") return undefined;
+    const isOver =
+      latest.runId !== list.runId && latest.steps.every((step) => step.status === "completed");
+    const texts = new Set(latest.steps.map((step) => step.text));
+    const shared = list.steps.filter((step) => texts.has(step.text)).length;
+    const isSame = shared * 2 >= Math.min(list.steps.length, latest.steps.length);
+    return isSame && !isOver ? latest : undefined;
   });
 
   const timeList = Effect.fn("TimeEstimates.timeList")(function* ({
@@ -76,23 +105,31 @@ const make = Effect.gen(function* () {
     driver,
   }: PlanUpdate<TodoList>) {
     const now = DateTime.toEpochMillis(occurredAt);
-    const stored = previous?.kind === "todo_list" ? previous : undefined;
+    const stored = yield* findEarlier(plan, previous, driver);
     const before = stored?.eta;
-    // Between two turns nobody works, so the clock starts again when a later one takes over.
-    const since =
-      before !== undefined && stored?.reportedByRunId === plan.reportedByRunId
-        ? Date.parse(before.since)
-        : null;
+    let since: number | null = null;
+    if (before !== undefined && stored?.reportedByRunId === plan.reportedByRunId) {
+      since = Date.parse(before.since);
+    } else if (before !== undefined) {
+      // Between two turns nobody works, so the clock starts again with the one that takes over.
+      const startedAt = (yield* readRun(plan))?.startedAt;
+      since = startedAt ? DateTime.toEpochMillis(startedAt) : null;
+    }
 
+    const earlier = (stored?.steps ?? []).map((step, index) => ({
+      ...step,
+      ...before?.steps[index],
+    }));
     const steps = plan.steps.map((step, index) => {
-      const at =
-        stored?.steps.findIndex((prior) => prior.id === step.id && prior.text === step.text) ?? -1;
+      // Most agents number steps by position, so the number only tells equal texts apart.
+      const same = earlier.filter((prior) => prior.text === step.text);
+      const prior = same.find(({ id }) => id === step.id) ?? same[0];
       const isFinished = step.status === "completed";
       return {
-        tag: tags[index] ?? before?.steps[at]?.tag,
+        tag: tags[index] ?? prior?.tag,
         isFinished,
-        justFinished: isFinished && at !== -1 && stored?.steps[at]?.status !== "completed",
-        workedMs: isFinished ? before?.steps[at]?.workedMs : undefined,
+        justFinished: isFinished && prior !== undefined && prior.status !== "completed",
+        workedMs: isFinished ? prior?.workedMs : undefined,
       };
     });
     const finishedNow = steps.filter((step) => step.justFinished).length;
@@ -123,10 +160,9 @@ const make = Effect.gen(function* () {
     if (left.length === 0) learned.delete(driver);
 
     const eta: NvStepListEta = {
-      since:
-        since === null || finishedNow > 0 || before === undefined
-          ? DateTime.formatIso(occurredAt)
-          : before.since,
+      since: DateTime.formatIso(
+        since === null || finishedNow > 0 ? occurredAt : DateTime.makeUnsafe(since),
+      ),
       steps: timed.map(({ tag, workedMs }) => ({
         ...(tag === undefined ? {} : { tag }),
         ...(workedMs === undefined ? {} : { workedMs }),
@@ -177,9 +213,9 @@ const make = Effect.gen(function* () {
   return {
     add: Effect.fn("TimeEstimates.add")(
       function* ({ plan, ...update }: PlanUpdate<OrchestrationV2PlanArtifact>) {
-        return plan.kind === "todo_list"
-          ? yield* timeList({ ...update, plan })
-          : yield* timePlan({ ...update, plan });
+        if (plan.kind === "proposed_plan") return yield* timePlan({ ...update, plan });
+        // Cursor's draft of an update can hold only the steps it changes.
+        return plan.status === "draft" ? plan : yield* timeList({ ...update, plan });
       },
       // An estimate is not worth losing the list for.
       (added, { plan }) =>

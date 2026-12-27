@@ -45,8 +45,11 @@ export interface LiveTaskProgress extends TaskProgress {
 
 /** The list an open run is working through; null when there is none or its run has ended. */
 export function selectLiveTaskProgress(structure: ThreadStructure | null): LiveTaskProgress | null {
-  const list = findLatestTaskList(structure);
-  if (structure === null || list === null) return null;
+  if (structure === null) return null;
+  // A draft can hold only the steps an update changes. The whole list follows at once.
+  const plans = structure.plans.filter((plan) => plan.status !== "draft");
+  const list = findLatestTaskList({ runs: structure.runs, plans });
+  if (list === null) return null;
   const reporterId = list.reportedByRunId ?? list.runId;
   const reporter = structure.runs.find((run) => run.id === reporterId);
   if (reporter === undefined || !isOpenRun(reporter)) return null;
