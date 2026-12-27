@@ -3451,13 +3451,13 @@ it("shows command output and a file diff on their cards, and folds reads into on
       })}
     />,
   );
-  // In the running turn a step that passed is closed until the reader opens it.
+  // In the running turn only the newest step is open until the reader opens more.
   const header = (id: string) =>
     screen.container.querySelector<HTMLElement>(`[data-work-entry-id="${id}"] button`)!;
   await vi.waitFor(() => expect(header("sql")).not.toBeNull());
-  expect(screen.text()).not.toContain("12 pass");
+  expect(header("edit").getAttribute("aria-expanded")).toBe("false");
   expect(header("sql").getAttribute("aria-label")).toBe("q.sql +1 -2");
-  for (const id of ["sql", "edit", "test"]) await click(header(id));
+  for (const id of ["sql", "edit"]) await click(header(id));
   // The diff renderer draws inside a shadow root.
   await vi.waitFor(() =>
     expect(
@@ -3547,6 +3547,8 @@ it("keeps what the reader opened and closed when a live turn finishes", async ()
   const header = (id: string) =>
     screen.container.querySelector<HTMLElement>(`[data-work-entry-id="${id}"] button`);
   await vi.waitFor(() => expect(header("test")).not.toBeNull());
+  // The newest step starts open: closed, then opened again by hand.
+  await click(header("test")!);
   await click(header("test")!);
   await click(header("edit")!);
   await click(header("edit")!);

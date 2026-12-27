@@ -45,8 +45,10 @@ export function EditCard(props: CardProps) {
   const { resolvedTheme } = useTheme();
   const { open, toggle, resize, running, failed, recovered } = useCardDisclosure(props, "edit");
   const projected = entry.projectedItem!;
-  // The wire withholds diffs; the counts and the preview both read the fetched one.
-  const { item: fetched } = useCardItem(entry, !hasDiff(projected.item as CardItem));
+  // The wire withholds diffs. A closed card needs one only for counts the provider didn't send.
+  const wireItem = projected.item as FileChange;
+  const needsDiff = open || wireItem.additions === undefined || wireItem.deletions === undefined;
+  const { item: fetched } = useCardItem(entry, needsDiff && !hasDiff(wireItem));
   const item = fetched as FileChange;
   // A failed edit changed nothing; its text is usually the error.
   const editFailed = failed || item.status === "failed";
@@ -144,14 +146,14 @@ export function EditCard(props: CardProps) {
             showDiff ? (
               <span className="relative flex shrink-0">
                 <span className="@max-md:hidden">
-                  <Button size="xs" variant="ghost" onClick={showDiff}>
+                  <Button size="xs" variant="ghost-muted" onClick={showDiff}>
                     {openDiffLabel}
                   </Button>
                 </span>
                 <span className="hidden @max-md:flex">
                   <Button
                     size="icon-xs"
-                    variant="ghost"
+                    variant="ghost-muted"
                     aria-label={openDiffLabel}
                     onClick={showDiff}
                   >

@@ -4537,6 +4537,30 @@ describe("deferredTurn anchors under toolCallVisibility", () => {
     expect(fold).not.toHaveProperty("summary");
   });
 
+  it("counts nothing from the steps of a turn whose start is not loaded", () => {
+    const fold = (hasMoreHistory: boolean) =>
+      deriveMessagesTimelineRows({
+        timelineEntries: makeEntries(false).slice(1),
+        hasMoreHistory,
+        isWorking: false,
+        turnDiffSummaries: [
+          {
+            runId: run1,
+            status: "ready",
+            files: [{ path: "a.ts", kind: "modified", additions: 8, deletions: 2 }],
+          } as unknown as TurnDiffSummary,
+        ],
+        supportsConversationRollback: false,
+      }).find((row) => row.kind === "turn-fold");
+    expect(fold(true)).toMatchObject({
+      label: "Worked",
+      deferredSummary: { files: 1, durationMs: null },
+    });
+    expect(fold(true)).not.toHaveProperty("summary");
+    expect(fold(true)).not.toHaveProperty("toolCallCount");
+    expect(fold(false)).toMatchObject({ label: "Worked for 9s" });
+  });
+
   it.each(["hideAll", "hideSuccessful"] as const)(
     "keeps a deferredTurn fold reachable under %s without leaking the hidden tool row",
     (toolCallVisibility) => {

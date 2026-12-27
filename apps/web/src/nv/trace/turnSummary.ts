@@ -46,6 +46,8 @@ export interface DeferredTurnSummary {
   readonly durationMs: number | null;
   readonly files: number;
   readonly lineCounts: LineCounts;
+  /** Found in the steps of a turn whose start is not loaded. */
+  readonly failure?: TurnFailure;
 }
 
 interface StepFacts {
@@ -289,6 +291,32 @@ export function summarizeDeferredTurn(input: {
     durationMs: input.durationMs !== null && input.durationMs >= 1_000 ? input.durationMs : null,
     files: totals.count,
     lineCounts: { additions: totals.additions, deletions: totals.deletions },
+  };
+}
+
+/**
+ * What holds for a turn of which only the end is loaded: nothing counted from its steps. The
+ * failure does hold, since the steps after it are all there. Null when there is nothing to say.
+ */
+export function summarizePartialTurn(input: {
+  readonly runId: RunId;
+  readonly lead: TurnSummary["lead"];
+  /** From the run itself, never from the loaded steps. */
+  readonly durationMs: number | null;
+  readonly turnDiffSummaries: ReadonlyArray<TurnDiffSummary>;
+  readonly entries: ReadonlyArray<WorkLogEntry>;
+}): DeferredTurnSummary | null {
+  const totals = summarizeDeferredTurn(input);
+  const found = findFailure(input.entries.map((entry) => ({ entry, facts: factsFor(entry) })));
+  const durationMs =
+    input.durationMs !== null && input.durationMs >= 1_000 ? input.durationMs : null;
+  if (!totals && !found && durationMs === null) return null;
+  return {
+    lead: input.lead,
+    durationMs,
+    files: totals?.files ?? 0,
+    lineCounts: totals?.lineCounts ?? { additions: 0, deletions: 0 },
+    ...(found ? { failure: { ...found, others: 0 } } : {}),
   };
 }
 

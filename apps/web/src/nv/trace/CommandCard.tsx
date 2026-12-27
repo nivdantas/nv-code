@@ -31,7 +31,7 @@ import {
   stepHeaderClassName,
   stepToggleClassName,
 } from "./StepHeader";
-import { commandOutcome, type CommandOutcome } from "./stepPolicy";
+import { commandOutcome, movedToBackground, type CommandOutcome } from "./stepPolicy";
 import { stepResult } from "./turnSummary";
 import { useStepChoice } from "./useStepChoice";
 
@@ -110,7 +110,8 @@ export function CommandCard(props: CardProps) {
         />
       </div>
       {open ? (
-        <div className={cn(stepBodyClassName, "pb-1")}>
+        // With nothing to show yet, an open card is the height of a closed one.
+        <div className={cn(stepBodyClassName, "pb-1 not-has-[:not(:empty)]:hidden")}>
           {showsCommand ? (
             <div className="flex py-0.5 text-xs">
               <CollapsibleCommand code={withVisibleControlCharacters(program)} />
@@ -143,8 +144,9 @@ function CommandStatus({
 }) {
   const gt = useGT();
   const m = useMessages();
+  // For a command left in the background that span is only the time it took to start.
   const elapsed =
-    item.startedAt && item.completedAt
+    item.startedAt && item.completedAt && !movedToBackground(item)
       ? DateTime.toEpochMillis(item.completedAt) - DateTime.toEpochMillis(item.startedAt)
       : 0;
   return (
@@ -209,6 +211,7 @@ function CommandBody({
           threadId={projected.sourceThreadId}
           itemId={projected.sourceItemId}
           source={ctx.turnItemSource?.commandOutput}
+          quiet={running}
         >
           {(view) => output(view.text, view.running, view.truncated)}
         </CommandOutputPanel>

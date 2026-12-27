@@ -162,6 +162,9 @@ export const WorkGroupViewCtx = createContext<{
   live: boolean;
   /** Failed steps that a later step put right. */
   recovered?: ReadonlySet<string>;
+  /** The running trace's newest step. */
+  latestStepId?: string | undefined;
+  inEditRun?: boolean;
 } | null>(null);
 
 export type TimelineWorkEntry = Extract<

@@ -236,6 +236,7 @@ function ExpandedWorkGroupEntries({
     viewedImages,
     onToggleEntry: () => onToggleWorkEntry(anchorKey),
     live,
+    latestStepId: entries.findLast((entry) => entry.itemType !== "notification")?.id,
   };
   // Cursor's line for the gap between one step ending and the next starting.
   const planning =
@@ -358,12 +359,10 @@ function ExpandedWorkGroupEntries({
   const updateExpandedContentHeight = () => {
     const state = listRef.current?.getState();
     let height = 0;
-    for (const [entryId, open] of viewState.stepChoices) {
-      if (!open || state?.indexByKey(entryId) === undefined) continue;
-      height += Math.max(
-        0,
-        (state.sizes.get(entryId) ?? groupedWorkEntryHeight) - groupedWorkEntryHeight,
-      );
+    // Steps open by the reader or by default both measure taller than a closed line.
+    for (const [id, size] of state?.sizes ?? []) {
+      if (state!.indexByKey(id) === undefined) continue;
+      height += Math.max(0, size - groupedWorkEntryHeight);
     }
     setExpandedContentHeight(height);
   };

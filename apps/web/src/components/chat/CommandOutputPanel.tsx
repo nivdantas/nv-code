@@ -56,6 +56,8 @@ export function CommandOutputPanel(props: {
   /** Set once the command succeeded, to color the code it printed. */
   readonly command?: string | undefined;
   readonly source?: TurnItemSource["commandOutput"] | undefined;
+  /** Shows nothing until output arrives, for a row that is still running. */
+  readonly quiet?: boolean;
 }) {
   const input = { threadId: props.threadId, itemId: props.itemId };
   const { data, error } = useEnvironmentQuery<CommandOutputView, unknown>(
@@ -85,7 +87,7 @@ export function CommandOutputPanel(props: {
       );
     }
     if (data === null) {
-      return (
+      return props.quiet ? null : (
         <div className="text-muted-foreground italic">
           <T>Loading output…</T>
         </div>

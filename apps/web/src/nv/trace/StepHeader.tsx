@@ -1,6 +1,6 @@
 /**
  * The one header every trace step shares, matching `WorkLogRow`'s line: icon, name, muted detail,
- * then status and time at the end, then the chevron.
+ * then time and status at the end, then the chevron.
  */
 import { ChevronRightIcon } from "lucide-react";
 import { use, type ReactNode } from "react";
@@ -54,12 +54,13 @@ export function StepHeader({
       <span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden whitespace-nowrap text-muted-foreground">
         {detail}
       </span>
-      {status}
+      {/* Before the status, so status, action and chevron end every line in the same place. */}
       <TimelineRowTimestamp
         createdAt={createdAt}
         timestampFormat={timestampFormat}
         className={holdTimeSpace ? "static" : ""}
       />
+      {status}
       {action}
       <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">
         <ChevronRightIcon

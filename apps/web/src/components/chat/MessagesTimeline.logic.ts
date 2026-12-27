@@ -67,6 +67,7 @@ import { traceListItems } from "~/nv/trace/traceListItems";
 import { recoveredStepIds } from "~/nv/trace/turnSummary";
 import {
   summarizeDeferredTurn,
+  summarizePartialTurn,
   summarizeTurn,
   type DeferredTurnSummary,
   type TurnSummary,
@@ -966,6 +967,12 @@ interface TurnFold {
   elapsedMs: number | null;
   /** The fold is a whole run, so the run's checkpoint speaks for it. */
   wholeRun: boolean;
+  /** No message that started the run is loaded, so earlier steps may be missing. */
+  unknownStart: boolean;
+  /** The run's own time, when it is known without looking at the steps. */
+  runDurationMs: number | null;
+  /** The label without a time. */
+  plainLabel: string;
 }
 
 interface SupersededAttemptFold {
@@ -1704,6 +1711,17 @@ function deriveTurnFolds(input: {
       lead: isStoppedTurn ? "stopped" : "worked",
       elapsedMs,
       wholeRun: group.steerSegments.length === 0,
+      unknownStart: group.startBoundary === null,
+      runDurationMs:
+        input.latestRun?.runId === runId &&
+        input.latestRun.startedAt &&
+        input.latestRun.completedAt &&
+        group.wakeSegments.length === 0
+          ? computeElapsedMs(input.latestRun.startedAt, input.latestRun.completedAt)
+          : null,
+      plainLabel: isStoppedTurn
+        ? resolve(msg("You stopped this response"))
+        : resolve(msg("Worked")),
     });
     for (const [index, { startIndex, steer }] of group.steerSegments.entries()) {
       const entries = group.entries.slice(startIndex, group.steerSegments[index + 1]?.startIndex);
@@ -1735,6 +1753,9 @@ function deriveTurnFolds(input: {
         lead: "continued",
         elapsedMs: segmentMs,
         wholeRun: false,
+        unknownStart: false,
+        runDurationMs: null,
+        plainLabel: resolve(msg("Continued")),
       });
     }
   }
@@ -2155,6 +2176,8 @@ export function deriveMessagesTimelineRows(
     supportsConversationRollback: boolean;
     threadStartCheckpointAvailable?: boolean;
     historyGaps?: ReadonlyArray<ThreadHistoryGapSeam> | undefined;
+    /** The server holds entries older than the first one here. */
+    hasMoreHistory?: boolean | undefined;
     availableRevertTurnCounts?: ReadonlyMap<RunId | null, number> | undefined;
     worktreeSetup?: WorktreeSetupSnapshot | null;
     toolCallVisibility?: ToolCallVisibility;
@@ -2668,16 +2691,11 @@ export function deriveMessagesTimelineRows(
           ? [String(entry.entry.projectedItem.sourceItemId)]
           : [];
       });
-      // Hidden tool calls would be missing from the parts, so those settings keep the label.
-      const deferredSummary =
-        summaries && deferredWorkItemIds.length > 0 && turnFold.wholeRun
-          ? summarizeDeferredTurn({
-              runId: turnFold.runId,
-              lead: turnFold.lead,
-              durationMs: turnFold.elapsedMs,
-              turnDiffSummaries: input.turnDiffSummaries,
-            })
-          : null;
+      // Older steps of this turn are still on the server, so nothing may be counted from here.
+      const partial =
+        input.hasMoreHistory === true &&
+        turnFold.unknownStart &&
+        turnFold.entryIds.has(input.timelineEntries[0]!.id);
       const hiddenWork =
         deferredWorkItemIds.length > 0
           ? []
@@ -2689,6 +2707,25 @@ export function deriveMessagesTimelineRows(
                 ? [entry.entry]
                 : [];
             });
+      // Hidden tool calls would be missing from the parts, so those settings keep the label.
+      const deferredSummary = !summaries
+        ? null
+        : partial
+          ? summarizePartialTurn({
+              runId: turnFold.runId,
+              lead: turnFold.lead,
+              durationMs: turnFold.runDurationMs,
+              turnDiffSummaries: turnFold.wholeRun ? input.turnDiffSummaries : [],
+              entries: hiddenWork,
+            })
+          : deferredWorkItemIds.length > 0 && turnFold.wholeRun
+            ? summarizeDeferredTurn({
+                runId: turnFold.runId,
+                lead: turnFold.lead,
+                durationMs: turnFold.elapsedMs,
+                turnDiffSummaries: input.turnDiffSummaries,
+              })
+            : null;
       nextRows.push({
         kind: "turn-fold",
         id: `turn-fold:${turnFold.runId}`,
@@ -2701,8 +2738,8 @@ export function deriveMessagesTimelineRows(
               timelineEntryById.get([...turnFold.hiddenEntryIds].at(-1)!),
             ),
         runId: turnFold.runId,
-        label: turnFold.label,
-        ...(deferredWorkItemIds.length > 0
+        label: partial ? turnFold.plainLabel : turnFold.label,
+        ...(deferredWorkItemIds.length > 0 || partial
           ? {}
           : {
               toolCallCount: traceToolCallCount(hiddenWork),
@@ -2897,7 +2934,11 @@ export function deriveMessagesTimelineRows(
             foldsByAnchorEntryId.has(nextEntry.id) ||
             supersededFoldsByAnchorEntryId.has(nextEntry.id) ||
             (nextEntry.entry.runId ?? null) !== (timelineEntry.entry.runId ?? null) ||
-            nextEntry.attempt?.id !== timelineEntry.attempt?.id
+            // Entries from older history pages carry no attempt; only a superseded one splits.
+            (nextEntry.attempt?.id !== timelineEntry.attempt?.id &&
+              ((nextEntry.attempt !== undefined && timelineEntry.attempt !== undefined) ||
+                nextEntry.attempt?.status === "superseded" ||
+                timelineEntry.attempt?.status === "superseded"))
           ) {
             break;
           }

@@ -36,6 +36,8 @@ export function useStepSituation(entry: TimelineWorkEntry, kind: StepSituation["
     recovered: groupView?.recovered?.has(entry.id) === true,
     running: isWorking && entry.runId === latestRunId && entry.toolLifecycleStatus === "inProgress",
     live: groupView?.live === true,
+    latest: groupView?.latestStepId === entry.id,
+    inEditRun: groupView?.inEditRun === true,
   };
   return { ...situation, openByDefault: stepOpenByDefault(situation, "balanced") };
 }

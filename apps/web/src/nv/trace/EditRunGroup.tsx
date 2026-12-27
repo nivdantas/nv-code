@@ -81,7 +81,11 @@ export function EditRunGroup({
           expanded={open}
         />
       </button>
-      {open ? <div className="min-w-0 ps-6">{children}</div> : null}
+      {open ? (
+        <WorkGroupViewCtx value={groupView && { ...groupView, inEditRun: true }}>
+          <div className="min-w-0 ps-6">{children}</div>
+        </WorkGroupViewCtx>
+      ) : null}
     </div>
   );
 }

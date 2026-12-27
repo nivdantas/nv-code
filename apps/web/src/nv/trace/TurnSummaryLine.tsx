@@ -94,6 +94,15 @@ export function useTurnSummaryLine() {
     )}`;
   };
 
+  const failurePart = (failure: TurnFailure): LinePart => {
+    const text = failureText(failure);
+    return {
+      key: "failure",
+      text: failure.recovered ? text : <span className="text-destructive">{text}</span>,
+      spoken: text,
+    };
+  };
+
   const join = (parts: ReadonlyArray<LinePart>): TurnSummaryLine => ({
     label: parts.map((item, index) => (
       <Fragment key={item.key}>
@@ -139,14 +148,7 @@ export function useTurnSummaryLine() {
       );
     }
     const didSomething = parts.length > (lead ? 1 : 0) || summary.failure !== null;
-    if (summary.failure) {
-      const text = failureText(summary.failure);
-      parts.push({
-        key: "failure",
-        text: summary.failure.recovered ? text : <span className="text-destructive">{text}</span>,
-        spoken: text,
-      });
-    }
+    if (summary.failure) parts.push(failurePart(summary.failure));
     const time = duration(summary.durationMs);
     if (!didSomething) {
       if (lead) return join(parts);
@@ -167,7 +169,9 @@ export function useTurnSummaryLine() {
     const lead = leadPart(summary.lead, summary.durationMs);
     const { files: count } = summary;
     const text = gt`${plural({ count }, { one: part`${{ count }} file changed`, other: part`${{ count }} files changed` })}`;
-    const parts = [...(lead ? [lead] : []), withCounts("files", text, summary.lineCounts)];
+    const parts = lead ? [lead] : [];
+    if (count > 0) parts.push(withCounts("files", text, summary.lineCounts));
+    if (summary.failure) parts.push(failurePart(summary.failure));
     const time = duration(summary.durationMs);
     if (!lead && time !== null) parts.push(plain("time", time));
     return join(parts);

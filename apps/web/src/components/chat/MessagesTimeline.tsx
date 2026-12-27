@@ -785,6 +785,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     supportsConversationRollback,
     threadStartCheckpointAvailable,
     historyGaps: historyControls?.gaps?.length ? historyControls.gaps : undefined,
+    hasMoreHistory: historyControls?.hasMoreHistory,
     availableRevertTurnCounts,
     worktreeSetup,
     toolCallVisibility,
