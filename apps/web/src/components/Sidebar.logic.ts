@@ -78,7 +78,7 @@ export function shouldNavigateAfterThreadPark(input: {
 }
 
 // NV-CODE shows jump hints on the tab strip without a hold delay; deadlineAfter(0) passes immediately.
-export const THREAD_JUMP_HINT_SHOW_DELAY_MS = 0;
+const THREAD_JUMP_HINT_SHOW_DELAY_MS = 0;
 
 export function resolveSidebarRowAccessibility(input: {
   readonly title: string;
