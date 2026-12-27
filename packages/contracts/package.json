@@ -48,6 +48,7 @@
     "./model": "./src/model.ts",
     "./modelSelection": "./src/modelSelection.ts",
     "./nv/opSession": "./src/nv/opSession.ts",
+    "./nv/sourceUpdate": "./src/nv/sourceUpdate.ts",
     "./orchestrationDispatch": "./src/orchestrationDispatch.ts",
     "./orchestrationProject": "./src/orchestrationProject.ts",
     "./orchestrationV2": "./src/orchestrationV2.ts",

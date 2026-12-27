@@ -35,8 +35,11 @@ try {
 } catch {
   // There is no merge in progress.
 }
-const base =
-  mergeHead === upstreamCommit ? upstreamCommit : git("merge-base", "HEAD", upstreamCommit).trim();
+// During a merge, either side can bring the nightly in.
+const bases = [mergeHead, "HEAD"].flatMap((side) =>
+  side === undefined ? [] : [git("merge-base", side, upstreamCommit).trim()],
+);
+const base = bases.find((commit) => commit === upstreamCommit) ?? bases.at(-1)!;
 const changed = new Set(
   [
     ...git("diff", "--name-only", "--no-renames", "-z", base).split("\0"),

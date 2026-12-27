@@ -74,7 +74,6 @@ import * as DesktopLowPowerMode from "./telemetry/DesktopLowPowerMode.ts";
 import * as DesktopTelemetryPublisher from "./telemetry/DesktopTelemetryPublisher.ts";
 import * as DesktopRendererHistory from "./telemetry/DesktopRendererHistory.ts";
 import * as DesktopUpdatePolicy from "./updates/DesktopUpdatePolicy.ts";
-import * as DesktopUpdates from "./updates/DesktopUpdates.ts";
 import * as BrowserImport from "./preview/BrowserImport/BrowserImport.ts";
 import * as LinuxBrowserSecret from "./preview/BrowserImport/LinuxBrowserSecret.ts";
 import * as AppleSpeech from "./speech/AppleSpeech.ts";
@@ -89,6 +88,7 @@ import * as DesktopWslBackend from "./wsl/DesktopWslBackend.ts";
 import * as DesktopWslEnvironment from "./wsl/DesktopWslEnvironment.ts";
 import * as DesktopWslServerTree from "./wsl/DesktopWslServerTree.ts";
 import { runNvFirstLaunch } from "./nv/nvFirstLaunch.ts";
+import * as NvDesktopUpdates from "./nv/updates/NvDesktopUpdates.ts";
 
 if (process.argv.includes("--version")) {
   try {
@@ -266,7 +266,7 @@ const layerDesktopApplication = Layer.mergeAll(
   Layer.provideMerge(layerDesktopSnapShot),
   Layer.provideMerge(layerDesktopTray),
   Layer.provideMerge(
-    DesktopUpdates.layer.pipe(
+    NvDesktopUpdates.layer.pipe(
       Layer.provide(DesktopUpdatePolicy.layer),
       Layer.provide(DesktopNetworkCost.layer),
       Layer.provide(DesktopAlwaysOn.layer),

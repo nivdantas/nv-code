@@ -21,6 +21,8 @@ import * as Flag from "effect/cli/Flag";
 import * as CliError from "effect/cli/CliError";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import { makeSourceUpdate } from "../apps/desktop/src/nv/updates/sourceUpdate.ts";
+import { startAppSwap } from "../apps/desktop/src/nv/updates/swapApp.ts";
 import { getDefaultBuildArch } from "./lib/build-target-arch.ts";
 import { takeHeavySlot } from "./nv-heavy-slot.ts";
 
@@ -30,38 +32,20 @@ const catalogs = ":(top,glob)apps/web/src/i18n/translations/*.json";
 const appName = "NV-CODE";
 /** Commits outside these paths (docs, this script) do not change the built app. */
 const appPathspec = [".", ":(exclude,glob)**/*.md", ":(exclude)scripts/nv-update.ts"];
-const bundleId = "com.nivdantas.nv-code";
 const installedApp = `/Applications/${appName}.app`;
+const stateDirectory = NodePath.join(NodeOS.homedir(), ".nv-code");
+const updateDirectory = NodePath.join(stateDirectory, "update");
+const installLog = NodePath.join(stateDirectory, "install.log");
 
-// Runs detached, so it survives NV-CODE quitting even when started from an NV-CODE terminal.
-// $1 new app, $2 installed app, $3 where the previous app goes, $4 1 to reopen.
-const swapScript = `set -u
-new=$1 dest=$2 previous=$3 reopen=$4
-echo "$(date) installing $new"
-osascript -e 'tell application id "${bundleId}" to quit' >/dev/null 2>&1 || true
-i=0
-while pgrep -x '${appName}' >/dev/null && [ "$i" -lt 60 ]; do sleep 1; i=$((i + 1)); done
-if pgrep -x '${appName}' >/dev/null; then
-  echo "${appName} did not quit within 60s; nothing changed"
-  exit 1
-fi
-rm -rf "$previous"
-mkdir -p "$(dirname "$previous")"
-[ -d "$dest" ] && mv "$dest" "$previous"
-if ditto "$new" "$dest"; then
-  xattr -dr com.apple.quarantine "$dest" 2>/dev/null || true
-  echo "installed; the previous app is at $previous"
-else
-  echo "copy failed; putting the previous app back"
-  rm -rf "$dest"
-  [ -d "$previous" ] && mv "$previous" "$dest"
-fi
-rm -rf "$(dirname "$new")"
-[ "$reopen" = 1 ] && open "$dest"
-exit 0
-`;
+const progressLabels = {
+  merge: "Merging",
+  packages: "Installing packages",
+  checks: "Running the checks",
+  build: "Building the app",
+  verify: "Verifying the app",
+} as const;
 
-// Windows twin of swapScript, run by powershell.exe -File. Args: installer, previous copy, 1 to reopen.
+// The Windows swap, run by powershell.exe -File. Args: installer, previous copy, 1 to reopen.
 // CloseMainWindow asks NV-CODE to quit like closing its window; nothing is force-killed.
 const windowsSwapScript = `param([string]$Installer, [string]$Previous, [string]$Reopen)
 $ErrorActionPreference = 'Stop'
@@ -112,6 +96,10 @@ const hasConnectConfig = (root: string) =>
     );
   });
 
+/** README says which nightly the source includes. */
+const nameNightly = (readme: string, tag: string) =>
+  readme.replace(/(includes \[Nightly )v[^\]]+(\]\(\S+\/tag\/)v[^)]+/, `$1${tag}$2${tag}`);
+
 const updateError = (message: string) =>
   new CliError.UserError({ cause: message, userMessage: message });
 
@@ -133,7 +121,11 @@ export const makeUpdateCommands = (root: string) => {
   const command = Effect.fn("NvUpdate.command")(function* (
     program: string,
     args: string[],
-    options: { readonly stdin?: "inherit"; readonly stdout?: "inherit" },
+    options: {
+      readonly stdin?: "inherit";
+      readonly stdout?: "inherit";
+      readonly env?: Record<string, string>;
+    },
   ) {
     // Windows cannot spawn vp's .cmd shim without a shell; resolveSpawnCommand quotes it for cmd.exe.
     const resolved =
@@ -148,9 +140,13 @@ export const makeUpdateCommands = (root: string) => {
     });
   });
 
-  const read = Effect.fn("NvUpdate.read")(function* (program: string, args: string[]) {
+  const read = Effect.fn("NvUpdate.read")(function* (
+    program: string,
+    args: string[],
+    options: { readonly env?: Record<string, string> } = {},
+  ) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const child = yield* spawner.spawn(yield* command(program, args, {}));
+    const child = yield* spawner.spawn(yield* command(program, args, options));
     const [output, code] = yield* Effect.all(
       [Stream.mkString(Stream.decodeText(child.stdout)), child.exitCode],
       { concurrency: 2 },
@@ -208,7 +204,14 @@ export const makeUpdateCommands = (root: string) => {
   });
 
   const finish = Effect.fn("NvUpdate.finish")(function* () {
-    const tags = yield* readGit(["tag", "--points-at", "MERGE_HEAD"]);
+    // An update also merges `nv-code`, which carries a nightly without being one.
+    const tags = yield* readGit([
+      "tag",
+      "--merged=HEAD",
+      "--merged=MERGE_HEAD",
+      "--sort=-version:refname",
+      "v*-nightly.*",
+    ]);
     const tag = tags.split("\n").find((name) => nightlyPattern.test(name));
     if (!tag) return yield* updateError("The pending merge is missing an upstream nightly tag.");
     const conflicts = yield* readGit(["diff", "--name-only", "--diff-filter=U"]);
@@ -220,10 +223,13 @@ export const makeUpdateCommands = (root: string) => {
     yield* requireSuccess("vp", ["i", "--frozen-lockfile"]);
     yield* requireSuccess("vp", ["run", "--filter", "@t3tools/web", "i18n:generate"]);
     yield* requireSuccess("vp", ["run", "i18n:nv"]);
+    yield* requireSuccess("vp", ["fmt", "apps/web/src/i18n/translations"]);
     yield* requireSuccess("vp", ["run", "i18n:check"]);
     yield* requireSuccess("vp", ["run", "nv:touchpoints", tag]);
     yield* requireSuccess("vp", ["run", "theme:nv:check"]);
-    yield* requireSuccess("git", ["add", "--", catalogs]);
+    const readme = NodePath.join(root, "README.md");
+    NodeFS.writeFileSync(readme, nameNightly(NodeFS.readFileSync(readme, "utf8"), tag));
+    yield* requireSuccess("git", ["add", "--", catalogs, "README.md"]);
     yield* Console.log(
       `${tag} is staged. Review the merge and run git commit --no-edit when ready.`,
     );
@@ -320,9 +326,7 @@ export const makeUpdateCommands = (root: string) => {
     readonly open: boolean;
     readonly dryRun: boolean;
   }) {
-    const state = NodePath.join(NodeOS.homedir(), ".nv-code");
-    const previous = NodePath.join(state, "previous", appName);
-    const log = NodePath.join(state, "install.log");
+    const previous = NodePath.join(stateDirectory, "previous", appName);
     if (options.dryRun) {
       yield* Console.log(
         `Dry run: ${appName} ${options.version} is ready at ${options.installer}. A real run closes ${appName}, copies the installed app to ${previous}, runs the installer silently${options.open ? " and reopens it" : ""}.`,
@@ -332,8 +336,8 @@ export const makeUpdateCommands = (root: string) => {
     const stage = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "nv-code-install-"));
     const script = NodePath.join(stage, "swap.ps1");
     NodeFS.writeFileSync(script, windowsSwapScript);
-    NodeFS.mkdirSync(state, { recursive: true });
-    const out = NodeFS.openSync(log, "a");
+    NodeFS.mkdirSync(stateDirectory, { recursive: true });
+    const out = NodeFS.openSync(installLog, "a");
     // detached puts the swap outside NV-CODE's job object and console, so closing NV-CODE leaves it running.
     NodeChildProcess.spawn(
       "powershell.exe",
@@ -351,7 +355,7 @@ export const makeUpdateCommands = (root: string) => {
       { detached: true, stdio: ["ignore", out, out], windowsHide: true },
     ).unref();
     yield* Console.log(
-      `${appName} will close, update to ${options.version}${options.open ? " and reopen" : ""}. Log: ${log}`,
+      `${appName} will close, update to ${options.version}${options.open ? " and reopen" : ""}. Log: ${installLog}`,
     );
   });
 
@@ -393,11 +397,8 @@ export const makeUpdateCommands = (root: string) => {
     return code === 0;
   });
 
-  const install = Effect.fn("NvUpdate.install")(function* (options: {
-    readonly rebuild: boolean;
-    readonly open: boolean;
-    readonly dryRun: boolean;
-  }) {
+  /** Builds the nightly merged into HEAD, unless a build with everything in HEAD exists. */
+  const buildForInstall = Effect.fn("NvUpdate.buildForInstall")(function* (rebuild: boolean) {
     const host = yield* resolveHost();
     const tag = yield* headNightly();
     const version = tag.slice(1);
@@ -411,7 +412,7 @@ export const makeUpdateCommands = (root: string) => {
     const headTime =
       Number((yield* readGit(["log", "-1", "--format=%ct", "--", ...appPathspec])).trim()) * 1000;
     const fresh = NodeFS.existsSync(artifact) && NodeFS.statSync(artifact).mtimeMs > headTime;
-    if (options.rebuild || !fresh) {
+    if (rebuild || !fresh) {
       yield* Console.log(`Building ${appName} ${version} (${host.install} only)...`);
       yield* buildArtifact(tag, host, host.install);
     } else {
@@ -419,45 +420,130 @@ export const makeUpdateCommands = (root: string) => {
     }
     if (!NodeFS.existsSync(artifact))
       return yield* updateError(`The build did not produce ${artifact}.`);
+    return { host, version, artifact };
+  });
+
+  /** Unpacks a macOS build, signs it and starts it once, so a broken build never gets installed. */
+  const unpack = Effect.fn("NvUpdate.unpack")(function* (
+    artifact: string,
+    version: string,
+    directory: string,
+  ) {
+    const app = NodePath.join(directory, `${appName}.app`);
+    NodeFS.rmSync(app, { recursive: true, force: true });
+    NodeFS.mkdirSync(directory, { recursive: true });
+    yield* requireSuccess("ditto", ["-x", "-k", artifact, directory]);
+    if (!NodeFS.existsSync(app)) return yield* updateError(`${artifact} has no ${appName}.app.`);
+    if (!(yield* signForThisMac(app))) {
+      yield* Console.log("Signing failed; using the build as it is.");
+      NodeFS.rmSync(app, { recursive: true, force: true });
+      yield* requireSuccess("ditto", ["-x", "-k", artifact, directory]);
+    }
+    yield* requireSuccess("codesign", ["--verify", "--deep", "--strict", app]);
+    const answer = yield* read(NodePath.join(app, "Contents/MacOS", appName), ["--version"], {
+      // It answers before it opens any data. This keeps it away from the real data in any case.
+      env: { T3CODE_HOME: NodePath.join(directory, "home") },
+    });
+    if (answer.trim() !== version)
+      return yield* updateError(`The new app says it is ${answer.trim()}, not ${version}.`);
+    return app;
+  });
+
+  /** For the update checkout, which nobody installs from by hand, so its zip only takes space. */
+  const stage = Effect.fn("NvUpdate.stage")(function* (directory: string) {
+    const { host, version, artifact } = yield* buildForInstall(true);
+    if (host.platform !== "mac") return yield* updateError("nv:update stage works on macOS only.");
+    yield* unpack(artifact, version, directory);
+    NodeFS.rmSync(artifact);
+  });
+
+  const checkout = readGit(["rev-parse", "--path-format=absolute", "--git-common-dir"]).pipe(
+    Effect.map((directory) => NodePath.dirname(directory.trim())),
+  );
+
+  const swapIn = Effect.fn("NvUpdate.swapIn")(function* (options: {
+    readonly app: string;
+    readonly version: string;
+    readonly commit: string;
+    readonly open: boolean;
+  }) {
+    NodeFS.mkdirSync(updateDirectory, { recursive: true });
+    // The installed app builds its next updates from here.
+    NodeFS.writeFileSync(NodePath.join(updateDirectory, "source"), yield* checkout);
+    startAppSwap(
+      {
+        app: installedApp,
+        baseDir: stateDirectory,
+        stateDir: NodePath.join(stateDirectory, "userdata"),
+        pid: 0,
+        reopen: options.open,
+        action: { mode: "install", app: options.app, commit: options.commit },
+      },
+      // Without this shell's T3CODE_HOME, which can name a development folder.
+      { HOME: NodeOS.homedir() },
+    );
+    yield* Console.log(
+      `${appName} will quit, update to ${options.version}${options.open ? " and reopen" : ""}. Log: ${installLog}`,
+    );
+  });
+
+  const install = Effect.fn("NvUpdate.install")(function* (options: {
+    readonly rebuild: boolean;
+    readonly open: boolean;
+    readonly dryRun: boolean;
+  }) {
+    const { host, version, artifact } = yield* buildForInstall(options.rebuild);
     if (host.platform === "win")
       return yield* installWindows({ ...options, installer: artifact, version });
 
-    const stage = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "nv-code-install-"));
-    yield* requireSuccess("ditto", ["-x", "-k", artifact, stage]);
-    const app = NodePath.join(stage, `${appName}.app`);
-    if (!NodeFS.existsSync(app)) return yield* updateError(`${artifact} has no ${appName}.app.`);
-    if (!(yield* signForThisMac(app))) {
-      yield* Console.log("Signing failed; installing the build as it is.");
-      NodeFS.rmSync(app, { recursive: true, force: true });
-      yield* requireSuccess("ditto", ["-x", "-k", artifact, stage]);
-    }
-    yield* requireSuccess("codesign", ["--verify", "--deep", "--strict", app]);
-
-    const state = NodePath.join(NodeOS.homedir(), ".nv-code");
-    const previous = NodePath.join(state, "previous", `${appName}.app`);
-    const log = NodePath.join(state, "install.log");
+    const app = yield* unpack(artifact, version, NodePath.join(updateDirectory, "install"));
     if (options.dryRun) {
-      NodeFS.rmSync(stage, { recursive: true, force: true });
+      NodeFS.rmSync(app, { recursive: true, force: true });
       yield* Console.log(
-        `Dry run: ${appName} ${version} is ready. A real run quits ${appName}, replaces ${installedApp}, keeps the old one at ${previous}${options.open ? " and reopens it" : ""}.`,
+        `Dry run: ${appName} ${version} is ready. A real run quits ${appName}, saves its database, replaces ${installedApp}${options.open ? " and reopens it" : ""}.`,
       );
       return;
     }
-    const script = NodePath.join(stage, "swap.sh");
-    NodeFS.writeFileSync(script, swapScript);
-    NodeFS.mkdirSync(state, { recursive: true });
-    const out = NodeFS.openSync(log, "a");
-    NodeChildProcess.spawn(
-      "/bin/sh",
-      [script, app, installedApp, previous, options.open ? "1" : "0"],
-      {
-        detached: true,
-        stdio: ["ignore", out, out],
-      },
-    ).unref();
-    yield* Console.log(
-      `${appName} will quit, update to ${version}${options.open ? " and reopen" : ""}. Log: ${log}`,
+    yield* swapIn({ app, version, commit: "", open: options.open });
+  });
+
+  const prepare = Effect.fn("NvUpdate.prepare")(function* (
+    requested: string | undefined,
+    installNow: boolean,
+  ) {
+    const { platform } = yield* resolveHost();
+    if (platform !== "mac") return yield* updateError("nv:update prepare works on macOS only.");
+    const update = yield* makeSourceUpdate({
+      source: yield* checkout,
+      home: updateDirectory,
+      env: process.env,
+    });
+    const installed = (yield* read("plutil", [
+      "-extract",
+      "CFBundleShortVersionString",
+      "raw",
+      "-o",
+      "-",
+      NodePath.join(installedApp, "Contents/Info.plist"),
+    ])).trim();
+    const offer = requested ? { version: requested.slice(1) } : yield* update.findOffer(installed);
+    if (offer === null) return yield* Console.log(`${appName} ${installed} is up to date.`);
+    yield* Console.log(`Updating ${appName} ${installed} to ${offer.version}.`);
+    const prepared = yield* update.prepare(offer.version, (step, percent) =>
+      Console.log(`${String(percent).padStart(3)}%  ${progressLabels[step]}`),
     );
+    if (prepared._tag === "Blocked") {
+      const { reason, files, output } = prepared.blocked;
+      const problem =
+        reason === "conflicts"
+          ? `These files have conflicts:\n  ${files.join("\n  ")}`
+          : `The checks failed:\n${[...files, output].join("\n")}`;
+      return yield* updateError(
+        `${problem}\n\nFix this in ${update.worktree}, run vp run nv:update finish and vp run check there, commit, then start the update again.`,
+      );
+    }
+    if (installNow) return yield* swapIn({ ...prepared, app: update.app, open: true });
+    yield* Console.log(`${appName} ${prepared.version} is ready. Its update button installs it.`);
   });
 
   return Command.make(
@@ -477,6 +563,29 @@ export const makeUpdateCommands = (root: string) => {
       ),
       Command.make("finish", {}, finish).pipe(
         Command.withDescription("Regenerate and check catalogs after resolving a nightly merge."),
+      ),
+      Command.make(
+        "prepare",
+        {
+          tag: Argument.String("tag").pipe(
+            Argument.withSchema(Schema.String.check(Schema.isPattern(nightlyPattern))),
+            Argument.optional,
+          ),
+          install: Flag.Boolean("install").pipe(
+            Flag.withDefault(false),
+            Flag.withDescription("Quit NV-CODE and install the update once it is ready."),
+          ),
+        },
+        ({ tag, install: installNow }) => prepare(Option.getOrUndefined(tag), installNow),
+      ).pipe(
+        Command.withDescription(
+          "Merge and build the next nightly in a checkout of its own, as the app's update button does.",
+        ),
+      ),
+      Command.make("stage", { directory: Argument.String("directory") }, ({ directory }) =>
+        stage(NodePath.resolve(directory)),
+      ).pipe(
+        Command.withDescription("Build HEAD and leave the checked app in a folder (for prepare)."),
       ),
       Command.make("build", {}, build).pipe(
         Command.withDescription(

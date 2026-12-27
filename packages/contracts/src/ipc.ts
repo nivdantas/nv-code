@@ -16,6 +16,7 @@ import { ExecutionEnvironmentDescriptor } from "./environment.ts";
 import { type ClientSettings, type QuitConfirmationMode, SnapShotShortcut } from "./settings.ts";
 import type { EditorId } from "./editor.ts";
 import { KeybindingShortcut, type PreviewForwardedShortcut } from "./keybindings.ts";
+import { NvSourceUpdate } from "./nv/sourceUpdate.ts";
 
 import type {
   DesktopAppActivationRequest,
@@ -302,6 +303,8 @@ export interface DesktopUpdateState {
   channelBlockedByPolicy?: true;
   /** The check failed only because this build's track differs from the saved `channel`. */
   trackMismatch?: { readonly buildChannel: DesktopUpdateChannel };
+  /** Present when this app builds its updates from its own source. */
+  nv?: NvSourceUpdate;
 }
 
 export interface DesktopUpdateReleaseNote {
@@ -347,6 +350,7 @@ export const DesktopUpdateStateSchema = Schema.Struct({
   notAppliedVersion: Schema.optionalKey(Schema.String),
   channelBlockedByPolicy: Schema.optionalKey(Schema.Literal(true)),
   trackMismatch: Schema.optionalKey(Schema.Struct({ buildChannel: DesktopUpdateChannelSchema })),
+  nv: Schema.optionalKey(NvSourceUpdate),
 });
 
 export const DesktopCliCommandStateSchema = Schema.Struct({
@@ -1306,6 +1310,8 @@ export interface DesktopBridge {
   /** With a version, installs only that downloaded build. */
   installUpdate: (expectedVersion?: string) => Promise<DesktopUpdateActionResult>;
   onUpdateState: (listener: (state: DesktopUpdateState) => void) => () => void;
+  /** Quits and puts the previous version and its data back. Answers why when it cannot. */
+  goBackToPreviousVersion?: () => Promise<string | null>;
   cliCommand: {
     getState: () => Promise<DesktopCliCommandState>;
     install: () => Promise<DesktopCliCommandState>;

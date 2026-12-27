@@ -14,6 +14,7 @@ import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { m } from "../i18n/messages.ts";
+import { goBackText, NvUpdates } from "../nv/updates/NvUpdates.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import type { BackendStartupFailure } from "../backend/DesktopBackendManager.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
@@ -35,9 +36,10 @@ export type StartupRecoveryOffer =
   | { readonly _tag: "Update"; readonly version: string }
   | { readonly _tag: "Downloading"; readonly version: string; readonly percent: number | null }
   | { readonly _tag: "Releases" }
-  | { readonly _tag: "ManagedPolicy" };
+  | { readonly _tag: "ManagedPolicy" }
+  | { readonly _tag: "GoBack"; readonly version: string; readonly savedAt: string };
 
-const STARTUP_RECOVERY_ACTIONS = ["update", "releases", "copy", "quit"] as const;
+const STARTUP_RECOVERY_ACTIONS = ["update", "releases", "go-back", "copy", "quit"] as const;
 type StartupRecoveryAction = (typeof STARTUP_RECOVERY_ACTIONS)[number];
 
 // Even a build that failed before readiness may have migrated the database past the last good version.
@@ -102,6 +104,11 @@ function describeOffer(offer: StartupRecoveryOffer): { text: string; action: str
       return {
         text: m(msg("Check the releases page for updates.")),
         action: actionLink("releases", m(msg("Open releases")), true),
+      };
+    case "GoBack":
+      return {
+        text: goBackText(offer),
+        action: actionLink("go-back", `Go back to ${offer.version}`, true),
       };
     case "ManagedPolicy":
       return {
@@ -171,10 +178,17 @@ export const listen: Effect.Effect<
   let backendHasStarted = false;
   const { latest, changes: updateChanges } = yield* updates.subscribe;
   const updateStateRef = yield* Ref.make(latest);
+  const nvUpdates = yield* Effect.serviceOption(NvUpdates);
+  const previous = Option.isSome(nvUpdates) ? yield* nvUpdates.value.previousVersion : null;
 
   const offer = Effect.all([Ref.get(updateStateRef), Ref.get(failureRef)]).pipe(
     Effect.map(([state, failure]) =>
-      resolveStartupRecoveryOffer(state, Option.isSome(failure) ? failure.value.kind : "generic"),
+      previous !== null
+        ? ({ _tag: "GoBack", ...previous } as const)
+        : resolveStartupRecoveryOffer(
+            state,
+            Option.isSome(failure) ? failure.value.kind : "generic",
+          ),
     ),
   );
 
@@ -214,6 +228,9 @@ export const listen: Effect.Effect<
       }
       case "releases":
         yield* electronShell.openExternal(RELEASES_URL);
+        return;
+      case "go-back":
+        if (Option.isSome(nvUpdates)) yield* nvUpdates.value.goBack;
         return;
       case "copy": {
         const failure = yield* Ref.get(failureRef);

@@ -2,6 +2,20 @@
 
 T3 Code clients and servers can run on different machines and must share a compatible orchestration protocol. When a server or provider is behind, the sidebar update button and **Settings → Environments** handle updates.
 
+## Update NV-CODE on macOS
+
+NV-CODE builds its updates on your Mac. It merges the newest T3 Code nightly with NV-CODE's own changes, checks the result and builds the app. When a nightly is available, a button for it appears at the bottom of the sidebar, beside **Update**.
+
+1. Click the button to start. Merging and building takes several minutes, and you can keep working. Hover over the button to see how far it is.
+2. If the nightly conflicts with NV-CODE's changes or fails a check, the button shows a warning. Click it to open a thread with the task already written, pick a model and send it. The build goes on by itself once that thread commits the merge.
+3. When the update is ready, click the button again. NV-CODE lists the threads that a restart would interrupt. Restart now, or choose **When threads finish** and it restarts once nothing is running.
+
+NV-CODE copies its data before every update. **Settings → About → Previous version → Go back** returns to the version before the last update, with the data from that moment. Anything you did after the update is lost. The button then skips the version you left and waits for the next one.
+
+- The button appears after you install NV-CODE from its source once, with `vp run nv:update install`. A downloaded release has no button.
+- macOS can ask for your password when a new version first opens, so it can read its saved logins.
+- NV-CODE always follows the nightlies, so it has no **Update track** setting.
+
 ## Update everything at once
 
 On a machine that is always on (up about 22 hours a day for two of the last three days), the desktop app and the T3 Code background service download updates for their current track in advance. On other machines, such as laptops and new installs, updates download when you choose to update. Preparing an update leaves the app and server running. Choose when to install it, since restarting can interrupt work. Nightly builds can download several times a day. The desktop app also waits for you when Windows or NetworkManager marks the connection as metered.

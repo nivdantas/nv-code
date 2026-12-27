@@ -1697,6 +1697,10 @@ export const make = Effect.gen(function* () {
       yield* electronUpdater.on("update-downloaded", (info: unknown) => {
         runEffect(handleUpdateDownloaded(info));
       });
+      // NV-CODE withdraws a build of its own once its source has moved on.
+      yield* electronUpdater.on("update-lost", () => {
+        runEffect(updateState(reduceDesktopUpdateStateOnDownloadLost).pipe(Effect.asVoid));
+      });
 
       yield* startUpdatePollers;
     }).pipe(Effect.withSpan("desktop.updates.configure")),
