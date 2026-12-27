@@ -61,6 +61,8 @@ The `mobile_native_static_analysis` job in `ci.yml` runs on Linux, where upstrea
 
 Diff reviews: `GitVcsDriverCore.ts` compares a branch with the closest of several merge bases through `apps/server/src/nv/vcs/closestMergeBase.ts`, and lists only commits missing from all of them.
 
+Server test shards: in `ci.yml` each one is a single Vitest with four workers. Upstream runs `test:cached`, which starts a process per file and traces it to save the result, and nothing on the fork reads those results back. `weightedShardSequencer.ts` lays `apps/server/src/nv/testUtils/githubShardWeights.json`, the files whose time on GitHub's runners is 8s or more from upstream's figure, over upstream's `shardWeights.json`. A renamed or removed file leaves an unused entry there, and a file in neither list counts as 0.6s.
+
 The upstream coordinator branch is still separate from the main baseline. Its imported files and merge resolutions also appear in the touch-point check:
 
 - apps/mobile: `apps/mobile/src/i18n/translations/de.json`, `apps/mobile/src/i18n/translations/en.json`, `apps/mobile/src/i18n/translations/es.json`, `apps/mobile/src/i18n/translations/fr.json`, `apps/mobile/src/i18n/translations/ja.json`, `apps/mobile/src/i18n/translations/ko.json`, `apps/mobile/src/i18n/translations/pl.json`, `apps/mobile/src/i18n/translations/pt-BR.json`, `apps/mobile/src/i18n/translations/ru.json`, `apps/mobile/src/i18n/translations/sv.json`, `apps/mobile/src/i18n/translations/zh.json`.

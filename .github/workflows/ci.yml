@@ -610,12 +610,8 @@ jobs:
           mode: save
           suite: web-${{ matrix.shard }}
 
-  # apps/server sets `fileParallelism: false`, so its test files run strictly
-  # one at a time. Sharding spreads them over separate runners instead of
-  # separate workers, so no two server test files ever share a machine and the
-  # isolation that flag buys is preserved exactly. One file at a time keeps
-  # about 1.5 cores busy, so 4 vCPU runners lose nothing against 8. The shards
-  # split files by recorded duration (apps/server/src/testUtils/weightedShardSequencer.ts).
+  # The shards split files by recorded duration, and each starts its longest files
+  # first (apps/server/src/testUtils/weightedShardSequencer.ts).
   # The shards are the longest jobs, so they gate themselves instead of waiting
   # ~15s for `changes`: a shard the change cannot affect stops after checkout.
   test_server:
@@ -624,8 +620,7 @@ jobs:
       id-token: write
     name: Test Server ${{ matrix.shard }}
     runs-on: ubuntu-24.04
-    # Shards take 2-5 minutes. When the shared task cache throttles reads, each
-    # failed fetch stalls vp for 15-90s, which pushed shards past 10 minutes.
+    # Shards take 2-4 minutes.
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -712,9 +707,9 @@ jobs:
             node apps/server/node_modules/playwright-core/cli.js install-deps chromium
           fi
 
-      # Each server test file runs in its own Vitest process, and a fresh install starts
-      # Vitest's content-keyed module cache empty, so every file re-transformed its imports.
-      # Only pushes to main save it, so pull requests never evict each other's entries.
+      # A fresh install starts Vitest's content-keyed module cache empty, so every import is
+      # transformed again. Only pushes to main save it, so pull requests never evict each
+      # other's entries.
       - name: Restore Vitest module cache
         if: steps.changes.outputs.test_server != 'false'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -722,13 +717,6 @@ jobs:
           path: node_modules/.vitest-cache
           key: vitest-modules-server-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: vitest-modules-server-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-
-      - name: Restore fork test results
-        if: steps.changes.outputs.test_server != 'false'
-        uses: ./.github/actions/fork-test-results
-        with:
-          mode: restore
-          suite: server-${{ matrix.shard }}
 
       - name: Test
         if: steps.changes.outputs.test_server != 'false'
@@ -738,19 +726,10 @@ jobs:
           T3CODE_TRANSFER_BUDGET_SCENARIOS_PATH: ${{ runner.temp }}/thread-transfer-scenarios.json
           T3CODE_WIRE_BENCHMARK_REPORT_PATH: ${{ runner.temp }}/t3code-wire-benchmark.md
           T3CODE_WIRE_BENCHMARK_RESULT_PATH: ${{ runner.temp }}/wire-transfer-benchmark.json
-        # One process per file spends ~2s starting before its tests run; one file per vCPU overlaps that.
-        run: >-
-          vp run test:cached -- --shard ${{ matrix.shard }}/${{ strategy.job-total }} --concurrency 4
-          --uncached apps/server/benchmarks/transferBudgetV2.integration.test.ts
-          --uncached apps/server/benchmarks/wireTransferBenchmark.integration.test.ts
-          --verify-hits 1 apps/server
-
-      - name: Save fork test results
-        if: steps.changes.outputs.test_server != 'false'
-        uses: ./.github/actions/fork-test-results
-        with:
-          mode: save
-          suite: server-${{ matrix.shard }}
+        # One Vitest for the shard: a process per file spends ~2s starting each of them, and tracing
+        # them for `test:cached` slows them further. The flags override `fileParallelism: false`.
+        working-directory: apps/server
+        run: vp test run --shard ${{ matrix.shard }}/${{ strategy.job-total }} --fileParallelism --maxWorkers=4
 
       - name: Save Vitest module cache
         if: github.event_name == 'push' && steps.changes.outputs.test_server != 'false'

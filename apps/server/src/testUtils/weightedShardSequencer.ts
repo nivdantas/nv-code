@@ -4,12 +4,17 @@ import * as NodePath from "node:path";
 
 import { BaseSequencer, type TestSpecification } from "vite-plus/test/node";
 
+import githubShardWeights from "../nv/testUtils/githubShardWeights.json" with { type: "json" };
 import shardWeights from "./shardWeights.json" with { type: "json" };
 
 // Use the recorded median for new files.
 const UNRECORDED_FILE_SECONDS = 0.6;
 
-const recordedSeconds: Readonly<Record<string, number>> = shardWeights;
+// The fork's slower files were re-timed on GitHub's runners, where its CI runs.
+const recordedSeconds: Readonly<Record<string, number>> = {
+  ...shardWeights,
+  ...githubShardWeights,
+};
 
 // Include import time (~1/3 of CI shards) in weights; derive identical splits so each file runs once.
 export class WeightedShardSequencer extends BaseSequencer {
@@ -31,5 +36,10 @@ export class WeightedShardSequencer extends BaseSequencer {
       if (lightest === index - 1) picked.push(file.spec);
     }
     return picked;
+  }
+
+  // shard() picks longest first. Keeping that order means no long file starts last.
+  override async sort(files: TestSpecification[]) {
+    return this.ctx.config.shard ? files : super.sort(files);
   }
 }
