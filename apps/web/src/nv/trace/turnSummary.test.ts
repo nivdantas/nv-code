@@ -167,6 +167,18 @@ describe("summarizeTurn failures", () => {
     });
   });
 
+  it("leaves out a command that a rule or the user kept from running", () => {
+    const kept = (toolNonExecutionKind: string) =>
+      entry(
+        { type: "command_execution", input: "rm -rf dist", status: "failed", toolNonExecutionKind },
+        { command: "rm -rf dist", toolLifecycleStatus: "failed" },
+      );
+    expect(summarize([kept("permission-rule"), kept("user-rejected")])).toMatchObject({
+      commands: 0,
+      failure: null,
+    });
+  });
+
   it("does not take a retry without a known pass for a recovery", () => {
     const retry = (
       item: { status?: "running" | "completed"; output?: string },

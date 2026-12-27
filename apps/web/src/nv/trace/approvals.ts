@@ -1,13 +1,21 @@
 /** Answered approvals. The row is only worth keeping when the step it asked about isn't there. */
 import type { TimelineEntry, WorkLogEntry } from "~/session-logic";
 
+type WorkEntry = Extract<TimelineEntry, { kind: "work" }>;
+
+const itemOf = (entry: WorkLogEntry) => entry.projectedItem?.item ?? entry.structuredPayload;
+
+/** The request is filed under the tool call it gates. */
+function gates(approval: WorkLogEntry, step: WorkLogEntry): boolean {
+  const nativeId = itemOf(approval)?.nativeItemRef?.nativeId;
+  return Boolean(nativeId) && itemOf(step)?.nativeItemRef?.nativeId === nativeId;
+}
+
 function asksAbout(approval: WorkLogEntry, step: WorkLogEntry): boolean {
-  const request = approval.projectedItem?.item ?? approval.structuredPayload;
-  const item = step.projectedItem?.item ?? step.structuredPayload;
+  const request = itemOf(approval);
+  const item = itemOf(step);
   if (request?.type !== "approval_request" || !item) return false;
-  // Claude and Codex file the request under the tool call it gates.
-  const nativeId = request.nativeItemRef?.nativeId;
-  if (nativeId && item.nativeItemRef?.nativeId === nativeId) return true;
+  if (gates(approval, step)) return true;
   const asked = request.prompt?.trim();
   if (!asked) return false;
   if (item.type === "command_execution") return item.input.trim() === asked;
@@ -18,8 +26,31 @@ function asksAbout(approval: WorkLogEntry, step: WorkLogEntry): boolean {
   });
 }
 
-/** Drops an approval once the turn shows the step it let through. */
-export function withoutApprovedRequests(
+/** Some providers report a refused tool call as a failed one. An exit code means that it ran. */
+function wasRefused(approval: WorkLogEntry, step: WorkLogEntry): boolean {
+  const item = itemOf(step);
+  return (
+    approval.toolLifecycleStatus !== "completed" &&
+    (step.toolLifecycleStatus === "declined" || step.toolLifecycleStatus === "failed") &&
+    !(item?.type === "command_execution" && item.exitCode !== undefined) &&
+    gates(approval, step)
+  );
+}
+
+const declinedEntries = new WeakMap<WorkEntry, WorkEntry>();
+
+function asDeclined(entry: WorkEntry): WorkEntry {
+  if (entry.entry.toolLifecycleStatus === "declined") return entry;
+  let declined = declinedEntries.get(entry);
+  if (!declined) {
+    declined = { ...entry, entry: { ...entry.entry, toolLifecycleStatus: "declined" } };
+    declinedEntries.set(entry, declined);
+  }
+  return declined;
+}
+
+/** Tells an answered approval once: by its step, when the turn shows what came of it. */
+export function foldAnsweredApprovals(
   entries: ReadonlyArray<TimelineEntry>,
 ): ReadonlyArray<TimelineEntry> {
   if (!entries.some(isAnsweredApproval)) return entries;
@@ -30,26 +61,32 @@ export function withoutApprovedRequests(
     if (run) run.push(entry.entry);
     else stepsByRun.set(entry.entry.runId, [entry.entry]);
   }
-  return entries.filter((entry) => {
+  const refused = new Set<WorkLogEntry>();
+  const kept = entries.filter((entry) => {
     if (!isAnsweredApproval(entry)) return true;
     const approval = entry.entry;
+    const steps = stepsByRun.get(approval.runId) ?? [];
+    const refusedStep = steps.find((step) => wasRefused(approval, step));
+    if (refusedStep) {
+      refused.add(refusedStep);
+      return false;
+    }
     // A refusal is the reader's own answer, and stays even if the same thing ran later.
     if (approval.toolLifecycleStatus === "declined") return true;
     // A withdrawn request reads as cancelled, so a step that then completed was let through.
-    return !stepsByRun
-      .get(approval.runId)
-      ?.some(
-        (step) =>
-          asksAbout(approval, step) &&
-          (approval.toolLifecycleStatus === "completed" ||
-            step.toolLifecycleStatus === "completed"),
-      );
+    return !steps.some(
+      (step) =>
+        asksAbout(approval, step) &&
+        (approval.toolLifecycleStatus === "completed" || step.toolLifecycleStatus === "completed"),
+    );
   });
+  if (refused.size === 0) return kept;
+  return kept.map((entry) =>
+    entry.kind === "work" && refused.has(entry.entry) ? asDeclined(entry) : entry,
+  );
 }
 
-function isAnsweredApproval(
-  entry: TimelineEntry,
-): entry is Extract<TimelineEntry, { kind: "work" }> {
+function isAnsweredApproval(entry: TimelineEntry): entry is WorkEntry {
   return (
     entry.kind === "work" &&
     entry.entry.itemType === "approval_request" &&

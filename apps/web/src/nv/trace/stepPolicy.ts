@@ -3,12 +3,15 @@ import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2
 import type { TraceDensity } from "@t3tools/contracts/settings";
 import { commandMovedToBackground } from "@t3tools/shared/toolOutput";
 import { formatWorkspaceRelativePath } from "~/filePathDisplay";
+import type { NotRun } from "./turnSummary";
 
 export interface StepSituation {
   readonly kind: "command" | "edit" | "thought" | "explored" | "editRun" | "other";
   readonly failed: boolean;
   /** It failed, and a later step made up for it. */
   readonly recovered: boolean;
+  /** It was refused or blocked before it ran. */
+  readonly notRun: boolean;
   readonly running: boolean;
   /** Part of the running turn's trace, not of a finished turn. */
   readonly live: boolean;
@@ -23,6 +26,7 @@ export function stepOpenByDefault(step: StepSituation, density: TraceDensity): b
   if (step.kind === "editRun") return false;
   if (step.kind === "explored") return density === "detailed";
   if (step.failed && !step.recovered) return true;
+  if (step.notRun) return false;
   // Opening an edit group gives a list of files to pick from.
   if (step.inEditRun) return false;
   const acts = step.kind === "edit" || step.kind === "command";
@@ -33,7 +37,7 @@ export function stepOpenByDefault(step: StepSituation, density: TraceDensity): b
   return step.running || (step.kind === "edit" && density === "balanced");
 }
 
-export type CommandOutcome = "passed" | "failed" | "noMatch" | "unknown";
+export type CommandOutcome = "passed" | "failed" | "noMatch" | NotRun | "unknown";
 
 type CommandItem = Extract<OrchestrationV2TurnItem, { type: "command_execution" }>;
 
@@ -52,8 +56,9 @@ export function movedToBackground(item: CommandItem): boolean {
  */
 export function commandOutcome(
   item: CommandItem,
-  step: { readonly failed: boolean; readonly noMatch: boolean },
+  step: { readonly failed: boolean; readonly notRun: NotRun | null; readonly noMatch: boolean },
 ): CommandOutcome {
+  if (step.notRun) return step.notRun;
   if (step.noMatch) return "noMatch";
   if (step.failed) return "failed";
   if (item.status !== "completed") return "unknown";

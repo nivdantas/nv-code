@@ -62,7 +62,7 @@ import {
   type WorkLogEntry,
 } from "../../session-logic";
 import { type ChatMessage, type ProposedPlan, type TurnDiffSummary } from "../../types";
-import { withoutApprovedRequests } from "~/nv/trace/approvals";
+import { foldAnsweredApprovals } from "~/nv/trace/approvals";
 import { traceListItems } from "~/nv/trace/traceListItems";
 import { recoveredStepIds } from "~/nv/trace/turnSummary";
 import {
@@ -2057,7 +2057,7 @@ export function timelineRowEntries(
         entry.entry.projectedItem?.item.deferredWork?.deferredTurn === true,
     );
   }
-  const rowEntries = withoutApprovedRequests(
+  const rowEntries = foldAnsweredApprovals(
     withoutSubagentDelegationRows(settleSupersededReasoning(shown)),
   );
   return input.botPresentation
