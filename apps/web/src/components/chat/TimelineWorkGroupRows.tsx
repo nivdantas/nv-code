@@ -47,6 +47,7 @@ import { ExploredGroup, noteTraceFocus } from "~/nv/trace/ExploredGroup";
 import { EditRunGroup } from "~/nv/trace/EditRunGroup";
 import { useStepSituation } from "~/nv/trace/useStepChoice";
 import { TRACE_REVEAL_EVENT } from "~/nv/trace/useTraceJumps";
+import { FollowEditsToggle } from "~/nv/trace/FollowEditsToggle";
 import { traceListItems, type TraceListItem } from "~/nv/trace/traceListItems";
 import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
 import { isToolCardEntry, ToolCard } from "~/nv/trace/ToolCards";
@@ -571,6 +572,7 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
         {backgroundWorktreeSetup ? (
           <BackgroundWorktreeSetupChip snapshot={backgroundWorktreeSetup} />
         ) : null}
+        <FollowEditsToggle />
       </div>
     </div>
   );
@@ -712,13 +714,16 @@ export function LiveWorkEntryTimelineRow({
   if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
 
   return (
-    <AgentTraceHeader
-      label={<LiveTraceLabel startedAt={row.startedAt} toolCallCount={row.toolCallCount} />}
-      accessibleLabel={row.toolCallCount === 0 ? gt`Thinking` : gt`Working...`}
-      expanded={row.expanded}
-      shimmer={row.active}
-      onToggle={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
-    />
+    <div className="flex min-w-0 items-center gap-1">
+      <AgentTraceHeader
+        label={<LiveTraceLabel startedAt={row.startedAt} toolCallCount={row.toolCallCount} />}
+        accessibleLabel={row.toolCallCount === 0 ? gt`Thinking` : gt`Working...`}
+        expanded={row.expanded}
+        shimmer={row.active}
+        onToggle={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
+      />
+      {row.active ? <FollowEditsToggle /> : null}
+    </div>
   );
 }
 

@@ -152,6 +152,7 @@ import { withToolCallCount } from "@t3tools/client-runtime/work-log/presentation
 import { AgentTraceHeader } from "~/nv/trace/AgentTrace";
 import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
 import { useTraceJumps } from "~/nv/trace/useTraceJumps";
+import { useFollowEdits } from "~/nv/trace/FollowEditsToggle";
 import {
   WorkGroupSection,
   TurnStepRow,
@@ -976,6 +977,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     null,
   );
   const [timelineScrollNode, setTimelineScrollNode] = useState<HTMLElement | null>(null);
+  useFollowEdits({ threadRef: citationThreadRef, timelineEntries, workspaceRoot });
   useTraceJumps({
     timelineEntries,
     rows,

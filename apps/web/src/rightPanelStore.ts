@@ -236,6 +236,13 @@ interface RightPanelStoreState {
     line?: number,
     tabMode?: FileTabMode,
   ) => void;
+  /** Shows a file in the preview tab on its own; refused once the user chose a panel. */
+  followFile: (
+    ref: ScopedThreadRef,
+    relativePath: string,
+    line: number | undefined,
+    expectedUserActionRevision: number,
+  ) => boolean;
   keepFile: (ref: ScopedThreadRef, relativePath: string) => void;
   /** Drops the file's line reveal once the user dismisses it, only while it is still `revealRequestId`. */
   settleFileReveal: (ref: ScopedThreadRef, relativePath: string, revealRequestId: number) => void;
@@ -600,6 +607,41 @@ const updateThread = (
   }
 
   return { byThreadKey, threadPanelVisibilityByThreadKey };
+};
+
+/** The thread's panel with a file open; a preview reuses the preview tab. */
+const showFile = (
+  current: ThreadRightPanelState,
+  requestedPath: string,
+  line: number | undefined,
+  tabMode: FileTabMode | "kept",
+): ThreadRightPanelState => {
+  const relativePath = normalizeWorkspaceFilePath(requestedPath);
+  const withoutStandaloneExplorer = current.surfaces.filter((surface) => surface.kind !== "files");
+  const surfaceId = `file:${relativePath}` as const;
+  const existing = withoutStandaloneExplorer.find(
+    (surface): surface is FileSurface => surface.id === surfaceId && surface.kind === "file",
+  );
+  const preview = tabMode === "preview" && (!existing || isPreviewFileSurface(existing));
+  const surface = fileSurface(
+    relativePath,
+    normalizeRevealLine(line),
+    nextFileRevealRequestId(),
+    preview ? "preview" : "kept",
+  );
+  const previewIndex = preview ? withoutStandaloneExplorer.findIndex(isPreviewFileSurface) : -1;
+  return {
+    ...current,
+    isOpen: true,
+    activeSurfaceId: surface.id,
+    surfaces: existing
+      ? withoutStandaloneExplorer.map((entry) => (entry.id === surface.id ? surface : entry))
+      : previewIndex < 0
+        ? [...withoutStandaloneExplorer, surface]
+        : withoutStandaloneExplorer.map((entry, index) =>
+            index === previewIndex ? surface : entry,
+          ),
+  };
 };
 
 const automaticUpdate = (
@@ -1375,45 +1417,22 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         }),
       openFile: (ref, requestedPath, line, tabMode = "kept") =>
         set((state) =>
-          userAction(state, scopedThreadKey(ref), (current) => {
-            if (requestedPath === ".") {
-              return upsertSurface(current, singletonSurface("files"));
-            }
-            const relativePath = normalizeWorkspaceFilePath(requestedPath);
-            const withoutStandaloneExplorer = current.surfaces.filter(
-              (surface) => surface.kind !== "files",
-            );
-            const surfaceId = `file:${relativePath}` as const;
-            const existing = withoutStandaloneExplorer.find(
-              (surface): surface is FileSurface =>
-                surface.id === surfaceId && surface.kind === "file",
-            );
-            const preview = tabMode === "preview" && (!existing || isPreviewFileSurface(existing));
-            const surface = fileSurface(
-              relativePath,
-              normalizeRevealLine(line),
-              nextFileRevealRequestId(),
-              preview ? "preview" : "kept",
-            );
-            const previewIndex = preview
-              ? withoutStandaloneExplorer.findIndex(isPreviewFileSurface)
-              : -1;
-            return {
-              ...current,
-              isOpen: true,
-              activeSurfaceId: surface.id,
-              surfaces: existing
-                ? withoutStandaloneExplorer.map((entry) =>
-                    entry.id === surface.id ? surface : entry,
-                  )
-                : previewIndex < 0
-                  ? [...withoutStandaloneExplorer, surface]
-                  : withoutStandaloneExplorer.map((entry, index) =>
-                      index === previewIndex ? surface : entry,
-                    ),
-            };
-          }),
+          userAction(state, scopedThreadKey(ref), (current) =>
+            requestedPath === "."
+              ? upsertSurface(current, singletonSurface("files"))
+              : showFile(current, requestedPath, line, tabMode),
+          ),
         ),
+      followFile: (ref, requestedPath, line, expectedUserActionRevision) => {
+        const hostRef = rightPanelHostRef(ref);
+        if (get().getUserActionRevision(hostRef) !== expectedUserActionRevision) return false;
+        set((state) =>
+          automaticUpdate(state, scopedThreadKey(hostRef), (current) =>
+            showFile(current, requestedPath, line, "preview"),
+          ),
+        );
+        return true;
+      },
       keepFile: (ref, requestedPath) =>
         set((state) => {
           const threadKey = scopedThreadKey(rightPanelHostRef(ref));
