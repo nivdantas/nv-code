@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // op-session: approve 1Password ONCE, then reuse a 1Password Environment's
-// secrets from memory for a limited time. No .env files, nothing on disk.
+// secrets from memory for a limited time. No .env files, no secrets on disk.
 //
 // A small background process is started through `op run --environment <ID>`.
 // It holds the secrets in its own memory and runs commands on request over a

@@ -5,7 +5,7 @@ description: Run scripts and commands with secrets from a 1Password Environment,
 
 # op-session: 1Password secrets with one approval
 
-Secrets from a 1Password Environment are held **in memory only** by a small background process after **one** 1Password approval (Touch ID or similar). Commands run through it get the secrets as environment variables with **no further prompts** until the session expires (30 minutes by default). Nothing is written to disk, no `.env` file is created, and secret values are masked in command output.
+Secrets from a 1Password Environment are held **in memory only** by a small background process after **one** 1Password approval (Touch ID or similar). Commands run through it get the secrets as environment variables with **no further prompts** until the session expires (30 minutes by default). No secret value is written to disk, no `.env` file is created, and secret values are masked in command output. What is written: the list of Environment names and IDs, each session's socket and log (all in `~/.op-session`), and, when `mcp-install` changes a Cursor config, a backup of that file.
 
 ## The tool
 
