@@ -9,7 +9,7 @@ import {
   RouterProvider,
   useRouterState,
 } from "@tanstack/react-router";
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
@@ -83,7 +83,9 @@ it("closing the shown tab opens its neighbor and leaves the thread itself alone"
   await userEvent.click(tabs.getByRole("button", { name: "Close Beta" }));
   await expect.element(tabs.getByText("Beta")).not.toBeInTheDocument();
   await expect.element(tabs.getByText("Alpha")).toBeVisible();
-  expect(router.state.location.pathname).toBe(`/${envId}/${threadA.threadId}`);
+  await vi.waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/${envId}/${threadA.threadId}`),
+  );
   expect(useThreadTabsStore.getState().tabs.map(threadTabKey)).toEqual([
     threadTabKey(tabOf(threadA, "Alpha")),
   ]);
