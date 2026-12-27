@@ -497,11 +497,9 @@ function projectTurnItemForWireBase(item: OrchestrationV2TurnItem): Orchestratio
       return {
         ...projected,
         ...(failed ? { outputIndicatesFailure: true } : {}),
-        ...(notice
-          ? { output }
-          : output?.trim() || item.savedOutputPath !== undefined
-            ? { outputOmitted: true }
-            : {}),
+        // Still marked as omitted: mobile shows only output it has fetched.
+        ...(notice ? { output } : {}),
+        ...(output?.trim() || item.savedOutputPath !== undefined ? { outputOmitted: true } : {}),
       };
     }
     case "file_change": {
