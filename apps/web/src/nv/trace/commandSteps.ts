@@ -2,6 +2,8 @@
  * What a shell command ran, read well enough to name it, to tell a search that found nothing from
  * a failure, and to tell whether a later run made up for a failed one. Anything it can't read
  * stays a failure.
+ *
+ * Own tokenizer, not `unbash`: the web app loads that lazily, and the closed line needs this now.
  */
 
 export interface CommandSegment {

@@ -77,6 +77,14 @@ describe("summarizeTurn line counts", () => {
     expect(counts(["src/a.ts", "b.ts", "lockfile"])).toEqual({ additions: 6, deletions: 2 });
     expect(counts(["src/a.ts"])).toBeNull();
     expect(counts(["src/a.ts", "b.ts"], false)).toBeNull();
+
+    // A root file whose name ends the edited path is not the edited file.
+    const listed = checkpoint(["index.ts", "src/index.ts"]);
+    const files = [{ ...listed.files[0]!, additions: 40 }, listed.files[1]!];
+    expect(
+      summarize([edit("/repo/src/index.ts")], { turnDiffSummaries: [{ ...listed, files }] })
+        .lineCounts,
+    ).toEqual({ additions: 3, deletions: 1 });
   });
 
   it("says what a deferred turn changed only with a checkpoint", () => {

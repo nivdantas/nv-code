@@ -223,7 +223,10 @@ function checkpointCounts(
     const checkpoint = readyCheckpoint(summaries, entry.runId);
     if (!checkpoint || facts.files.length === 0) return null;
     for (const file of facts.files) {
-      const listed = checkpoint.files.find((candidate) => samePath(file, candidate.path));
+      // The longest match: a listed root "index.ts" also ends "/repo/src/index.ts".
+      const listed = checkpoint.files
+        .filter((candidate) => samePath(file, candidate.path))
+        .toSorted((left, right) => right.path.length - left.path.length)[0];
       if (!listed) return null;
       counted.add(listed);
     }
@@ -260,7 +263,7 @@ export function summarizeDeferredTurn(input: {
   };
 }
 
-export function summarizeTurn(input: {
+interface SummaryInput {
   readonly entries: ReadonlyArray<WorkLogEntry>;
   readonly lead: TurnSummary["lead"];
   readonly durationMs: number | null;
@@ -270,7 +273,46 @@ export function summarizeTurn(input: {
    * or one group of a turn that is still split up.
    */
   readonly wholeRun: boolean;
-}): TurnSummary {
+}
+
+// Every finished turn is summed up again on each update while a later one streams.
+const summaries = new WeakMap<
+  WorkLogEntry,
+  {
+    readonly input: SummaryInput;
+    readonly checkpoints: ReadonlyArray<TurnDiffSummary | undefined>;
+    readonly summary: TurnSummary;
+  }
+>();
+
+const sameItems = <T>(left: ReadonlyArray<T>, right: ReadonlyArray<T>) =>
+  left.length === right.length && left.every((item, index) => item === right[index]);
+
+export function summarizeTurn(input: SummaryInput): TurnSummary {
+  const first = input.entries[0];
+  if (!first) return computeSummary(input);
+  const checkpoints = input.wholeRun
+    ? [...new Set(input.entries.map((entry) => entry.runId))].map((runId) =>
+        readyCheckpoint(input.turnDiffSummaries, runId),
+      )
+    : [];
+  const previous = summaries.get(first);
+  if (
+    previous &&
+    previous.input.lead === input.lead &&
+    previous.input.durationMs === input.durationMs &&
+    previous.input.wholeRun === input.wholeRun &&
+    sameItems(previous.input.entries, input.entries) &&
+    sameItems(previous.checkpoints, checkpoints)
+  ) {
+    return previous.summary;
+  }
+  const summary = computeSummary(input);
+  summaries.set(first, { input, checkpoints, summary });
+  return summary;
+}
+
+function computeSummary(input: SummaryInput): TurnSummary {
   const steps: Array<{ entry: WorkLogEntry; facts: StepFacts }> = [];
   for (const entry of input.entries) steps.push({ entry, facts: factsFor(entry) });
   const edits = steps.filter(
