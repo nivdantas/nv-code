@@ -1,7 +1,7 @@
 import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 import { part, plural, T, useGT } from "gt-react";
 import { FileDiffIcon, XIcon } from "lucide-react";
-import { lazy, Suspense, use, useId } from "react";
+import { lazy, Suspense, use } from "react";
 import { cn } from "~/lib/utils";
 import { useTheme } from "../../hooks/useTheme";
 import { Button } from "~/components/ui/button";
@@ -19,14 +19,13 @@ import {
 } from "./diffPreview";
 import { ClampedBody, cutLinesClassName, LinesButton, useCut, WrapButton } from "./longContent";
 import {
-  NotRunLabel,
   StepHeader,
   stepBodyClassName,
   stepHeaderClassName,
   stepToggleClassName,
+  useNotRunNote,
 } from "./StepHeader";
 import { workspaceFolder } from "./stepPolicy";
-import { stepResult } from "./turnSummary";
 import { useStepChoice } from "./useStepChoice";
 
 const PREVIEW_LINES = 10;
@@ -52,8 +51,7 @@ export function EditCard(props: CardProps) {
   const needsDiff = open || wireItem.additions === undefined || wireItem.deletions === undefined;
   const { item: fetched } = useCardItem(entry, needsDiff && !hasDiff(wireItem));
   const item = fetched as FileChange;
-  const { notRun } = stepResult(entry);
-  const statusId = useId();
+  const notRun = useNotRunNote(entry);
   // A failed edit changed nothing; its text is usually the error.
   const editFailed = notRun === null && (failed || item.status === "failed");
   // A refused one still shows what it would have changed.
@@ -101,7 +99,7 @@ export function EditCard(props: CardProps) {
                 : gt`${{ label: spoken }}, tool call failed`
               : spoken
           }
-          aria-describedby={notRun ? statusId : undefined}
+          aria-describedby={notRun?.id}
           data-scroll-anchor-ignore
           onClick={toggle}
           className={stepToggleClassName}
@@ -144,9 +142,8 @@ export function EditCard(props: CardProps) {
             </>
           }
           status={
-            notRun ? (
-              <NotRunLabel id={statusId} reason={notRun} />
-            ) : editFailed ? (
+            notRun?.label ??
+            (editFailed ? (
               <XIcon
                 aria-hidden
                 className={cn(
@@ -154,7 +151,7 @@ export function EditCard(props: CardProps) {
                   recovered ? "text-muted-foreground" : "text-destructive",
                 )}
               />
-            ) : null
+            ) : null)
           }
           action={
             showDiff ? (

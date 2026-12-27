@@ -92,6 +92,7 @@ import {
 import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp, ShimmerText } from "./TimelineRowParts";
 import { useApprovalStepLabel } from "~/nv/trace/useApprovalStepLabel";
 import { ClampedBody } from "~/nv/trace/longContent";
+import { useNotRunNote } from "~/nv/trace/StepHeader";
 import { useStepChoice } from "~/nv/trace/useStepChoice";
 import {
   failedToolIconClassName,
@@ -461,6 +462,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     syncLayout();
   };
   const approvalLabel = useApprovalStepLabel(workEntry, workspaceRoot);
+  const notRun = useNotRunNote(workEntry);
   const isReasoning = workEntry.itemType === "reasoning";
   const questionHeading = workEntry.questionAnswer
     ? getQuestionTextPreview(workEntry.questionAnswer)
@@ -605,7 +607,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const toneIconClassName = workToneIconClassName(workEntry.tone);
   const showWarningIndicator = workEntry.sourceActivityKind === "runtime.warning";
   const showFailedIndicator =
-    !showWarningIndicator && workEntryDisplayIndicatesToolFailure(workEntry);
+    !showWarningIndicator && !notRun && workEntryDisplayIndicatesToolFailure(workEntry);
   const showDestructiveRowStyle =
     !showWarningIndicator &&
     showFailedIndicator &&
@@ -744,6 +746,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         role: "button" as const,
         tabIndex: 0 as const,
         "aria-label": accessibleDisplayText,
+        "aria-describedby": notRun?.id,
         "aria-expanded": expanded,
         onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
           if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
@@ -897,6 +900,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               className="leading-6"
             />
           ) : null}
+          {notRun?.label}
           {createdThread ? (
             <button
               type="button"

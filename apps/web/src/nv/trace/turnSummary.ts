@@ -436,7 +436,9 @@ function computeSummary(input: SummaryInput): TurnSummary {
     otherTools: ran("tool"),
     lookups:
       editedFiles === 0 && commands === 0
-        ? steps.flatMap(({ entry, facts }) => (facts.kind === "lookup" ? [entry] : []))
+        ? steps.flatMap(({ entry, facts }) =>
+            facts.kind === "lookup" && facts.notRun === null ? [entry] : [],
+          )
         : [],
     thought: steps.some(({ facts }) => facts.kind === "thought"),
     failure: findFailure(steps, input.superseded),

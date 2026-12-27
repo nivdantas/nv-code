@@ -1591,17 +1591,26 @@ describe("v2 run and attempt history", () => {
       command: input,
       structuredPayload: { type: "command_execution", input } as never,
     });
-    // A provider without a status for it: the request is cancelled and its tool call failed.
-    const nativeItemRef = { nativeId: "call-1" };
-    const cancelled = {
-      itemType: "approval_request" as const,
-      toolLifecycleStatus: "stopped" as const,
-      structuredPayload: { type: "approval_request", prompt: "sh a.sh", nativeItemRef } as never,
-    };
-    const failedCall = {
-      ...command("sh a.sh"),
-      toolLifecycleStatus: "failed" as const,
-      structuredPayload: { type: "command_execution", input: "sh a.sh", nativeItemRef } as never,
+    // A cancelled request, and its tool call reported as failed.
+    const cancelled = (input: string, driver: string, toolNonExecutionKind?: string) => {
+      const nativeItemRef = { nativeId: input, driver };
+      return [
+        work(`${input}-request`, 4, {
+          itemType: "approval_request",
+          toolLifecycleStatus: "stopped",
+          structuredPayload: { type: "approval_request", prompt: input, nativeItemRef } as never,
+        }),
+        work(input, 4, {
+          ...command(input),
+          toolLifecycleStatus: "failed",
+          structuredPayload: {
+            type: "command_execution",
+            input,
+            nativeItemRef,
+            toolNonExecutionKind,
+          } as never,
+        }),
+      ];
     };
 
     const expanded = deriveMessagesTimelineRows({
@@ -1615,8 +1624,11 @@ describe("v2 run and attempt history", () => {
         work("list", 4, command("dir a\\b")),
         // Running the same command later does not hide that it was refused.
         work("remove", 4, command("rm -rf build")),
-        work("cancelled", 4, cancelled),
-        work("refused-call", 4, failedCall),
+        ...cancelled("declined", "cursor"),
+        // Claude's own mark for a call that the user declined.
+        ...cancelled("declined-in-claude", "claudeAgent", "permission-rule"),
+        // Without the mark it ran: a hook answered the request.
+        ...cancelled("allowed-by-hook", "claudeAgent"),
         {
           id: "answer",
           kind: "message" as const,
@@ -1638,18 +1650,27 @@ describe("v2 run and attempt history", () => {
       supportsConversationRollback: false,
     });
 
-    expect(expanded.map((row) => [row.id, row.inTurn === true])).toEqual([
-      ["turn-fold:turn-1", false],
-      ["explored:read-a", true],
-      ["test", true],
-      ["refused", true],
-      ["list", true],
-      ["remove", true],
-      ["refused-call", true],
-      ["answer", false],
+    const status = (row: (typeof expanded)[number]) =>
+      row.kind === "work" ? row.groupedEntries[0]?.toolLifecycleStatus : undefined;
+    expect(expanded.map((row) => [row.id, row.inTurn === true, status(row)])).toEqual([
+      ["turn-fold:turn-1", false, undefined],
+      ["explored:read-a", true, "completed"],
+      ["test", true, "completed"],
+      ["refused", true, "declined"],
+      ["list", true, "completed"],
+      ["remove", true, "completed"],
+      ["declined", true, "declined"],
+      ["declined-in-claude", true, "declined"],
+      ["allowed-by-hook", true, "failed"],
+      ["answer", false, undefined],
     ]);
     // What the user refused neither ran nor failed.
-    expect(expanded[0]).toMatchObject({ summary: { commands: 3, failure: null } });
+    expect(expanded[0]).toMatchObject({
+      summary: {
+        commands: 4,
+        failure: { step: { kind: "command", name: "allowed-by-hook" }, others: 0 },
+      },
+    });
   });
 
   it("folds settled-turn commentary and work behind a Worked-for row", () => {
