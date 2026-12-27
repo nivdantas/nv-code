@@ -71,7 +71,9 @@ export function CommandCard(props: CardProps) {
   const showsCommand = program.includes("\n") || cut;
   const label =
     outcome === "failed"
-      ? gt`${{ label: name }}, tool call failed`
+      ? recovered
+        ? gt`${{ name }} failed, then passed`
+        : gt`${{ label: name }}, tool call failed`
       : outcome === "noMatch"
         ? gt`${{ label: name }}, no matches`
         : name;

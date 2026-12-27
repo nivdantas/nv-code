@@ -161,7 +161,7 @@ export const WorkGroupViewCtx = createContext<{
   /** The group belongs to the running turn, so its unfinished rows may animate. */
   live: boolean;
   /** Failed steps that a later step put right. */
-  recovered?: ReadonlySet<string>;
+  recovered?: ReadonlySet<string> | undefined;
   /** The running trace's newest step. */
   latestStepId?: string | undefined;
   inEditRun?: boolean;

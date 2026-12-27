@@ -725,9 +725,12 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const accessiblePreview = [threadLabel?.text ?? previewText, answerPreview]
     .filter(Boolean)
     .join(": ");
-  const accessibleDisplayText = showFailedIndicator
-    ? gt`${{ label: accessiblePreview }}, tool call failed`
-    : accessiblePreview;
+  const recovered = showFailedIndicator && groupView?.recovered?.has(workEntry.id) === true;
+  const accessibleDisplayText = recovered
+    ? gt`${{ name: accessiblePreview }} failed, then passed`
+    : showFailedIndicator
+      ? gt`${{ label: accessiblePreview }}, tool call failed`
+      : accessiblePreview;
   const threadLink = (reference: OrchestrationV2ThreadReference) => (
     <ThreadNameLink
       key={`${reference.environmentId ?? ""}:${reference.threadId}`}
@@ -781,8 +784,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         // Every step has its icon, so the eye can run down one column.
         <span
           className={iconWrapperClass}
-          role={showFailedIndicator ? "img" : undefined}
-          aria-label={showFailedIndicator ? gt`Tool call failed` : undefined}
+          // A recovered step's name already says it failed and then passed.
+          role={showFailedIndicator && !recovered ? "img" : undefined}
+          aria-label={showFailedIndicator && !recovered ? gt`Tool call failed` : undefined}
         >
           <ToolActivityIconView
             icon={entryToolIcon}

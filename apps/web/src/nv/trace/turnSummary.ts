@@ -8,6 +8,7 @@ import type { RunId } from "@t3tools/contracts/baseSchemas";
 import type { WorkLogEntry } from "~/session-logic";
 import type { TurnDiffSummary } from "~/types";
 import { commandName, commandRecovers, parseCommand, type ParsedCommand } from "./commandSteps";
+import { commandOutcome } from "./stepPolicy";
 
 export interface LineCounts {
   readonly additions: number;
@@ -166,12 +167,21 @@ const recoveredLater = (
   index: number,
 ) =>
   steps.some(
-    (later, laterIndex) =>
-      laterIndex > index &&
-      !later.facts.failed &&
-      !later.facts.declined &&
-      recovers(steps[index]!, later),
+    (later, laterIndex) => laterIndex > index && passed(later) && recovers(steps[index]!, later),
   );
+
+/** A retry counts only when it is known to have passed, by the same rule as the ✓. */
+function passed({ entry, facts }: { entry: WorkLogEntry; facts: StepFacts }) {
+  const item = entry.projectedItem?.item ?? entry.structuredPayload;
+  if (item?.type !== "command_execution") {
+    return !facts.failed && entry.toolLifecycleStatus === "completed";
+  }
+  const outcome = commandOutcome(item, {
+    failed: facts.failed || facts.declined,
+    noMatch: facts.noMatch === true,
+  });
+  return outcome === "passed" || outcome === "noMatch";
+}
 
 const toolName = (entry: WorkLogEntry) =>
   entry.structuredPayload?.type === "dynamic_tool"
@@ -373,7 +383,11 @@ function computeSummary(input: SummaryInput): TurnSummary {
   const steps: Array<{ entry: WorkLogEntry; facts: StepFacts }> = [];
   for (const entry of input.entries) steps.push({ entry, facts: factsFor(entry) });
   const edits = steps.filter(
-    ({ facts }) => facts.kind === "edit" && !facts.failed && !facts.declined,
+    ({ entry, facts }) =>
+      facts.kind === "edit" &&
+      !facts.failed &&
+      !facts.declined &&
+      entry.toolLifecycleStatus !== "stopped",
   );
   const files = new Set<string>();
   let editsWithoutFiles = 0;

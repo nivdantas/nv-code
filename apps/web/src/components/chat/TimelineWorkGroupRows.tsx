@@ -50,6 +50,7 @@ import { TRACE_REVEAL_EVENT } from "~/nv/trace/useTraceJumps";
 import { FollowEditsToggle } from "~/nv/trace/FollowEditsToggle";
 import { traceListItems, type TraceListItem } from "~/nv/trace/traceListItems";
 import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
+import { recoveredStepIds } from "~/nv/trace/turnSummary";
 import { isToolCardEntry, ToolCard } from "~/nv/trace/ToolCards";
 import { SimpleWorkEntryRow } from "./TimelineWorkEntryRow";
 import { createUpwardScrollDetector } from "./timelineScrollTarget";
@@ -242,6 +243,7 @@ function ExpandedWorkGroupEntries({
     viewedImages,
     onToggleEntry: () => onToggleWorkEntry(anchorKey),
     live,
+    recovered: live ? undefined : recoveredStepIds(entries),
     latestStepId: entries.findLast((entry) => entry.itemType !== "notification")?.id,
   };
   // Cursor's line for the gap between one step ending and the next starting.

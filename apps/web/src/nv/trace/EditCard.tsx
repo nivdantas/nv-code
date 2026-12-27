@@ -89,7 +89,13 @@ export function EditCard(props: CardProps) {
         <button
           type="button"
           aria-expanded={open}
-          aria-label={editFailed ? gt`${{ label: spoken }}, tool call failed` : spoken}
+          aria-label={
+            editFailed
+              ? recovered
+                ? gt`${{ name: spoken }} failed, then passed`
+                : gt`${{ label: spoken }}, tool call failed`
+              : spoken
+          }
           data-scroll-anchor-ignore
           onClick={toggle}
           className={stepToggleClassName}

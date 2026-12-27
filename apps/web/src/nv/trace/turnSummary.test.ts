@@ -22,7 +22,11 @@ function entry(
     tone: "tool",
     itemType: item.type,
     toolLifecycleStatus: failed ? "failed" : "completed",
-    structuredPayload: { id: TurnItemId.make(id), ...item } as OrchestrationV2TurnItem,
+    structuredPayload: {
+      id: TurnItemId.make(id),
+      status: failed ? "failed" : "completed",
+      ...item,
+    } as OrchestrationV2TurnItem,
     ...rest,
   };
 }
@@ -153,6 +157,31 @@ describe("summarizeTurn failures", () => {
     ["npm run build", "npm run lint"],
   ])("does not count %s as recovered by %s", (failed, passed) => {
     expect(failure(command(failed, 1), command(passed))?.recovered).toBe(false);
+  });
+
+  it("does not take a retry without a known pass for a recovery", () => {
+    const retry = (
+      item: { status?: "running" | "completed"; output?: string },
+      status: WorkLogEntry["toolLifecycleStatus"] = "completed",
+    ) =>
+      entry(
+        { type: "command_execution", input: "vp test", ...item },
+        { command: "vp test", toolLifecycleStatus: status },
+      );
+    for (const later of [
+      retry({ status: "running" }, "inProgress"),
+      retry({}, "stopped"),
+      retry({ output: "Command running in background with ID: x" }),
+    ]) {
+      expect(failure(command("vp test", 1), later)?.recovered).toBe(false);
+    }
+    const broken = edit("a.ts", {}, { toolLifecycleStatus: "failed" });
+    const stopped = edit("a.ts", {}, { toolLifecycleStatus: "stopped" });
+    expect(failure(broken, stopped)?.recovered).toBe(false);
+    expect(summarize([stopped, retry({}, "stopped")])).toMatchObject({
+      editedFiles: 0,
+      commands: 1,
+    });
   });
 
   it("recovers a failed edit through a later edit of the same file", () => {
