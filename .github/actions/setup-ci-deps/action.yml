@@ -110,7 +110,7 @@ runs:
     # Windows skips the store: unpacking it takes longer than downloading the
     # packages (server install: 38s restored, 25s without).
     # So does Linux outside pingdotgg/t3code, on GitHub's runners (server install:
-    # 26-37s from the full store, 10s without).
+    # 26-39s from the full store, 9-12s without).
     - name: Restore pnpm store
       id: pnpm_cache
       if: >-

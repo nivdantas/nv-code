@@ -113,7 +113,7 @@ jobs:
       - name: Ensure Electron runtime is installed
         run: vp run --filter @t3tools/desktop ensure:electron
 
-      # Only main saves this and Chromium. A pull request's copy is readable by its own
+      # Only trunk pushes save this and Chromium. A pull request's copy is readable by its own
       # reruns alone, saves them a 2s download, and evicts caches every branch reads.
       - name: Save Electron download
         if: github.event_name == 'push' && steps.electron_cache.outputs.cache-hit != 'true'
@@ -717,7 +717,7 @@ jobs:
 
       # Each server test file runs in its own Vitest process, and a fresh install starts
       # Vitest's content-keyed module cache empty, so every file re-transformed its imports.
-      # Only pushes to main save it, so pull requests never evict each other's entries.
+      # Only trunk pushes save it, so pull requests never evict each other's entries.
       - name: Restore Vitest module cache
         if: steps.changes.outputs.test_server != 'false'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
