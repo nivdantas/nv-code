@@ -6,8 +6,8 @@ import { useGT } from "gt-react";
 import { ChevronRightIcon } from "lucide-react";
 import { use, type ReactNode } from "react";
 import { cn } from "~/lib/utils";
-import { TimelineRowTimestamp } from "~/components/chat/TimelineRowParts";
-import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
+import { ShimmerText, TimelineRowTimestamp } from "~/components/chat/TimelineRowParts";
+import { TimelineRowCtx, WorkGroupViewCtx } from "~/components/chat/timelineRowContext";
 import type { NotRun } from "./turnSummary";
 
 export const stepHeaderClassName =
@@ -22,6 +22,29 @@ export const stepToggleClassName =
 
 /** The body sits under the name, past the icon. */
 export const stepBodyClassName = "min-w-0 ps-6 select-text";
+
+/** Splits "Read foo.ts" so the verb reads stronger than what it acted on. */
+function VerbLabel({ text }: { text: string }) {
+  const space = text.indexOf(" ");
+  if (space < 0) return text;
+  return (
+    <>
+      {text.slice(0, space)}
+      <span className="text-muted-foreground">{text.slice(space)}</span>
+    </>
+  );
+}
+
+/** Inside a trace, shimmers while running and lets the opening verb read stronger. */
+export function TraceStepLabel({ text, inProgress }: { text: string; inProgress: boolean }) {
+  const groupView = use(WorkGroupViewCtx);
+  if (!groupView) return text;
+  return (
+    <ShimmerText active={inProgress && groupView.live}>
+      <VerbLabel text={text} />
+    </ShimmerText>
+  );
+}
 
 /** Stands where a result would, for a step that never ran. */
 export function NotRunLabel({ id, reason }: { id?: string; reason: NotRun }) {

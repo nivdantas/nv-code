@@ -1,9 +1,13 @@
 /** Cut content says so: a fade where lines leave the right edge, and a button for the rest. */
+import { useSyncLayout } from "@legendapp/list/react";
 import { useGT } from "gt-react";
-import { useState, type ReactNode } from "react";
+import { use, useState, type ComponentProps, type ReactNode } from "react";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
+import { WorkGroupViewCtx } from "~/components/chat/timelineRowContext";
+import { WorkLogDetails } from "~/components/chat/WorkLog";
 import { InlineButton } from "~/components/ui/button";
+import { useStepChoice } from "./useStepChoice";
 
 /** Fades the right edge of a box whose lines are cut there. */
 export const cutLinesClassName = "[mask-image:linear-gradient(to_right,black_92%,transparent)]";
@@ -97,5 +101,37 @@ export function ClampedBody({
         </LinesButton>
       ) : null}
     </>
+  );
+}
+
+/** In a trace a long panel is cut and opened in place; elsewhere it scrolls itself. */
+export function TraceWorkLogDetails({
+  entryId,
+  kind,
+  children,
+}: {
+  entryId: string;
+  kind: NonNullable<ComponentProps<typeof WorkLogDetails>["kind"]>;
+  children: ReactNode;
+}) {
+  const groupView = use(WorkGroupViewCtx);
+  const [showsAll, setShowsAll] = useStepChoice(`${entryId}:all`, false);
+  const syncLayout = useSyncLayout();
+  if (!groupView) {
+    return <WorkLogDetails kind={kind}>{children}</WorkLogDetails>;
+  }
+  return (
+    <WorkLogDetails kind={kind}>
+      <ClampedBody
+        expanded={showsAll}
+        onToggle={() => {
+          groupView.onToggleEntry();
+          setShowsAll(!showsAll);
+          syncLayout();
+        }}
+      >
+        {children}
+      </ClampedBody>
+    </WorkLogDetails>
   );
 }

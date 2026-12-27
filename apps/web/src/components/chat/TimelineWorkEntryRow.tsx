@@ -33,15 +33,7 @@ import {
 } from "@t3tools/client-runtime/work-log/item-detail";
 import { claudeSkillInvocation, commandNotificationLabel } from "@t3tools/shared/toolActivity";
 import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
-import {
-  memo,
-  use,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { memo, use, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   workEntryDisplayIndicatesToolFailure,
   workEntrySignalsSevereFailure,
@@ -89,9 +81,10 @@ import {
   type TimelineRow,
   type TimelineWorkEntry,
 } from "./timelineRowContext";
-import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp, ShimmerText } from "./TimelineRowParts";
+import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp } from "./TimelineRowParts";
 import { useApprovalStepLabel } from "~/nv/trace/useApprovalStepLabel";
-import { ClampedBody } from "~/nv/trace/longContent";
+import { TraceWorkLogDetails } from "~/nv/trace/longContent";
+import { TraceStepLabel } from "~/nv/trace/StepHeader";
 import { useStepChoice } from "~/nv/trace/useStepChoice";
 import {
   failedToolIconClassName,
@@ -448,7 +441,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     : [];
   const groupView = use(WorkGroupViewCtx);
   const [expanded, setExpanded] = useStepChoice(workEntry.id, props.defaultOpen ?? false);
-  const [showsAll, setShowsAll] = useStepChoice(`${workEntry.id}:all`, false);
   const syncLayout = useSyncLayout();
   const labelRef = useRef<HTMLSpanElement>(null);
   const [labelCutOff, setLabelCutOff] = useState(false);
@@ -836,17 +828,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 <ThreadReadLabel label={threadLabel} linked={ctx.threadRef !== null} />
               ) : (
                 threadNames.parts.map((part) =>
-                  typeof part !== "string" ? (
-                    threadLink(part)
-                  ) : groupView && threadNames.parts.length === 1 ? (
-                    <ShimmerText
-                      key="label"
-                      active={workEntry.toolLifecycleStatus === "inProgress" && groupView.live}
-                    >
-                      <VerbLabel text={part} />
-                    </ShimmerText>
+                  typeof part === "string" ? (
+                    threadNames.parts.length === 1 ? (
+                      <TraceStepLabel
+                        key="label"
+                        text={part}
+                        inProgress={workEntry.toolLifecycleStatus === "inProgress"}
+                      />
+                    ) : (
+                      part
+                    )
                   ) : (
-                    part
+                    threadLink(part)
                   ),
                 )
               )}
@@ -982,72 +975,39 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       (expandedBody ||
         showsPlainToolOutput ||
         (workEntry.projectedItem && plainOutput === undefined)) ? (
-        <WorkLogDetails kind={item?.type === "file_change" ? "compact-panel" : "panel"}>
-          <TracePanel
-            clamp={groupView !== null}
-            expanded={showsAll}
-            onToggle={() => {
-              groupView?.onToggleEntry();
-              setShowsAll(!showsAll);
-              syncLayout();
-            }}
-          >
-            {workEntry.projectedItem && plainOutput === undefined ? (
-              <V2ItemInspector
-                projectedItem={workEntry.projectedItem}
-                environmentId={ctx.activeThreadEnvironmentId}
-                cwd={ctx.markdownCwd}
-                workspaceRoot={workspaceRoot}
-                onOpenToolDiff={ctx.onOpenToolDiff}
-                onImageExpand={expandImage}
-                source={ctx.turnItemSource}
-                rowLabel={previewText}
-              />
-            ) : showsPlainToolOutput && workEntry.projectedItem ? (
-              <FetchedToolOutput
-                projectedItem={workEntry.projectedItem}
-                environmentId={ctx.activeThreadEnvironmentId}
-                fileRead={fileRead}
-                cwd={ctx.markdownCwd ?? workspaceRoot}
-                workspaceRoot={workspaceRoot}
-                fallbackBody={plainBody}
-                onImageExpand={expandImage}
-                source={ctx.turnItemSource}
-                showsViewedImage={Boolean(viewedImage)}
-              />
-            ) : (
-              plainBody
-            )}
-          </TracePanel>
-        </WorkLogDetails>
+        <TraceWorkLogDetails
+          entryId={workEntry.id}
+          kind={item?.type === "file_change" ? "compact-panel" : "panel"}
+        >
+          {workEntry.projectedItem && plainOutput === undefined ? (
+            <V2ItemInspector
+              projectedItem={workEntry.projectedItem}
+              environmentId={ctx.activeThreadEnvironmentId}
+              cwd={ctx.markdownCwd}
+              workspaceRoot={workspaceRoot}
+              onOpenToolDiff={ctx.onOpenToolDiff}
+              onImageExpand={expandImage}
+              source={ctx.turnItemSource}
+              rowLabel={previewText}
+            />
+          ) : showsPlainToolOutput && workEntry.projectedItem ? (
+            <FetchedToolOutput
+              projectedItem={workEntry.projectedItem}
+              environmentId={ctx.activeThreadEnvironmentId}
+              fileRead={fileRead}
+              cwd={ctx.markdownCwd ?? workspaceRoot}
+              workspaceRoot={workspaceRoot}
+              fallbackBody={plainBody}
+              onImageExpand={expandImage}
+              source={ctx.turnItemSource}
+              showsViewedImage={Boolean(viewedImage)}
+            />
+          ) : (
+            plainBody
+          )}
+        </TraceWorkLogDetails>
       ) : null}
     </WorkLogRow>
-  );
-}
-
-/** In a trace a long panel is cut and opened in place; elsewhere it scrolls itself. */
-function TracePanel({
-  clamp,
-  children,
-  ...disclosure
-}: {
-  clamp: boolean;
-  expanded: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) {
-  return clamp ? <ClampedBody {...disclosure}>{children}</ClampedBody> : children;
-}
-
-/** Splits "Read foo.ts" so the verb reads stronger than what it acted on. */
-function VerbLabel({ text }: { text: string }) {
-  const space = text.indexOf(" ");
-  if (space < 0) return text;
-  return (
-    <>
-      {text.slice(0, space)}
-      <span className="text-muted-foreground">{text.slice(space)}</span>
-    </>
   );
 }
 
