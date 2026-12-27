@@ -13,18 +13,21 @@ import { useSyncLayout } from "@legendapp/list/react";
 import { cn } from "~/lib/utils";
 import { useTheme } from "../../hooks/useTheme";
 import { useTurnItemDetail } from "../../state/queries";
-import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
+import {
+  CommandOutputPanel,
+  useCommandOutputStreaming,
+} from "~/components/chat/CommandOutputPanel";
 import { CommandOutputText, lastLinesStart } from "./CommandOutputText";
-import { DiffStatLabel } from "./DiffStatLabel";
-import { PierreEntryIcon } from "./PierreEntryIcon";
-import { ShimmerText } from "./TimelineRowParts";
+import { DiffStatLabel } from "~/components/chat/DiffStatLabel";
+import { PierreEntryIcon } from "~/components/chat/PierreEntryIcon";
+import { ShimmerText } from "~/components/chat/TimelineRowParts";
 import {
   TimelineRowActivityCtx,
   TimelineRowCtx,
   WorkGroupViewCtx,
   type TimelineWorkEntry,
-} from "./timelineRowContext";
-import { V2ItemInspector } from "./V2ItemInspector";
+} from "~/components/chat/timelineRowContext";
+import { V2ItemInspector } from "~/components/chat/V2ItemInspector";
 
 const PREVIEW_DIFF_LINES = 8;
 

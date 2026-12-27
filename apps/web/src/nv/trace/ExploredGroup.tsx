@@ -4,14 +4,14 @@ import { ChevronRightIcon } from "lucide-react";
 import { use, useState, type ReactNode, type FocusEvent } from "react";
 import { useSyncLayout } from "@legendapp/list/react";
 import { cn } from "~/lib/utils";
-import { liveWorkEntryLabel } from "./MessagesTimeline.logic";
-import { ShimmerText } from "./TimelineRowParts";
+import { liveWorkEntryLabel } from "~/components/chat/MessagesTimeline.logic";
+import { ShimmerText } from "~/components/chat/TimelineRowParts";
 import {
   TimelineRowActivityCtx,
   TimelineRowCtx,
   WorkGroupViewCtx,
   type TimelineWorkEntry,
-} from "./timelineRowContext";
+} from "~/components/chat/timelineRowContext";
 
 export type TraceListItem =
   | { readonly id: string; readonly explored?: false; readonly entry: TimelineWorkEntry }

@@ -6,7 +6,7 @@ import { useRenderedAppearance } from "../../hooks/useTheme";
 import { getRenderablePatch, useDiffThemeName } from "../../lib/diffRendering";
 import diffThemeCss from "../../lib/diffTheme.css?inline";
 import { PREFERRED_HIGHLIGHTER } from "../../lib/syntaxHighlighting";
-import { DiffWorkerPoolProvider } from "../DiffWorkerPoolProvider";
+import { DiffWorkerPoolProvider } from "~/components/DiffWorkerPoolProvider";
 
 // A snippet rarely ends in a newline, which the renderer would report on both sides.
 const asLines = (text: string | undefined) =>

@@ -41,9 +41,14 @@ import {
 } from "./timelineRowContext";
 import { ProviderStartingIcon } from "./ProviderStartingIcon";
 import { TimelineRowTimestamp, ActivityShimmerOverlay, ShimmerText } from "./TimelineRowParts";
-import { AgentTraceHeader, TraceReasoningStep } from "./AgentTrace";
-import { ExploredGroup, noteTraceFocus, traceListItems, type TraceListItem } from "./ExploredGroup";
-import { isToolCardEntry, ToolCard } from "./ToolCards";
+import { AgentTraceHeader, TraceReasoningStep } from "~/nv/trace/AgentTrace";
+import {
+  ExploredGroup,
+  noteTraceFocus,
+  traceListItems,
+  type TraceListItem,
+} from "~/nv/trace/ExploredGroup";
+import { isToolCardEntry, ToolCard } from "~/nv/trace/ToolCards";
 import { SimpleWorkEntryRow } from "./TimelineWorkEntryRow";
 import { createUpwardScrollDetector } from "./timelineScrollTarget";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";

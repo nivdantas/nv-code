@@ -18,7 +18,7 @@ import { observeResize } from "../../lib/observeResize";
 import { serverEnvironment } from "../../state/server";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentQuery } from "../../state/query";
-import { CommandOutputText, lastLinesStart } from "./CommandOutputText";
+import { CommandOutputText, lastLinesStart } from "~/nv/trace/CommandOutputText";
 import type { TurnItemSource } from "./timelineRowContext";
 import { isPressMove } from "~/lib/pressPointer";
 

@@ -7,15 +7,15 @@ import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { cn } from "~/lib/utils";
 import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import type { TextDirection } from "~/textDirection";
-import { ActivityShimmerOverlay } from "./TimelineRowParts";
-import { failedToolIconClassName } from "./TimelineToolActivityIcon";
-import { ReasoningTraceEntry } from "./TimelineWorkEntryRow";
+import { ActivityShimmerOverlay } from "~/components/chat/TimelineRowParts";
+import { failedToolIconClassName } from "~/components/chat/TimelineToolActivityIcon";
+import { ReasoningTraceEntry } from "~/components/chat/TimelineWorkEntryRow";
 import {
   TimelineRowActivityCtx,
   TimelineRowCtx,
   WorkGroupViewCtx,
   type TimelineWorkEntry,
-} from "./timelineRowContext";
+} from "~/components/chat/timelineRowContext";
 
 const headerClassName =
   "flex min-h-6 min-w-0 max-w-full select-none items-center gap-1.5 rounded-md px-1 text-start text-sm leading-relaxed text-muted-foreground tabular-nums";

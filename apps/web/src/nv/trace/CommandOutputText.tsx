@@ -5,8 +5,8 @@ import { Suspense, use } from "react";
 import { useRenderedAppearance, useTheme } from "../../hooks/useTheme";
 import { useDiffThemeName } from "../../lib/diffRendering";
 import { getSyntaxHighlighterPromise } from "../../lib/syntaxHighlighting";
-import { RenderErrorBoundary } from "../RenderErrorBoundary";
-import { syntaxTokenStyle } from "./HighlightedTokens";
+import { RenderErrorBoundary } from "~/components/RenderErrorBoundary";
+import { syntaxTokenStyle } from "~/components/chat/HighlightedTokens";
 
 const PREVIEW_LINES = 5;
 

@@ -149,7 +149,7 @@ import { threadLinkOrigins } from "./MarkdownThreadLink";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
 import { withToolCallCount } from "@t3tools/client-runtime/work-log/presentation";
-import { AgentTraceHeader } from "./AgentTrace";
+import { AgentTraceHeader } from "~/nv/trace/AgentTrace";
 import {
   WorkGroupSection,
   WorkingTimelineRow,
