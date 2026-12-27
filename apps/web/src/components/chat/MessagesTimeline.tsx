@@ -151,6 +151,7 @@ import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts
 import { withToolCallCount } from "@t3tools/client-runtime/work-log/presentation";
 import { AgentTraceHeader } from "~/nv/trace/AgentTrace";
 import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
+import { useTraceJumps } from "~/nv/trace/useTraceJumps";
 import {
   WorkGroupSection,
   TurnStepRow,
@@ -975,6 +976,34 @@ const ConversationTimeline = memo(function ConversationTimeline({
     null,
   );
   const [timelineScrollNode, setTimelineScrollNode] = useState<HTMLElement | null>(null);
+  useTraceJumps({
+    timelineEntries,
+    rows,
+    listRef,
+    scrollNode: timelineScrollNode,
+    reveal: (entry) => {
+      const runId = timelineTurnFoldRunIdsByEntryId(
+        {
+          timelineEntries,
+          latestRun,
+          runningRunId,
+          isWorking,
+          runlessWorkActive,
+          toolCallVisibility,
+          revealedMessageId,
+          botPresentation: bot !== null,
+        },
+        m,
+      ).get(entry.id);
+      if (runId) setRunFolds((folds) => expandRunFold(folds, runId));
+      const attempt = entry.kind === "work" ? entry.attempt : undefined;
+      if (attempt?.status === "superseded") {
+        setExpandedAttemptIds((previous) => new Set(previous).add(attempt.id));
+      }
+    },
+    openLiveTrace: onToggleWorkGroup,
+    navigate: navigateTimeline,
+  });
   const {
     target: readyCitationRequest,
     positioning: citationPositioning,

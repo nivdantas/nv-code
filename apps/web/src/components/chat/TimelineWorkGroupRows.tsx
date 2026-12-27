@@ -13,7 +13,7 @@ import { observeResize } from "~/lib/observeResize";
 import { tickTextContent } from "~/lib/tickTextContent";
 import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import { T, useGT, useMessages } from "gt-react";
-import { memo, use, useLayoutEffect, useRef, useState } from "react";
+import { memo, use, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { assetMediaActionsSource } from "./ChatMarkdownMedia";
 import { Minimize2Icon } from "lucide-react";
@@ -46,6 +46,7 @@ import { AgentTraceHeader, TraceReasoningStep } from "~/nv/trace/AgentTrace";
 import { ExploredGroup, noteTraceFocus } from "~/nv/trace/ExploredGroup";
 import { EditRunGroup } from "~/nv/trace/EditRunGroup";
 import { useStepSituation } from "~/nv/trace/useStepChoice";
+import { TRACE_REVEAL_EVENT } from "~/nv/trace/useTraceJumps";
 import { traceListItems, type TraceListItem } from "~/nv/trace/traceListItems";
 import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
 import { isToolCardEntry, ToolCard } from "~/nv/trace/ToolCards";
@@ -345,6 +346,20 @@ function ExpandedWorkGroupEntries({
     const content = element.firstElementChild;
     return observeResize(content ? [element, content] : element, updateLayout);
   }, [syncLiveFollow, updateScrollFades]);
+
+  // This list scrolls by itself, so a jump asks it to bring its own step into view.
+  const revealStep = useStableCallback((event: Event) => {
+    const id = (event as CustomEvent<string>).detail;
+    const index = items.findIndex((item) =>
+      item.group ? item.entries.some((entry) => entry.id === id) : item.entry.id === id,
+    );
+    if (index >= 0) void listRef.current?.scrollToIndex({ index, animated: false });
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window listener for trace jumps
+  useEffect(() => {
+    window.addEventListener(TRACE_REVEAL_EVENT, revealStep);
+    return () => window.removeEventListener(TRACE_REVEAL_EVENT, revealStep);
+  }, [revealStep]);
 
   const renderEntry = ({ item }: { item: TraceListItem }) => {
     if (!item.group) {

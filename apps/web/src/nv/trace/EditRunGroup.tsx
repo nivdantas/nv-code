@@ -50,6 +50,7 @@ export function EditRunGroup({
         type="button"
         aria-expanded={open}
         data-scroll-anchor-ignore
+        data-trace-group={entries.map((entry) => entry.id).join(" ")}
         onClick={() => {
           groupView?.onToggleEntry();
           setOpen(!open);

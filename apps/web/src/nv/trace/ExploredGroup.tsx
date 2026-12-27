@@ -86,6 +86,7 @@ export function ExploredGroup({
         type="button"
         aria-expanded={expanded}
         data-scroll-anchor-ignore
+        data-trace-group={entries.map((entry) => entry.id).join(" ")}
         onClick={() => {
           groupView?.onToggleEntry();
           setExpanded(!expanded);
