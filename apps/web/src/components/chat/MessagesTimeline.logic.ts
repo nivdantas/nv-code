@@ -967,6 +967,8 @@ interface TurnFold {
   elapsedMs: number | null;
   /** The fold is a whole run, so the run's checkpoint speaks for it. */
   wholeRun: boolean;
+  /** No woken run is folded into this turn. */
+  singleRun: boolean;
   /** No message that started the run is loaded, so earlier steps may be missing. */
   unknownStart: boolean;
   /** The run's own time, when it is known without looking at the steps. */
@@ -1711,6 +1713,7 @@ function deriveTurnFolds(input: {
       lead: isStoppedTurn ? "stopped" : "worked",
       elapsedMs,
       wholeRun: group.steerSegments.length === 0,
+      singleRun: group.wakeSegments.length === 0,
       unknownStart: group.startBoundary === null,
       runDurationMs:
         input.latestRun?.runId === runId &&
@@ -1753,6 +1756,7 @@ function deriveTurnFolds(input: {
         lead: "continued",
         elapsedMs: segmentMs,
         wholeRun: false,
+        singleRun: false,
         unknownStart: false,
         runDurationMs: null,
         plainLabel: resolve(msg("Continued")),
@@ -2696,8 +2700,8 @@ export function deriveMessagesTimelineRows(
       const partial =
         input.hasMoreHistory === true &&
         turnFold.unknownStart &&
-        turnFold.entryIds.has(input.timelineEntries[0]!.id);
-      const hiddenWork =
+        turnFold.entryIds.has(timelineEntries[0]!.id);
+      const hiddenWorkEntries =
         deferredWorkItemIds.length > 0
           ? []
           : [...turnFold.hiddenEntryIds].flatMap((entryId) => {
@@ -2705,9 +2709,16 @@ export function deriveMessagesTimelineRows(
               return entry?.kind === "work" &&
                 !timelineEntryIsCompaction(entry) &&
                 workEntryIsVisibleInGroup(entry.entry)
-                ? [entry.entry]
+                ? [entry]
                 : [];
             });
+      const hiddenWork = hiddenWorkEntries.map((entry) => entry.entry);
+      // A replaced attempt's work happened, but its failures are not the turn's.
+      const superseded = hiddenWorkEntries.flatMap((entry) =>
+        entry.attempt?.status === "superseded" ? [entry.entry] : [],
+      );
+      // The checkpoint totals used for unloaded steps are one run's, not every woken run's.
+      const oneRunTotals = turnFold.wholeRun && turnFold.singleRun;
       // Hidden tool calls would be missing from the parts, so those settings keep the label.
       const deferredSummary = !summaries
         ? null
@@ -2716,10 +2727,11 @@ export function deriveMessagesTimelineRows(
               runId: turnFold.runId,
               lead: turnFold.lead,
               durationMs: turnFold.runDurationMs,
-              turnDiffSummaries: turnFold.wholeRun ? input.turnDiffSummaries : [],
+              turnDiffSummaries: oneRunTotals ? input.turnDiffSummaries : [],
               entries: hiddenWork,
+              superseded,
             })
-          : deferredWorkItemIds.length > 0 && turnFold.wholeRun
+          : deferredWorkItemIds.length > 0 && oneRunTotals
             ? summarizeDeferredTurn({
                 runId: turnFold.runId,
                 lead: turnFold.lead,
@@ -2752,6 +2764,7 @@ export function deriveMessagesTimelineRows(
                       durationMs: turnFold.elapsedMs,
                       turnDiffSummaries: input.turnDiffSummaries,
                       wholeRun: turnFold.wholeRun,
+                      superseded,
                     }),
                   }
                 : {}),

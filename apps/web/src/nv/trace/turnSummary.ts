@@ -218,12 +218,13 @@ function failureStep({ entry, facts }: { entry: WorkLogEntry; facts: StepFacts }
 
 function findFailure(
   steps: ReadonlyArray<{ entry: WorkLogEntry; facts: StepFacts }>,
+  superseded: ReadonlyArray<WorkLogEntry> = [],
 ): TurnFailure | null {
   // Keyed by what failed, so three tries of one command count once.
   const unresolved = new Map<string, TurnFailure["step"]>();
   let recovered: TurnFailure["step"] | null = null;
   for (const [index, failed] of steps.entries()) {
-    if (!failed.facts.failed) continue;
+    if (!failed.facts.failed || superseded.includes(failed.entry)) continue;
     const step = failureStep(failed);
     if (recoveredLater(steps, index)) recovered = step;
     else {
@@ -315,9 +316,13 @@ export function summarizePartialTurn(input: {
   readonly durationMs: number | null;
   readonly turnDiffSummaries: ReadonlyArray<TurnDiffSummary>;
   readonly entries: ReadonlyArray<WorkLogEntry>;
+  readonly superseded?: ReadonlyArray<WorkLogEntry>;
 }): DeferredTurnSummary | null {
   const totals = summarizeDeferredTurn(input);
-  const found = findFailure(input.entries.map((entry) => ({ entry, facts: factsFor(entry) })));
+  const found = findFailure(
+    input.entries.map((entry) => ({ entry, facts: factsFor(entry) })),
+    input.superseded,
+  );
   const durationMs =
     input.durationMs !== null && input.durationMs >= 1_000 ? input.durationMs : null;
   if (!totals && !found && durationMs === null) return null;
@@ -340,6 +345,8 @@ interface SummaryInput {
    * or one group of a turn that is still split up.
    */
   readonly wholeRun: boolean;
+  /** Steps of replaced attempts: they still count, but their failures are not named. */
+  readonly superseded?: ReadonlyArray<WorkLogEntry>;
 }
 
 // Every finished turn is summed up again on each update while a later one streams.
@@ -370,6 +377,7 @@ export function summarizeTurn(input: SummaryInput): TurnSummary {
     previous.input.durationMs === input.durationMs &&
     previous.input.wholeRun === input.wholeRun &&
     sameItems(previous.input.entries, input.entries) &&
+    sameItems(previous.input.superseded ?? [], input.superseded ?? []) &&
     sameItems(previous.checkpoints, checkpoints)
   ) {
     return previous.summary;
@@ -420,6 +428,6 @@ function computeSummary(input: SummaryInput): TurnSummary {
         ? steps.flatMap(({ entry, facts }) => (facts.kind === "lookup" ? [entry] : []))
         : [],
     thought: steps.some(({ facts }) => facts.kind === "thought"),
-    failure: findFailure(steps),
+    failure: findFailure(steps, input.superseded),
   };
 }

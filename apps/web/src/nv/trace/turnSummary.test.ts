@@ -159,6 +159,14 @@ describe("summarizeTurn failures", () => {
     expect(failure(command(failed, 1), command(passed))?.recovered).toBe(false);
   });
 
+  it("counts a replaced attempt's steps without naming its failures", () => {
+    const replaced = command("vp test", 1);
+    expect(summarize([replaced, command("ls")], { superseded: [replaced] })).toMatchObject({
+      commands: 2,
+      failure: null,
+    });
+  });
+
   it("does not take a retry without a known pass for a recovery", () => {
     const retry = (
       item: { status?: "running" | "completed"; output?: string },

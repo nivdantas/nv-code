@@ -173,7 +173,10 @@ export function useTurnSummaryLine() {
     if (count > 0) parts.push(withCounts("files", text, summary.lineCounts));
     if (summary.failure) parts.push(failurePart(summary.failure));
     const time = duration(summary.durationMs);
-    if (!lead && time !== null) parts.push(plain("time", time));
+    if (!lead && time !== null) {
+      // Alone, a time says nothing about what it timed.
+      parts.push(plain("time", parts.length === 0 ? gt`Worked for ${{ duration: time }}` : time));
+    }
     return join(parts);
   };
 
