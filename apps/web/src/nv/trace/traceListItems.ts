@@ -1,11 +1,13 @@
 import { toolGroupAction } from "@t3tools/client-runtime/work-log/presentation";
 import type { WorkLogEntry } from "~/session-logic";
+import { stepResult } from "./turnSummary";
 
 export type TraceListItem =
-  | { readonly id: string; readonly explored?: false; readonly entry: WorkLogEntry }
+  | { readonly id: string; readonly group?: undefined; readonly entry: WorkLogEntry }
   | {
       readonly id: string;
-      readonly explored: true;
+      /** A run of reads and searches, or of similar edits. */
+      readonly group: "explored" | "edits";
       readonly entries: ReadonlyArray<WorkLogEntry>;
     };
 
@@ -21,7 +23,62 @@ export function explorationKind(entry: WorkLogEntry): "file" | "search" | null {
     : null;
 }
 
-/** Folds each run of reads and searches, with the thoughts between them, into one line. */
+/** The file an edit changed, if it can be folded away: it worked and changed just that one. */
+function groupableEdit(entry: WorkLogEntry) {
+  const item = entry.projectedItem?.item;
+  if (item?.type !== "file_change" || item.status !== "completed") return null;
+  if (stepResult(entry).failed || (entry.changedFiles?.length ?? 0) > 1) return null;
+  const path = item.fileName.replaceAll("\\", "/");
+  const slash = path.lastIndexOf("/");
+  const name = path.slice(slash + 1);
+  const dot = name.lastIndexOf(".");
+  return { path, kind: `${path.slice(0, slash + 1)}*${dot > 0 ? name.slice(dot) : ""}` };
+}
+
+const FEWEST_SIMILAR_EDITS = 3;
+
+/**
+ * Folds edits in a row on different files of one folder and type, with the thoughts between
+ * them, into one line. A failed edit is not one of them, so it stays in sight.
+ */
+function groupEdits(items: ReadonlyArray<TraceListItem>): TraceListItem[] {
+  const grouped: TraceListItem[] = [];
+  let index = 0;
+  while (index < items.length) {
+    const first = items[index]!;
+    const edit = first.group ? null : groupableEdit(first.entry);
+    if (!edit) {
+      grouped.push(first);
+      index += 1;
+      continue;
+    }
+    const paths = new Set([edit.path]);
+    let end = index + 1;
+    for (let next = end; next < items.length; next += 1) {
+      const item = items[next]!;
+      if (item.group) break;
+      if (item.entry.itemType === "reasoning") continue;
+      const other = groupableEdit(item.entry);
+      if (!other || other.kind !== edit.kind || paths.has(other.path)) break;
+      paths.add(other.path);
+      end = next + 1;
+    }
+    if (paths.size < FEWEST_SIMILAR_EDITS) {
+      grouped.push(first);
+      index += 1;
+      continue;
+    }
+    const entries = items.slice(index, end).flatMap((item) => (item.group ? [] : [item.entry]));
+    grouped.push({ id: `edits:${entries[0]!.id}`, group: "edits", entries });
+    index = end;
+  }
+  return grouped;
+}
+
+/**
+ * Folds each run of reads and searches, with the thoughts between them, into one line, and each
+ * run of similar edits into another.
+ */
 export function traceListItems(entries: ReadonlyArray<WorkLogEntry>): TraceListItem[] {
   const items: TraceListItem[] = [];
   let run: WorkLogEntry[] = [];
@@ -31,7 +88,7 @@ export function traceListItems(entries: ReadonlyArray<WorkLogEntry>): TraceListI
     const explored = run.slice(0, last + 1);
     const grouped = explored.filter((entry) => explorationKind(entry) !== null).length >= 2;
     if (grouped) {
-      items.push({ id: `explored:${explored[0]!.id}`, explored: true, entries: explored });
+      items.push({ id: `explored:${explored[0]!.id}`, group: "explored", entries: explored });
     }
     for (const entry of grouped ? run.slice(last + 1) : run) items.push({ id: entry.id, entry });
     run = [];
@@ -45,5 +102,5 @@ export function traceListItems(entries: ReadonlyArray<WorkLogEntry>): TraceListI
     }
   }
   flush();
-  return items;
+  return groupEdits(items);
 }

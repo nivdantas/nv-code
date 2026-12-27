@@ -43,6 +43,7 @@ import { ProviderStartingIcon } from "./ProviderStartingIcon";
 import { TimelineRowTimestamp, ActivityShimmerOverlay, ShimmerText } from "./TimelineRowParts";
 import { AgentTraceHeader, TraceReasoningStep } from "~/nv/trace/AgentTrace";
 import { ExploredGroup, noteTraceFocus } from "~/nv/trace/ExploredGroup";
+import { EditRunGroup } from "~/nv/trace/EditRunGroup";
 import { useStepSituation } from "~/nv/trace/useStepChoice";
 import { traceListItems, type TraceListItem } from "~/nv/trace/traceListItems";
 import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
@@ -340,16 +341,19 @@ function ExpandedWorkGroupEntries({
     return observeResize(content ? [element, content] : element, updateLayout);
   }, [syncLiveFollow, updateScrollFades]);
 
-  const renderEntry = ({ item }: { item: TraceListItem }) =>
-    item.explored ? (
-      <ExploredGroup key={item.id} id={item.id} entries={item.entries}>
+  const renderEntry = ({ item }: { item: TraceListItem }) => {
+    if (!item.group) {
+      return <TraceStep key={item.id} entry={item.entry} workspaceRoot={workspaceRoot} />;
+    }
+    const Group = item.group === "explored" ? ExploredGroup : EditRunGroup;
+    return (
+      <Group key={item.id} id={item.id} entries={item.entries}>
         {item.entries.map((entry) => (
           <TraceStep key={entry.id} entry={entry} workspaceRoot={workspaceRoot} />
         ))}
-      </ExploredGroup>
-    ) : (
-      <TraceStep key={item.id} entry={item.entry} workspaceRoot={workspaceRoot} />
+      </Group>
     );
+  };
 
   const updateExpandedContentHeight = () => {
     const state = listRef.current?.getState();
@@ -443,12 +447,13 @@ export function TurnStepRow({ row }: { row: Extract<MessagesTimelineRow, { kind:
   const step = (entry: TimelineWorkEntry) => (
     <TraceStep key={entry.id} entry={entry} workspaceRoot={ctx.workspaceRoot} />
   );
+  const Group = row.step!.group === "edits" ? EditRunGroup : ExploredGroup;
   return (
     <WorkGroupViewCtx value={groupView}>
-      {row.step!.explored ? (
-        <ExploredGroup key={row.id} id={row.id} entries={row.groupedEntries}>
+      {row.step!.group ? (
+        <Group key={row.id} id={row.id} entries={row.groupedEntries}>
           {row.groupedEntries.map(step)}
-        </ExploredGroup>
+        </Group>
       ) : (
         step(row.groupedEntries[0]!)
       )}
@@ -457,8 +462,7 @@ export function TurnStepRow({ row }: { row: Extract<MessagesTimelineRow, { kind:
 }
 
 const traceItemKey = (item: TraceListItem) => item.id;
-const traceItemType = (item: TraceListItem) =>
-  item.explored ? "explored" : toolStepKind(item.entry);
+const traceItemType = (item: TraceListItem) => item.group ?? toolStepKind(item.entry);
 
 function TraceStep({
   entry,

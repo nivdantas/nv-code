@@ -649,7 +649,7 @@ type MessagesTimelineRowContent =
       isExpandedToolGroup: boolean;
       /** One step of an opened turn: a single entry, or a folded run of them. */
       step?: {
-        readonly explored: boolean;
+        readonly group: "explored" | "edits" | undefined;
         /** Failed entries of this row that a later step of the turn made up for. */
         readonly recovered: ReadonlyArray<string>;
         /** The entries of the same run of work that viewed an image, for the gallery. */
@@ -2930,16 +2930,16 @@ export function deriveMessagesTimelineRows(
             groupedEntries.map((entry, offset) => [entry, timelineEntries[index + offset]!.id]),
           );
           for (const item of traceListItems(visibleGroupedEntries)) {
-            const entries = item.explored ? [...item.entries] : [item.entry];
+            const entries = item.group ? [...item.entries] : [item.entry];
             const id = entryIds.get(entries[0]!)!;
             nextRows.push({
               kind: "work",
-              id: item.explored ? `explored:${id}` : id,
+              id: item.group ? `${item.group}:${id}` : id,
               createdAt: entries[0]!.createdAt,
               groupedEntries: entries,
               isExpandedToolGroup: false,
               step: {
-                explored: item.explored === true,
+                group: item.group,
                 galleryEntries,
                 recovered: entries.flatMap((entry) =>
                   recoveredIds.has(entry.id) ? [entry.id] : [],
@@ -3878,7 +3878,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.isExpandedToolGroup === bw.isExpandedToolGroup &&
         a.live === bw.live &&
         a.displayLabel === bw.displayLabel &&
-        a.step?.explored === bw.step?.explored &&
+        a.step?.group === bw.step?.group &&
         a.step?.recovered.join() === bw.step?.recovered.join() &&
         sameWorkEntries(a.step?.galleryEntries ?? [], bw.step?.galleryEntries ?? []) &&
         sameWorkEntries(a.groupedEntries, bw.groupedEntries)
