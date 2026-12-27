@@ -801,8 +801,14 @@ async function cmdMcpInstall(args) {
   const p = MCP_PRESETS[preset];
   if (!p) die(`unknown server "${preset}". Known: ${Object.keys(MCP_PRESETS).join(', ')}.`);
   if (!['cursor', 'claude'].includes(o.editor)) die('--editor must be cursor or claude.');
-  if (p.needsUrl && !/^https?:\/\/\S+$/.test(o.url || '')) {
-    die(`${preset} needs --url with the MCP endpoint (for n8n: https://<host>/mcp-server/http).`);
+  if (p.needsUrl) {
+    let url = null;
+    if (/^https?:\/\/\S+$/.test(o.url || '')) { try { url = new URL(o.url); } catch {} }
+    if (!url) die(`${preset} needs --url with the MCP endpoint (for n8n: https://<host>/mcp-server/http).`);
+    // The token check below sends the token to this URL before mcp-remote can refuse it.
+    if (url.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+      die('--url must use https, or the token would travel unencrypted (http is only for this machine).');
+    }
   }
   if (o.secret && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(o.secret)) die('--secret must be a variable name.');
   o.secret = o.secret || p.secret;
