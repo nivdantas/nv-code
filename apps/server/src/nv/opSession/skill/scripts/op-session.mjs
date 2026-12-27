@@ -43,6 +43,7 @@ const STOP_HELP = [
 // ---------------------------------------------------------------- utilities --
 
 const say = (m) => process.stderr.write(`op-session: ${m}\n`);
+/** @returns {never} */
 function die(msg, code = EXIT.USAGE) { say(msg); process.exit(code); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -60,6 +61,7 @@ function which(bin) {
   return null;
 }
 
+/** @type {string | null} */
 let heldLock = null;
 process.on('exit', () => { if (heldLock) { try { fs.unlinkSync(heldLock); } catch {} } });
 
@@ -141,6 +143,13 @@ function paths(id) {
 // Sends one request. `onFrame` is called for each reply frame; the first value
 // it returns (other than undefined) resolves the promise.
 // `onConnect(conn)` runs after the request line is sent (used to stream stdin).
+/**
+ * @param {string} sock
+ * @param {object} req
+ * @param {{ onFrame?: (msg: any) => any, timeoutMs?: number,
+ *   onConnect?: (conn: net.Socket) => void }} [options]
+ * @returns {Promise<any>}
+ */
 function request(sock, req, { onFrame, timeoutMs, onConnect } = {}) {
   return new Promise((resolve, reject) => {
     const conn = net.connect(sock);
@@ -304,7 +313,7 @@ async function ensureSession(env) {
       if (exited) break;
       await sleep(400);
     }
-    if (!exited) { try { process.kill(-child.pid, 'SIGTERM'); } catch {} }
+    if (!exited) { try { process.kill(-/** @type {number} */ (child.pid), 'SIGTERM'); } catch {} }
 
     let tail = '';
     try { tail = fs.readFileSync(p.log, 'utf8').trim().split('\n').slice(-8).join('\n'); } catch {}
@@ -340,7 +349,7 @@ function makeMasker(secrets) {
   };
 }
 
-function serve([sock, idleArg, maxArg]) {
+function serve(/** @type {string[]} */ [sock, idleArg, maxArg]) {
   const log = (m) => process.stderr.write(`op-session[server]: ${m}\n`);
   if (!sock || !process.env.OP_SESSION_BASELINE) {
     die('"serve" is internal. Use "op-session start <environment>".');
@@ -367,7 +376,9 @@ function serve([sock, idleArg, maxArg]) {
 
   // Commands run in their own process groups, so they outlive this process unless we end them.
   const running = new Set(); // pids (= process group ids) of unfinished commands
+  /** @type {number[] | null} */
   let ending = null; // the groups being ended by "stop" or a signal
+  /** @type {net.Socket | null} */
   let stopConn = null; // the "stop" request, answered once they are gone
   let exiting = false;
   const signalGroups = (groups, sig) => {
@@ -446,6 +457,7 @@ function serve([sock, idleArg, maxArg]) {
     conn.on('error', () => {});
     let buf = '';
     let handled = false;
+    /** @type {((msg: any) => void) | null} */
     let onInput = null; // set for a "run" with stdin: receives the frames after the request
     const drainInput = () => {
       let j;
@@ -552,7 +564,7 @@ function runnerFor(script) {
   die(`don't know how to run ${script}. Use .js/.mjs/.ts/.py/.sh/.rb, or make it executable with a shebang.`);
 }
 
-async function cmdJob(args) {
+async function cmdJob(/** @type {string[]} */ args) {
   let dryOnly = false;
   while (args[0] && args[0].startsWith('--')) {
     const flag = args.shift();
@@ -589,7 +601,7 @@ async function cmdJob(args) {
 
 // ----------------------------------------------------------------- commands --
 
-async function cmdStatus([arg]) {
+async function cmdStatus(/** @type {string[]} */ [arg]) {
   const env = resolveEnv(arg);
   const info = await ping(paths(env.id).sock);
   if (!info) { console.log('not running'); return 1; }
@@ -597,7 +609,7 @@ async function cmdStatus([arg]) {
   return 0;
 }
 
-async function cmdStop([arg]) {
+async function cmdStop(/** @type {string[]} */ [arg]) {
   ensureDirs();
   const socks = arg === '--all'
     ? fs.readdirSync(RUN_DIR).filter((f) => f.endsWith('.sock')).map((f) => path.join(RUN_DIR, f))
@@ -633,7 +645,7 @@ async function cmdList() {
   return 0;
 }
 
-function cmdAdd([name, id]) {
+function cmdAdd(/** @type {string[]} */ [name, id]) {
   if (!name || !id) die('usage: op-session add <name> <ENVIRONMENT_ID>');
   if (!NAME_RE.test(name)) die('the name may only use letters, digits, ".", "_" and "-".');
   if (!ID_RE.test(id)) die(`"${id}" is not an Environment ID (26 lowercase letters and digits). Get it from: ${HOW_TO_GET_ID}`);
@@ -644,7 +656,7 @@ function cmdAdd([name, id]) {
   return 0;
 }
 
-function cmdRemove([name]) {
+function cmdRemove(/** @type {string[]} */ [name]) {
   const map = parseEnvFile(USER_ENVS);
   if (!map.delete(name)) die(`"${name}" is not in ${USER_ENVS}.`);
   writeUserEnvs(map);
@@ -652,7 +664,7 @@ function cmdRemove([name]) {
   return 0;
 }
 
-async function cmdVars([arg]) {
+async function cmdVars(/** @type {string[]} */ [arg]) {
   const env = resolveEnv(arg);
   await ensureSession(env);
   const r = await request(paths(env.id).sock, { op: 'vars' }, { timeoutMs: 3000 });
@@ -660,7 +672,7 @@ async function cmdVars([arg]) {
   return 0;
 }
 
-async function cmdRun(args) {
+async function cmdRun(/** @type {string[]} */ args) {
   let stdin = false;
   while (args[0] && args[0].startsWith('--') && args[0] !== '--') {
     const flag = args.shift();
@@ -777,11 +789,11 @@ function readJson(file) {
   }
 }
 
-async function cmdMcpInstall(args) {
+async function cmdMcpInstall(/** @type {string[]} */ args) {
   const o = { editor: 'cursor', project: false, force: false, test: true, print: false };
   const pos = [];
   while (args.length) {
-    const a = args.shift();
+    const a = /** @type {string} */ (args.shift()); // the loop checked there is one
     const val = () => args.shift() || die(`${a} needs a value`);
     if (a === '--editor') o.editor = val();
     else if (a === '--url') o.url = val();
@@ -802,6 +814,7 @@ async function cmdMcpInstall(args) {
   if (!p) die(`unknown server "${preset}". Known: ${Object.keys(MCP_PRESETS).join(', ')}.`);
   if (!['cursor', 'claude'].includes(o.editor)) die('--editor must be cursor or claude.');
   if (p.needsUrl) {
+    /** @type {URL | null} */
     let url = null;
     if (/^https?:\/\/\S+$/.test(o.url || '')) { try { url = new URL(o.url); } catch {} }
     if (!url) die(`${preset} needs --url with the MCP endpoint (for n8n: https://<host>/mcp-server/http).`);
@@ -821,7 +834,11 @@ async function cmdMcpInstall(args) {
   if (o.print) { console.log(JSON.stringify({ [o.name]: entry }, null, 2)); return 0; }
 
   // Where it goes, and refuse to replace an existing entry by accident.
-  let file = null; let config = null;
+  // Both are set for Cursor only, the one branch that reads them.
+  /** @type {any} */
+  let file = null;
+  /** @type {any} */
+  let config = null;
   if (o.editor === 'cursor') {
     file = o.project ? path.resolve('.cursor', 'mcp.json') : path.join(os.homedir(), '.cursor', 'mcp.json');
     config = readJson(file);
