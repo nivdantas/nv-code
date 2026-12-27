@@ -33,7 +33,15 @@ import {
 } from "@t3tools/client-runtime/work-log/item-detail";
 import { claudeSkillInvocation, commandNotificationLabel } from "@t3tools/shared/toolActivity";
 import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
-import { memo, use, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  memo,
+  use,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
   workEntryDisplayIndicatesToolFailure,
   workEntrySignalsSevereFailure,
@@ -83,6 +91,8 @@ import {
 } from "./timelineRowContext";
 import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp, ShimmerText } from "./TimelineRowParts";
 import { useApprovalStepLabel } from "~/nv/trace/useApprovalStepLabel";
+import { ClampedBody } from "~/nv/trace/longContent";
+import { useStepChoice } from "~/nv/trace/useStepChoice";
 import {
   failedToolIconClassName,
   toolIconAcceptsTint,
@@ -339,6 +349,8 @@ type WorkEntryRowProps = {
   workspaceRoot: string | undefined;
   displayLabel?: string | undefined;
   groupAnchorKey?: string;
+  /** Open until the reader says otherwise, as a failed step of a trace is. */
+  defaultOpen?: boolean;
 };
 
 /** The threads a row names: what a notice is about, who answered, or what a tool call acted on. */
@@ -435,9 +447,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     ? rowRelatedThreads(workEntry.projectedItem?.item, ctx.activeThreadEnvironmentId)
     : [];
   const groupView = use(WorkGroupViewCtx);
-  const expandedEntries =
-    groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
-  const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
+  const [expanded, setExpanded] = useStepChoice(workEntry.id, props.defaultOpen ?? false);
+  const [showsAll, setShowsAll] = useStepChoice(`${workEntry.id}:all`, false);
   const syncLayout = useSyncLayout();
   const labelRef = useRef<HTMLSpanElement>(null);
   const [labelCutOff, setLabelCutOff] = useState(false);
@@ -445,8 +456,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     const next = !expanded;
     if (groupView) groupView.onToggleEntry();
     else if (groupAnchorKey !== undefined) ctx.onToggleWorkEntry(groupAnchorKey);
-    if (next) expandedEntries.add(workEntry.id);
-    else expandedEntries.delete(workEntry.id);
     if (!next && workEntry.projectedItem?.item.type === "file_change") setLabelCutOff(false);
     setExpanded(next);
     syncLayout();
@@ -970,12 +979,16 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         showsPlainToolOutput ||
         (workEntry.projectedItem && plainOutput === undefined)) ? (
         <WorkLogDetails kind={item?.type === "file_change" ? "compact-panel" : "panel"}>
-          {workEntry.projectedItem && plainOutput === undefined ? (
-            <div
-              className={cn(
-                groupView && item?.type === "dynamic_tool" && "rounded-lg border border-border p-2",
-              )}
-            >
+          <TracePanel
+            clamp={groupView !== null}
+            expanded={showsAll}
+            onToggle={() => {
+              groupView?.onToggleEntry();
+              setShowsAll(!showsAll);
+              syncLayout();
+            }}
+          >
+            {workEntry.projectedItem && plainOutput === undefined ? (
               <V2ItemInspector
                 projectedItem={workEntry.projectedItem}
                 environmentId={ctx.activeThreadEnvironmentId}
@@ -986,26 +999,40 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 source={ctx.turnItemSource}
                 rowLabel={previewText}
               />
-            </div>
-          ) : showsPlainToolOutput && workEntry.projectedItem ? (
-            <FetchedToolOutput
-              projectedItem={workEntry.projectedItem}
-              environmentId={ctx.activeThreadEnvironmentId}
-              fileRead={fileRead}
-              cwd={ctx.markdownCwd ?? workspaceRoot}
-              workspaceRoot={workspaceRoot}
-              fallbackBody={plainBody}
-              onImageExpand={expandImage}
-              source={ctx.turnItemSource}
-              showsViewedImage={Boolean(viewedImage)}
-            />
-          ) : (
-            plainBody
-          )}
+            ) : showsPlainToolOutput && workEntry.projectedItem ? (
+              <FetchedToolOutput
+                projectedItem={workEntry.projectedItem}
+                environmentId={ctx.activeThreadEnvironmentId}
+                fileRead={fileRead}
+                cwd={ctx.markdownCwd ?? workspaceRoot}
+                workspaceRoot={workspaceRoot}
+                fallbackBody={plainBody}
+                onImageExpand={expandImage}
+                source={ctx.turnItemSource}
+                showsViewedImage={Boolean(viewedImage)}
+              />
+            ) : (
+              plainBody
+            )}
+          </TracePanel>
         </WorkLogDetails>
       ) : null}
     </WorkLogRow>
   );
+}
+
+/** In a trace a long panel is cut and opened in place; elsewhere it scrolls itself. */
+function TracePanel({
+  clamp,
+  children,
+  ...disclosure
+}: {
+  clamp: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return clamp ? <ClampedBody {...disclosure}>{children}</ClampedBody> : children;
 }
 
 /** Splits "Read foo.ts" so the verb reads stronger than what it acted on. */

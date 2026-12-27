@@ -144,7 +144,8 @@ export const TimelineRowActivityCtx = createContext<TimelineRowActivityState>(nu
 
 export interface WorkGroupViewState {
   scrollPositions: Map<string, WorkGroupScrollAnchor>;
-  expandedEntries: Set<string>;
+  /** What the reader opened or closed, by step id. A step without a choice takes its default. */
+  stepChoices: Map<string, boolean>;
 }
 
 /** One image the group's agent viewed; `item` is null until its URL resolves. */
@@ -159,6 +160,8 @@ export const WorkGroupViewCtx = createContext<{
   onToggleEntry: () => void;
   /** The group belongs to the running turn, so its unfinished rows may animate. */
   live: boolean;
+  /** Failed steps that a later step put right. */
+  recovered?: ReadonlySet<string>;
 } | null>(null);
 
 export type TimelineWorkEntry = Extract<

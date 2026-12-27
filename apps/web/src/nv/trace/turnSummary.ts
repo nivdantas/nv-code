@@ -52,6 +52,8 @@ interface StepFacts {
   readonly kind: "command" | "edit" | "lookup" | "tool" | "thought" | null;
   readonly failed: boolean;
   readonly declined: boolean;
+  /** A search or comparison that exited 1. */
+  readonly noMatch?: boolean;
   readonly command?: { readonly parsed: ParsedCommand; readonly name: string };
   readonly files: ReadonlyArray<string>;
   /** Absent when the provider reports none. */
@@ -85,12 +87,14 @@ function readStep(entry: WorkLogEntry): StepFacts {
       (item?.type === "command_execution" && (item.exitCode ?? 0) !== 0));
   const commandText = item?.type === "command_execution" ? item.input : entry.command;
   let command: StepFacts["command"];
+  let noMatch = false;
   if (commandText?.trim()) {
     const text = commandDisplayText(commandText);
     const parsed = parseCommand(text);
     command = { parsed, name: commandName(parsed, text) };
     if (item?.type === "command_execution" && item.exitCode === 1 && parsed.exitOneIsNoMatch) {
       failed = false;
+      noMatch = true;
     }
   }
   const kind =
@@ -121,6 +125,7 @@ function readStep(entry: WorkLogEntry): StepFacts {
     failed,
     declined,
     files,
+    ...(noMatch ? { noMatch } : {}),
     ...(command ? { command } : {}),
     ...(lineCounts ? { lineCounts } : {}),
   };
@@ -134,6 +139,37 @@ function factsFor(entry: WorkLogEntry): StepFacts {
   }
   return facts;
 }
+
+/** Whether a step failed, or is a search that found nothing. */
+export function stepResult(entry: WorkLogEntry): {
+  readonly failed: boolean;
+  readonly noMatch: boolean;
+} {
+  const { failed, noMatch = false } = factsFor(entry);
+  return { failed, noMatch };
+}
+
+/** The failed steps a later one made up for. */
+export function recoveredStepIds(entries: ReadonlyArray<WorkLogEntry>): ReadonlySet<string> {
+  const steps = entries.map((entry) => ({ entry, facts: factsFor(entry) }));
+  return new Set(
+    steps.flatMap((step, index) =>
+      step.facts.failed && recoveredLater(steps, index) ? [step.entry.id] : [],
+    ),
+  );
+}
+
+const recoveredLater = (
+  steps: ReadonlyArray<{ entry: WorkLogEntry; facts: StepFacts }>,
+  index: number,
+) =>
+  steps.some(
+    (later, laterIndex) =>
+      laterIndex > index &&
+      !later.facts.failed &&
+      !later.facts.declined &&
+      recovers(steps[index]!, later),
+  );
 
 const toolName = (entry: WorkLogEntry) =>
   entry.structuredPayload?.type === "dynamic_tool"
@@ -176,15 +212,8 @@ function findFailure(
   let recovered: TurnFailure["step"] | null = null;
   for (const [index, failed] of steps.entries()) {
     if (!failed.facts.failed) continue;
-    const passedLater = steps.some(
-      (later, laterIndex) =>
-        laterIndex > index &&
-        !later.facts.failed &&
-        !later.facts.declined &&
-        recovers(failed, later),
-    );
     const step = failureStep(failed);
-    if (passedLater) recovered = step;
+    if (recoveredLater(steps, index)) recovered = step;
     else {
       const key =
         step.kind === "command"

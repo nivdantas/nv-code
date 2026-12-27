@@ -2,7 +2,8 @@ import { BrainIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { StepHeader, stepBodyClassName, stepHeaderClassName } from "./StepHeader";
 import { part, plural, useGT, useMessages } from "gt-react";
 import * as DateTime from "effect/DateTime";
-import { memo, use, useState, type ReactNode } from "react";
+import { memo, use, type ReactNode } from "react";
+import { useStepChoice, useStepSituation } from "./useStepChoice";
 import { useSyncLayout } from "@legendapp/list/react";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { cn } from "~/lib/utils";
@@ -11,12 +12,7 @@ import type { TextDirection } from "~/textDirection";
 import { ActivityShimmerOverlay, ShimmerText } from "~/components/chat/TimelineRowParts";
 import { failedToolIconClassName } from "~/components/chat/TimelineToolActivityIcon";
 import { ReasoningTraceEntry } from "~/components/chat/TimelineWorkEntryRow";
-import {
-  TimelineRowActivityCtx,
-  TimelineRowCtx,
-  WorkGroupViewCtx,
-  type TimelineWorkEntry,
-} from "~/components/chat/timelineRowContext";
+import { WorkGroupViewCtx, type TimelineWorkEntry } from "~/components/chat/timelineRowContext";
 
 const headerClassName =
   "flex min-h-6 min-w-0 max-w-full select-none items-center gap-1.5 rounded-md px-1 text-start text-sm leading-relaxed text-muted-foreground tabular-nums";
@@ -138,17 +134,12 @@ export const TraceReasoningStep = memo(function TraceReasoningStep({
 }: {
   readonly entry: TimelineWorkEntry;
 }) {
-  const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
-  const ctx = use(TimelineRowCtx);
   const groupView = use(WorkGroupViewCtx);
   const syncLayout = useSyncLayout();
   const gt = useGT();
   const m = useMessages();
-  const expandedEntries =
-    groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
-  const [expanded, setExpanded] = useState(() => expandedEntries.has(entry.id));
-  const isStreaming =
-    isWorking && entry.runId === latestRunId && entry.toolLifecycleStatus === "inProgress";
+  const { running: isStreaming, openByDefault } = useStepSituation(entry, "thought");
+  const [expanded, setExpanded] = useStepChoice(entry.id, openByDefault);
   const item = entry.projectedItem?.item;
   const elapsed =
     item?.startedAt && item.completedAt
@@ -172,8 +163,6 @@ export const TraceReasoningStep = memo(function TraceReasoningStep({
         data-scroll-anchor-ignore
         onClick={() => {
           groupView?.onToggleEntry();
-          if (expanded) expandedEntries.delete(entry.id);
-          else expandedEntries.add(entry.id);
           setExpanded(!expanded);
           syncLayout();
         }}

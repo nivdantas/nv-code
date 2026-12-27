@@ -11,6 +11,13 @@ import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
 export const stepHeaderClassName =
   "group/timeline-row relative flex min-h-7 w-full min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-md px-0.5 text-start text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70";
 
+/**
+ * The disclosure of a header that also has its own buttons: it covers the whole line, so those
+ * buttons sit beside it rather than inside it.
+ */
+export const stepToggleClassName =
+  "absolute inset-0 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70";
+
 /** The body sits under the name, past the icon. */
 export const stepBodyClassName = "min-w-0 ps-6 select-text";
 
@@ -19,6 +26,7 @@ export function StepHeader({
   name,
   detail,
   status,
+  action,
   createdAt,
   expanded,
 }: {
@@ -26,6 +34,7 @@ export function StepHeader({
   name: ReactNode;
   detail?: ReactNode;
   status?: ReactNode;
+  action?: ReactNode;
   createdAt: string;
   expanded: boolean;
 }) {
@@ -44,6 +53,7 @@ export function StepHeader({
       </span>
       {status}
       <TimelineRowTimestamp createdAt={createdAt} timestampFormat={timestampFormat} />
+      {action}
       <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">
         <ChevronRightIcon
           className={cn(

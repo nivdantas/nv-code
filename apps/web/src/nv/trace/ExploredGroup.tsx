@@ -12,6 +12,7 @@ import {
   WorkGroupViewCtx,
   type TimelineWorkEntry,
 } from "~/components/chat/timelineRowContext";
+import { useStepChoice } from "./useStepChoice";
 
 let lastTraceFocus: Element | null = null;
 export function noteTraceFocus(event: FocusEvent) {
@@ -34,11 +35,11 @@ export function ExploredGroup({
   const locale = useLocale();
   const m = useMessages();
   const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
-  const expandedEntries =
-    groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
+  const choices = (groupView?.state ?? ctx.workGroupViewState).stepChoices;
   // A step the reader opened before it was grouped must not disappear into a closed group.
-  const [expanded, setExpanded] = useState(
-    () => expandedEntries.has(id) || entries.some((entry) => expandedEntries.has(entry.id)),
+  const [expanded, setExpanded] = useStepChoice(
+    id,
+    entries.some((entry) => choices.get(entry.id) === true),
   );
   // Folding a focused step removes it, so the group that replaces it takes the focus.
   const [focusGroup] = useState(() => {
@@ -86,10 +87,6 @@ export function ExploredGroup({
         data-scroll-anchor-ignore
         onClick={() => {
           groupView?.onToggleEntry();
-          if (expanded) {
-            expandedEntries.delete(id);
-            for (const entry of entries) expandedEntries.delete(entry.id);
-          } else expandedEntries.add(id);
           setExpanded(!expanded);
           syncLayout();
         }}

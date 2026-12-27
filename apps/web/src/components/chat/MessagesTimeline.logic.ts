@@ -64,6 +64,7 @@ import {
 import { type ChatMessage, type ProposedPlan, type TurnDiffSummary } from "../../types";
 import { withoutApprovedRequests } from "~/nv/trace/approvals";
 import { traceListItems } from "~/nv/trace/traceListItems";
+import { recoveredStepIds } from "~/nv/trace/turnSummary";
 import {
   summarizeDeferredTurn,
   summarizeTurn,
@@ -646,9 +647,11 @@ type MessagesTimelineRowContent =
       createdAt: string;
       groupedEntries: WorkLogEntry[];
       isExpandedToolGroup: boolean;
-      /** One step of an opened turn: a single entry, or an explored run of reads and searches. */
+      /** One step of an opened turn: a single entry, or a folded run of them. */
       step?: {
         readonly explored: boolean;
+        /** Failed entries of this row that a later step of the turn made up for. */
+        readonly recovered: ReadonlyArray<string>;
         /** The entries of the same run of work that viewed an image, for the gallery. */
         readonly galleryEntries: ReadonlyArray<WorkLogEntry>;
       };
@@ -2291,9 +2294,18 @@ export function deriveMessagesTimelineRows(
   // An opened turn or superseded attempt shows its work as one row per step.
   const openedStepIds = new Set<string>();
   const guideEntryIds = new Set<string>();
+  const recoveredIds = new Set<string>();
+  const openSteps = (hiddenEntryIds: Iterable<string>) => {
+    const ids = new Set(hiddenEntryIds);
+    for (const id of ids) openedStepIds.add(id);
+    const steps = timelineEntries.flatMap((entry) =>
+      entry.kind === "work" && ids.has(entry.id) ? [entry.entry] : [],
+    );
+    for (const id of recoveredStepIds(steps)) recoveredIds.add(id);
+  };
   for (const fold of foldsByAnchorEntryId.values()) {
     if (!input.expandedRunIds?.has(fold.runId)) continue;
-    for (const entryId of fold.hiddenEntryIds) openedStepIds.add(entryId);
+    openSteps(fold.hiddenEntryIds);
     // The whole stretch, so an event between two steps does not break the line.
     const from = timelineEntries.findIndex((entry) => entry.id === fold.guideEntryIds[0]);
     if (from < 0) continue;
@@ -2302,7 +2314,7 @@ export function deriveMessagesTimelineRows(
   }
   for (const fold of supersededFoldsByAnchorEntryId.values()) {
     if (!input.expandedAttemptIds?.has(fold.attemptId)) continue;
-    for (const entryId of fold.hiddenEntryIds) openedStepIds.add(entryId);
+    openSteps(fold.hiddenEntryIds);
   }
   const collapsedSupersededEntryIds = new Set<string>();
   for (const fold of supersededFoldsByAnchorEntryId.values()) {
@@ -2926,7 +2938,13 @@ export function deriveMessagesTimelineRows(
               createdAt: entries[0]!.createdAt,
               groupedEntries: entries,
               isExpandedToolGroup: false,
-              step: { explored: item.explored === true, galleryEntries },
+              step: {
+                explored: item.explored === true,
+                galleryEntries,
+                recovered: entries.flatMap((entry) =>
+                  recoveredIds.has(entry.id) ? [entry.id] : [],
+                ),
+              },
             });
           }
         } else if (latestActiveToolEntry !== undefined) {
@@ -3861,6 +3879,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.live === bw.live &&
         a.displayLabel === bw.displayLabel &&
         a.step?.explored === bw.step?.explored &&
+        a.step?.recovered.join() === bw.step?.recovered.join() &&
         sameWorkEntries(a.step?.galleryEntries ?? [], bw.step?.galleryEntries ?? []) &&
         sameWorkEntries(a.groupedEntries, bw.groupedEntries)
       );

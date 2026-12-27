@@ -4,7 +4,7 @@ import type { TimelineEntry, WorkLogEntry } from "~/session-logic";
 function asksAbout(approval: WorkLogEntry, step: WorkLogEntry): boolean {
   const request = approval.projectedItem?.item ?? approval.structuredPayload;
   const item = step.projectedItem?.item ?? step.structuredPayload;
-  if (request?.type !== "approval_request" || !item || step.runId !== approval.runId) return false;
+  if (request?.type !== "approval_request" || !item) return false;
   // Claude and Codex file the request under the tool call it gates.
   const nativeId = request.nativeItemRef?.nativeId;
   if (nativeId && item.nativeItemRef?.nativeId === nativeId) return true;
@@ -22,18 +22,25 @@ export function withoutApprovedRequests(
   entries: ReadonlyArray<TimelineEntry>,
 ): ReadonlyArray<TimelineEntry> {
   if (!entries.some(isAnsweredApproval)) return entries;
-  const steps = entries.flatMap((entry) =>
-    entry.kind === "work" && entry.entry.itemType !== "approval_request" ? [entry.entry] : [],
-  );
+  const stepsByRun = new Map<WorkLogEntry["runId"], WorkLogEntry[]>();
+  for (const entry of entries) {
+    if (entry.kind !== "work" || entry.entry.itemType === "approval_request") continue;
+    const run = stepsByRun.get(entry.entry.runId);
+    if (run) run.push(entry.entry);
+    else stepsByRun.set(entry.entry.runId, [entry.entry]);
+  }
   return entries.filter((entry) => {
     if (!isAnsweredApproval(entry)) return true;
     const approval = entry.entry;
     // A withdrawn request reads as cancelled, so a step that then completed was let through.
-    return !steps.some(
-      (step) =>
-        asksAbout(approval, step) &&
-        (approval.toolLifecycleStatus === "completed" || step.toolLifecycleStatus === "completed"),
-    );
+    return !stepsByRun
+      .get(approval.runId)
+      ?.some(
+        (step) =>
+          asksAbout(approval, step) &&
+          (approval.toolLifecycleStatus === "completed" ||
+            step.toolLifecycleStatus === "completed"),
+      );
   });
 }
 

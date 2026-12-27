@@ -43,6 +43,7 @@ import { ProviderStartingIcon } from "./ProviderStartingIcon";
 import { TimelineRowTimestamp, ActivityShimmerOverlay, ShimmerText } from "./TimelineRowParts";
 import { AgentTraceHeader, TraceReasoningStep } from "~/nv/trace/AgentTrace";
 import { ExploredGroup, noteTraceFocus } from "~/nv/trace/ExploredGroup";
+import { useStepSituation } from "~/nv/trace/useStepChoice";
 import { traceListItems, type TraceListItem } from "~/nv/trace/traceListItems";
 import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
 import { isToolCardEntry, ToolCard } from "~/nv/trace/ToolCards";
@@ -353,8 +354,8 @@ function ExpandedWorkGroupEntries({
   const updateExpandedContentHeight = () => {
     const state = listRef.current?.getState();
     let height = 0;
-    for (const entryId of viewState.expandedEntries) {
-      if (state?.indexByKey(entryId) === undefined) continue;
+    for (const [entryId, open] of viewState.stepChoices) {
+      if (!open || state?.indexByKey(entryId) === undefined) continue;
       height += Math.max(
         0,
         (state.sizes.get(entryId) ?? groupedWorkEntryHeight) - groupedWorkEntryHeight,
@@ -437,6 +438,7 @@ export function TurnStepRow({ row }: { row: Extract<MessagesTimelineRow, { kind:
     viewedImages,
     onToggleEntry: () => ctx.onToggleWorkEntry(row.id),
     live: false,
+    recovered: new Set(row.step!.recovered),
   };
   const step = (entry: TimelineWorkEntry) => (
     <TraceStep key={entry.id} entry={entry} workspaceRoot={ctx.workspaceRoot} />
@@ -483,8 +485,10 @@ function TraceToolStep({
   workspaceRoot: string | undefined;
 }) {
   const m = useMessages();
+  const { openByDefault } = useStepSituation(entry, "other");
   return (
     <SimpleWorkEntryRow
+      defaultOpen={openByDefault}
       workEntry={entry}
       workspaceRoot={workspaceRoot}
       displayLabel={traceStepLabel(entry, workspaceRoot, m)}
