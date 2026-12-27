@@ -18,7 +18,7 @@ NV-CODE installs this skill on the environment host in your provider’s user sk
 | `op-session mcp-install <monday\|n8n> <env> [...]` | Installs an MCP server in Cursor or Claude Code in the tested structure. **The only way to set up an MCP server** (see step 6). |
 | `op-session status <env>` | `running` or `not running`. Never prompts. |
 | `op-session vars <env>` | Lists the secret variable **names** (never values). |
-| `op-session stop <env>` | Ends the session. Only when the user asks. |
+| `op-session stop <env>` | Ends the session and any command still running in it, including MCP servers. Only when the user asks. |
 | `op-session list` | Registered environment names. |
 | `op-session add <name> <ID>` | Registers an Environment ID under a name. |
 

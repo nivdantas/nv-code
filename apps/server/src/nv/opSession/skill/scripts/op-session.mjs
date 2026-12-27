@@ -27,6 +27,7 @@ const ID_RE = /^[a-z0-9]{26}$/;
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const MASK = '<concealed by op-session>';
 const MIN_MASK_LEN = 8;
+const KILL_GRACE_MS = 2000; // for a command to exit on SIGTERM before "stop" kills it
 const EXIT = { ERROR: 1, USAGE: 2, NOT_RUNNING: 3, DRY_RUN_FAILED: 4, START_FAILED: 5 };
 
 const HOW_TO_GET_ID =
@@ -364,8 +365,23 @@ function serve([sock, idleArg, maxArg]) {
   let active = 0;
   let closing = false;
 
+  // Commands run in their own process groups, so they outlive this process unless we end them.
+  const running = new Set(); // pids (= process group ids) of unfinished commands
+  let ending = null; // the groups being ended by "stop" or a signal
+  let stopConn = null; // the "stop" request, answered once they are gone
+  let exiting = false;
+  const signalGroups = (groups, sig) => {
+    for (const pid of groups) { try { process.kill(-pid, sig); } catch {} }
+  };
+
   const removeSocket = () => { try { fs.unlinkSync(sock); } catch {} };
-  const exitNow = () => { removeSocket(); process.exit(0); };
+  const exitNow = () => {
+    if (exiting) return;
+    exiting = true;
+    if (ending) signalGroups(ending, 'SIGKILL'); // whatever ignored SIGTERM
+    if (!stopConn || stopConn.destroyed) process.exit(0);
+    stopConn.end(JSON.stringify({ s: 'x', c: 0 }) + '\n', () => process.exit(0));
+  };
   const send = (conn, obj) => { if (!conn.destroyed) conn.write(JSON.stringify(obj) + '\n'); };
 
   // Returns a handler for later frames on this connection ({s:'i'} stdin data, {s:'ie'} end).
@@ -379,9 +395,13 @@ function serve([sock, idleArg, maxArg]) {
     const finish = (code) => {
       if (finished) return;
       finished = true;
-      frame('o', out.end());
-      frame('e', err.end());
-      if (!conn.destroyed) conn.end(JSON.stringify({ s: 'x', c: code }) + '\n');
+      running.delete(child?.pid);
+      // No result for a command we ended: its caller sees that the session ended.
+      if (!ending) {
+        frame('o', out.end());
+        frame('e', err.end());
+        if (!conn.destroyed) conn.end(JSON.stringify({ s: 'x', c: code }) + '\n');
+      }
       active--;
       lastActivity = Date.now();
       if (closing && active === 0) exitNow();
@@ -401,6 +421,7 @@ function serve([sock, idleArg, maxArg]) {
       finish(127);
       return () => {};
     }
+    if (child.pid) running.add(child.pid);
     if (child.stdin) child.stdin.on('error', () => {}); // the command may exit without reading it all
     child.stdout.on('data', (d) => frame('o', out.push(d)));
     child.stderr.on('data', (d) => frame('e', err.push(d)));
@@ -454,7 +475,8 @@ function serve([sock, idleArg, maxArg]) {
         lastActivity = Date.now();
         conn.end(JSON.stringify({ s: 'vars', names: Object.keys(secretVars).sort() }) + '\n');
       } else if (req.op === 'stop') {
-        conn.end(JSON.stringify({ s: 'x', c: 0 }) + '\n', () => { log('shutting down (stop requested)'); exitNow(); });
+        stopConn ??= conn;
+        endSession('stop requested');
       } else if (req.op === 'run' && Array.isArray(req.argv) && req.argv.length &&
                  req.argv.every((a) => typeof a === 'string')) {
         if (closing) {
@@ -468,14 +490,32 @@ function serve([sock, idleArg, maxArg]) {
     });
   });
 
-  function beginShutdown(why) {
+  // The socket is removed here only: afterwards a new session may own that path.
+  function closeToNewRequests() {
     if (closing) return;
     closing = true;
-    log(`shutting down (${why})`);
     server.close();
     removeSocket();
+  }
+
+  // Expiry: running commands keep working, and we exit after the last one.
+  function beginShutdown(why) {
+    if (closing) return;
+    log(`shutting down (${why})`);
+    closeToNewRequests();
     if (active === 0) exitNow();
     else log(`waiting for ${active} running command(s) to finish`);
+  }
+
+  // "stop" and signals: the running commands hold the secrets, so they end too.
+  function endSession(why) {
+    if (ending) return;
+    log(`shutting down (${why})`);
+    ending = [...running];
+    closeToNewRequests();
+    signalGroups(ending, 'SIGTERM');
+    if (active === 0) exitNow();
+    else setTimeout(exitNow, KILL_GRACE_MS);
   }
 
   // Wall-clock checks, so the limits also hold across system sleep.
@@ -486,7 +526,7 @@ function serve([sock, idleArg, maxArg]) {
   }, 1000);
 
   for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
-    process.on(sig, () => { log(`shutting down (${sig})`); exitNow(); });
+    process.on(sig, () => endSession(sig));
   }
 
   removeSocket();
@@ -564,7 +604,7 @@ async function cmdStop([arg]) {
     : [paths(resolveEnv(arg).id).sock];
   let stopped = 0;
   for (const sock of socks) {
-    try { await request(sock, { op: 'stop' }, { timeoutMs: 3000 }); stopped++; } catch {
+    try { await request(sock, { op: 'stop' }, { timeoutMs: KILL_GRACE_MS + 3000 }); stopped++; } catch {
       try { fs.unlinkSync(sock); } catch {} // stale socket of a dead session
     }
   }
@@ -858,7 +898,7 @@ Usage:
   op-session start <env>          Start a session now (one 1Password prompt).
   op-session status <env>         "running" (exit 0) or "not running" (exit 1). Never prompts.
   op-session vars <env>           List the secret variable NAMES (never values).
-  op-session stop <env> | --all   End a session; the secrets leave memory.
+  op-session stop <env> | --all   End a session and its running commands; the secrets leave memory.
   op-session add <name> <ID>      Register an Environment ID under a name (IDs are not secrets).
   op-session remove <name>
   op-session list                 Registered environments and their status.
