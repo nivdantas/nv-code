@@ -457,29 +457,16 @@ export function traceToolCallCount(entries: ReadonlyArray<WorkLogEntry>): number
 }
 
 export function traceDurationMs(entries: ReadonlyArray<WorkLogEntry>): number | null {
-  let start: string | null = null;
-  let end: string | null = null;
-  let endMs = Number.NaN;
+  let start = Infinity;
+  let end = -Infinity;
   for (const entry of entries) {
     const item = entry.projectedItem?.item;
-    const startedAt = item?.startedAt ? DateTime.formatIso(item.startedAt) : entry.createdAt;
-    const completedAt = item?.completedAt ? DateTime.formatIso(item.completedAt) : entry.createdAt;
-    if (start === null || startedAt < start) start = startedAt;
-    const completedMs = Date.parse(completedAt);
-    if (
-      end === null ||
-      !Number.isFinite(endMs) ||
-      (Number.isFinite(completedMs) && completedMs > endMs)
-    ) {
-      end = completedAt;
-      endMs = completedMs;
-    }
+    const createdAt = Date.parse(entry.createdAt);
+    start = Math.min(start, item?.startedAt ? DateTime.toEpochMillis(item.startedAt) : createdAt);
+    end = Math.max(end, item?.completedAt ? DateTime.toEpochMillis(item.completedAt) : createdAt);
   }
-  const startMs = start === null ? Number.NaN : Date.parse(start);
-  const elapsed =
-    Number.isFinite(startMs) && Number.isFinite(endMs) ? Math.max(0, endMs - startMs) : null;
   // Imported history can stamp every step alike; "for 1ms" would be noise.
-  return elapsed === 0 ? null : elapsed;
+  return end > start ? end - start : null;
 }
 
 export function turnFoldSummaryFields(input: {
