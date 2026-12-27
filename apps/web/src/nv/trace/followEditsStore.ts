@@ -12,7 +12,7 @@ import { create } from "zustand";
 import { rightPanelHostRef, useRightPanelStore } from "~/rightPanelStore";
 import type { TimelineEntry } from "~/session-logic";
 
-export const useFollowEditsStore = create<{
+const useFollowEditsStore = create<{
   revisionByThreadKey: Readonly<Record<string, number | undefined>>;
 }>(() => ({ revisionByThreadKey: {} }));
 
