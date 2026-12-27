@@ -179,11 +179,16 @@ function request(sock, req, { onFrame, timeoutMs, onConnect } = {}) {
   });
 }
 
+// Returns null only when there is no session. Any other failure throws: a live session can be
+// out of reach (a sandbox that blocks sockets, a busy process) and must not be replaced.
 async function ping(sock) {
   try {
     const r = await request(sock, { op: 'ping' }, { timeoutMs: 2000 });
     return r && r.s === 'pong' ? r : null;
-  } catch { return null; }
+  } catch (e) {
+    if (e.code === 'ENOENT' || e.code === 'ECONNREFUSED') return null;
+    throw e;
+  }
 }
 
 function describe(info) {
@@ -248,7 +253,7 @@ async function acquireLock(lock, sock, waitMs) {
     try { fs.closeSync(fs.openSync(lock, 'wx', 0o600)); heldLock = lock; return true; } catch (e) {
       if (e.code !== 'EEXIST') throw e;
     }
-    if (await ping(sock)) return false; // another start finished meanwhile
+    if (await ping(sock).catch(() => null)) return false; // another start finished meanwhile
     let age;
     try { age = Date.now() - fs.statSync(lock).mtimeMs; } catch { continue; }
     if (age > waitMs + 5000) { try { fs.unlinkSync(lock); } catch {} continue; }
@@ -265,13 +270,20 @@ function releaseLock() {
 async function ensureSession(env) {
   ensureDirs();
   const p = paths(env.id);
-  let info = await ping(p.sock);
+  const findSession = () => ping(p.sock).catch((e) => die(
+    `cannot reach the session for "${env.name}" (${e.message}). It may still hold the secrets, ` +
+    'so no new one was started.', EXIT.START_FAILED));
+  let info = await findSession();
   if (info) return info;
 
   const timeoutS = seconds('OP_SESSION_START_TIMEOUT', 120);
-  if (!(await acquireLock(p.lock, p.sock, timeoutS * 1000))) return ping(p.sock);
+  if (!(await acquireLock(p.lock, p.sock, timeoutS * 1000))) return findSession();
 
   try {
+    // Another start may have finished while this one waited for the lock.
+    info = await findSession();
+    if (info) return info;
+
     const idle = seconds('OP_SESSION_IDLE', 1800);
     const max = seconds('OP_SESSION_MAX', 1800);
     const op = findOp();
@@ -305,7 +317,7 @@ async function ensureSession(env) {
     say(`waiting for the 1Password approval for "${env.name}" (one prompt, up to ${timeoutS}s)...`);
     const end = Date.now() + timeoutS * 1000;
     while (Date.now() < end) {
-      info = await ping(p.sock);
+      info = await ping(p.sock).catch(() => null);
       if (info) {
         say(`session ready for "${env.name}" (${describe(info)}). Secrets are in memory only.`);
         return info;
@@ -603,7 +615,8 @@ async function cmdJob(/** @type {string[]} */ args) {
 
 async function cmdStatus(/** @type {string[]} */ [arg]) {
   const env = resolveEnv(arg);
-  const info = await ping(paths(env.id).sock);
+  const info = await ping(paths(env.id).sock)
+    .catch((e) => die(`cannot reach the session (${e.message}). It may still be running.`, EXIT.ERROR));
   if (!info) { console.log('not running'); return 1; }
   console.log(`running (${describe(info)})`);
   return 0;
@@ -639,8 +652,9 @@ async function cmdList() {
     return 0;
   }
   for (const [name, { id, source }] of [...envs].sort()) {
-    const info = await ping(paths(id).sock);
-    console.log(`${name}\t${id}\t${info ? `running, ${describe(info)}` : 'not running'}\t${source}`);
+    const info = await ping(paths(id).sock).catch(() => undefined);
+    const state = info ? `running, ${describe(info)}` : info === null ? 'not running' : 'cannot be reached';
+    console.log(`${name}\t${id}\t${state}\t${source}`);
   }
   return 0;
 }

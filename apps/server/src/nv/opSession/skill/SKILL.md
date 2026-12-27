@@ -130,7 +130,7 @@ After installing, tell the user to reload MCP servers in the editor. If a sessio
 | 2 | Usage error, unknown environment, or script refused (no `--dry-run`) | Fix the call or the script |
 | 3 | No session, or it expired during the command | Run the `job`/`run` command again once |
 | 4 | Dry run failed | Fix the script; 1Password was not used |
-| 5 | Session could not start (1Password locked, not reachable, not approved) | **Stop.** Report the message to the user |
+| 5 | Session could not start (1Password locked, not reachable, not approved), or an open one can't be reached (for example from a sandbox that blocks sockets) | **Stop.** Report the message to the user |
 | other | The command's own exit code | |
 
 ## Limits to tell the user when relevant

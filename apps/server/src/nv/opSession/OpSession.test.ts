@@ -315,6 +315,29 @@ socket.on("close", () => process.exit());`;
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
+it.live.skipIf(windowsHost)("does not replace a live session it cannot reach", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const { path, home, start } = yield* cliSandbox();
+    assert.equal(yield* start("start", environmentId).exitCode, 0);
+    const sockets = (yield* fs.readDirectory(path.join(home, "run"))).filter((name) =>
+      name.endsWith(".sock"),
+    );
+    assert.lengthOf(sockets, 1);
+    const socket = path.join(home, "run", sockets[0]!);
+
+    // As in a sandbox that blocks sockets. Replacing the session would orphan it with the secrets.
+    yield* fs.chmod(socket, 0o000);
+    const exitCode = yield* start("run", environmentId, "--", "/usr/bin/true").exitCode;
+    yield* fs.chmod(socket, 0o600);
+    assert.equal(exitCode, 5);
+
+    const stop = start("stop", environmentId);
+    assert.equal(yield* stop.exitCode, 0);
+    assert.include(stop.output.stdout, "stopped 1 session(s)");
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
 it.live.skipIf(windowsHost)("pins every MCP preset to an exact, date-frozen package", () =>
   Effect.gen(function* () {
     const { start } = yield* cliSandbox();
