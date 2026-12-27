@@ -283,7 +283,6 @@ const EFFECT_RULES = {
 } as const;
 
 export const lintIgnorePatterns = [
-  "apps/server/src/nv/opSession/skill/**",
   ".repos",
   ".repos/**",
   "infra/task-cache/vendor/**",
@@ -593,6 +592,17 @@ export default defineConfig({
         // Plain JavaScript and the two Astro/docs apps are outside the Effect tsconfig.
         files: ["**/*.{js,cjs,mjs,jsx}", "apps/marketing/**", "apps/docs/**"],
         rules: Object.fromEntries(Object.keys(EFFECT_RULES).map((rule) => [rule, "off" as const])),
+      },
+      {
+        // A standalone script that ships to users. It is type checked (see the tsconfig above
+        // skill/); these house-style rules assume it is part of the server.
+        files: ["apps/server/src/nv/opSession/skill/**"],
+        rules: {
+          "t3code/namespace-node-imports": "off",
+          "t3code/no-global-process-runtime": "off",
+          "t3code/no-low-value-comments": "off",
+          "unicorn/no-useless-fallback-in-spread": "off",
+        },
       },
       {
         // The clients have no Effect platform layer to supply these.

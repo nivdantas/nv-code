@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // op-session: approve 1Password ONCE, then reuse a 1Password Environment's
-// secrets from memory for a limited time. No .env files, nothing on disk.
+// secrets from memory for a limited time. No .env files, no secrets on disk.
 //
 // A small background process is started through `op run --environment <ID>`.
 // It holds the secrets in its own memory and runs commands on request over a
@@ -27,6 +27,7 @@ const ID_RE = /^[a-z0-9]{26}$/;
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const MASK = '<concealed by op-session>';
 const MIN_MASK_LEN = 8;
+const KILL_GRACE_MS = 2000; // for a command to exit on SIGTERM before "stop" kills it
 const EXIT = { ERROR: 1, USAGE: 2, NOT_RUNNING: 3, DRY_RUN_FAILED: 4, START_FAILED: 5 };
 
 const HOW_TO_GET_ID =
@@ -42,6 +43,7 @@ const STOP_HELP = [
 // ---------------------------------------------------------------- utilities --
 
 const say = (m) => process.stderr.write(`op-session: ${m}\n`);
+/** @returns {never} */
 function die(msg, code = EXIT.USAGE) { say(msg); process.exit(code); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -59,6 +61,7 @@ function which(bin) {
   return null;
 }
 
+/** @type {string | null} */
 let heldLock = null;
 process.on('exit', () => { if (heldLock) { try { fs.unlinkSync(heldLock); } catch {} } });
 
@@ -140,6 +143,13 @@ function paths(id) {
 // Sends one request. `onFrame` is called for each reply frame; the first value
 // it returns (other than undefined) resolves the promise.
 // `onConnect(conn)` runs after the request line is sent (used to stream stdin).
+/**
+ * @param {string} sock
+ * @param {object} req
+ * @param {{ onFrame?: (msg: any) => any, timeoutMs?: number,
+ *   onConnect?: (conn: net.Socket) => void }} [options]
+ * @returns {Promise<any>}
+ */
 function request(sock, req, { onFrame, timeoutMs, onConnect } = {}) {
   return new Promise((resolve, reject) => {
     const conn = net.connect(sock);
@@ -169,11 +179,16 @@ function request(sock, req, { onFrame, timeoutMs, onConnect } = {}) {
   });
 }
 
+// Returns null only when there is no session. Any other failure throws: a live session can be
+// out of reach (a sandbox that blocks sockets, a busy process) and must not be replaced.
 async function ping(sock) {
   try {
     const r = await request(sock, { op: 'ping' }, { timeoutMs: 2000 });
     return r && r.s === 'pong' ? r : null;
-  } catch { return null; }
+  } catch (e) {
+    if (e.code === 'ENOENT' || e.code === 'ECONNREFUSED') return null;
+    throw e;
+  }
 }
 
 function describe(info) {
@@ -238,7 +253,7 @@ async function acquireLock(lock, sock, waitMs) {
     try { fs.closeSync(fs.openSync(lock, 'wx', 0o600)); heldLock = lock; return true; } catch (e) {
       if (e.code !== 'EEXIST') throw e;
     }
-    if (await ping(sock)) return false; // another start finished meanwhile
+    if (await ping(sock).catch(() => null)) return false; // another start finished meanwhile
     let age;
     try { age = Date.now() - fs.statSync(lock).mtimeMs; } catch { continue; }
     if (age > waitMs + 5000) { try { fs.unlinkSync(lock); } catch {} continue; }
@@ -255,24 +270,28 @@ function releaseLock() {
 async function ensureSession(env) {
   ensureDirs();
   const p = paths(env.id);
-  let info = await ping(p.sock);
+  const findSession = () => ping(p.sock).catch((e) => die(
+    `cannot reach the session for "${env.name}" (${e.message}). It may still hold the secrets, ` +
+    'so no new one was started.', EXIT.START_FAILED));
+  let info = await findSession();
   if (info) return info;
 
   const timeoutS = seconds('OP_SESSION_START_TIMEOUT', 120);
-  if (!(await acquireLock(p.lock, p.sock, timeoutS * 1000))) return ping(p.sock);
+  if (!(await acquireLock(p.lock, p.sock, timeoutS * 1000))) return findSession();
 
   try {
+    // Another start may have finished while this one waited for the lock.
+    info = await findSession();
+    if (info) return info;
+
     const idle = seconds('OP_SESSION_IDLE', 1800);
     const max = seconds('OP_SESSION_MAX', 1800);
-    let cmd;
-    if (process.env.OP_SESSION_TEST_RUNNER) {
-      cmd = JSON.parse(process.env.OP_SESSION_TEST_RUNNER); // tests only: replaces `op run`
-    } else {
-      const op = findOp();
-      checkOp(op);
-      cmd = [op, 'run', '--environment', env.id, '--'];
-    }
-    cmd.push(process.execPath, SELF, 'serve', p.sock, String(idle), String(max));
+    const op = findOp();
+    checkOp(op);
+    const cmd = [
+      op, 'run', '--environment', env.id, '--',
+      process.execPath, SELF, 'serve', p.sock, String(idle), String(max),
+    ];
 
     // The server works out which variables are secrets by comparing its
     // environment with this fingerprint of ours (names + short hashes only).
@@ -298,7 +317,7 @@ async function ensureSession(env) {
     say(`waiting for the 1Password approval for "${env.name}" (one prompt, up to ${timeoutS}s)...`);
     const end = Date.now() + timeoutS * 1000;
     while (Date.now() < end) {
-      info = await ping(p.sock);
+      info = await ping(p.sock).catch(() => null);
       if (info) {
         say(`session ready for "${env.name}" (${describe(info)}). Secrets are in memory only.`);
         return info;
@@ -306,7 +325,7 @@ async function ensureSession(env) {
       if (exited) break;
       await sleep(400);
     }
-    if (!exited) { try { process.kill(-child.pid, 'SIGTERM'); } catch {} }
+    if (!exited) { try { process.kill(-/** @type {number} */ (child.pid), 'SIGTERM'); } catch {} }
 
     let tail = '';
     try { tail = fs.readFileSync(p.log, 'utf8').trim().split('\n').slice(-8).join('\n'); } catch {}
@@ -342,7 +361,7 @@ function makeMasker(secrets) {
   };
 }
 
-function serve([sock, idleArg, maxArg]) {
+function serve(/** @type {string[]} */ [sock, idleArg, maxArg]) {
   const log = (m) => process.stderr.write(`op-session[server]: ${m}\n`);
   if (!sock || !process.env.OP_SESSION_BASELINE) {
     die('"serve" is internal. Use "op-session start <environment>".');
@@ -367,8 +386,25 @@ function serve([sock, idleArg, maxArg]) {
   let active = 0;
   let closing = false;
 
+  // Commands run in their own process groups, so they outlive this process unless we end them.
+  const running = new Set(); // pids (= process group ids) of unfinished commands
+  /** @type {number[] | null} */
+  let ending = null; // the groups being ended by "stop" or a signal
+  /** @type {net.Socket | null} */
+  let stopConn = null; // the "stop" request, answered once they are gone
+  let exiting = false;
+  const signalGroups = (groups, sig) => {
+    for (const pid of groups) { try { process.kill(-pid, sig); } catch {} }
+  };
+
   const removeSocket = () => { try { fs.unlinkSync(sock); } catch {} };
-  const exitNow = () => { removeSocket(); process.exit(0); };
+  const exitNow = () => {
+    if (exiting) return;
+    exiting = true;
+    if (ending) signalGroups(ending, 'SIGKILL'); // whatever ignored SIGTERM
+    if (!stopConn || stopConn.destroyed) process.exit(0);
+    stopConn.end(JSON.stringify({ s: 'x', c: 0 }) + '\n', () => process.exit(0));
+  };
   const send = (conn, obj) => { if (!conn.destroyed) conn.write(JSON.stringify(obj) + '\n'); };
 
   // Returns a handler for later frames on this connection ({s:'i'} stdin data, {s:'ie'} end).
@@ -382,9 +418,13 @@ function serve([sock, idleArg, maxArg]) {
     const finish = (code) => {
       if (finished) return;
       finished = true;
-      frame('o', out.end());
-      frame('e', err.end());
-      if (!conn.destroyed) conn.end(JSON.stringify({ s: 'x', c: code }) + '\n');
+      running.delete(child?.pid);
+      // No result for a command we ended: its caller sees that the session ended.
+      if (!ending) {
+        frame('o', out.end());
+        frame('e', err.end());
+        if (!conn.destroyed) conn.end(JSON.stringify({ s: 'x', c: code }) + '\n');
+      }
       active--;
       lastActivity = Date.now();
       if (closing && active === 0) exitNow();
@@ -404,6 +444,7 @@ function serve([sock, idleArg, maxArg]) {
       finish(127);
       return () => {};
     }
+    if (child.pid) running.add(child.pid);
     if (child.stdin) child.stdin.on('error', () => {}); // the command may exit without reading it all
     child.stdout.on('data', (d) => frame('o', out.push(d)));
     child.stderr.on('data', (d) => frame('e', err.push(d)));
@@ -428,6 +469,7 @@ function serve([sock, idleArg, maxArg]) {
     conn.on('error', () => {});
     let buf = '';
     let handled = false;
+    /** @type {((msg: any) => void) | null} */
     let onInput = null; // set for a "run" with stdin: receives the frames after the request
     const drainInput = () => {
       let j;
@@ -457,7 +499,8 @@ function serve([sock, idleArg, maxArg]) {
         lastActivity = Date.now();
         conn.end(JSON.stringify({ s: 'vars', names: Object.keys(secretVars).sort() }) + '\n');
       } else if (req.op === 'stop') {
-        conn.end(JSON.stringify({ s: 'x', c: 0 }) + '\n', () => { log('shutting down (stop requested)'); exitNow(); });
+        stopConn ??= conn;
+        endSession('stop requested');
       } else if (req.op === 'run' && Array.isArray(req.argv) && req.argv.length &&
                  req.argv.every((a) => typeof a === 'string')) {
         if (closing) {
@@ -471,14 +514,32 @@ function serve([sock, idleArg, maxArg]) {
     });
   });
 
-  function beginShutdown(why) {
+  // The socket is removed here only: afterwards a new session may own that path.
+  function closeToNewRequests() {
     if (closing) return;
     closing = true;
-    log(`shutting down (${why})`);
     server.close();
     removeSocket();
+  }
+
+  // Expiry: running commands keep working, and we exit after the last one.
+  function beginShutdown(why) {
+    if (closing) return;
+    log(`shutting down (${why})`);
+    closeToNewRequests();
     if (active === 0) exitNow();
     else log(`waiting for ${active} running command(s) to finish`);
+  }
+
+  // "stop" and signals: the running commands hold the secrets, so they end too.
+  function endSession(why) {
+    if (ending) return;
+    log(`shutting down (${why})`);
+    ending = [...running];
+    closeToNewRequests();
+    signalGroups(ending, 'SIGTERM');
+    if (active === 0) exitNow();
+    else setTimeout(exitNow, KILL_GRACE_MS);
   }
 
   // Wall-clock checks, so the limits also hold across system sleep.
@@ -489,7 +550,7 @@ function serve([sock, idleArg, maxArg]) {
   }, 1000);
 
   for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
-    process.on(sig, () => { log(`shutting down (${sig})`); exitNow(); });
+    process.on(sig, () => endSession(sig));
   }
 
   removeSocket();
@@ -515,7 +576,7 @@ function runnerFor(script) {
   die(`don't know how to run ${script}. Use .js/.mjs/.ts/.py/.sh/.rb, or make it executable with a shebang.`);
 }
 
-async function cmdJob(args) {
+async function cmdJob(/** @type {string[]} */ args) {
   let dryOnly = false;
   while (args[0] && args[0].startsWith('--')) {
     const flag = args.shift();
@@ -552,27 +613,35 @@ async function cmdJob(args) {
 
 // ----------------------------------------------------------------- commands --
 
-async function cmdStatus([arg]) {
+async function cmdStatus(/** @type {string[]} */ [arg]) {
   const env = resolveEnv(arg);
-  const info = await ping(paths(env.id).sock);
+  const info = await ping(paths(env.id).sock)
+    .catch((e) => die(`cannot reach the session (${e.message}). It may still be running.`, EXIT.ERROR));
   if (!info) { console.log('not running'); return 1; }
   console.log(`running (${describe(info)})`);
   return 0;
 }
 
-async function cmdStop([arg]) {
+async function cmdStop(/** @type {string[]} */ [arg]) {
   ensureDirs();
   const socks = arg === '--all'
     ? fs.readdirSync(RUN_DIR).filter((f) => f.endsWith('.sock')).map((f) => path.join(RUN_DIR, f))
     : [paths(resolveEnv(arg).id).sock];
   let stopped = 0;
+  let failed = 0;
   for (const sock of socks) {
-    try { await request(sock, { op: 'stop' }, { timeoutMs: 3000 }); stopped++; } catch {
-      try { fs.unlinkSync(sock); } catch {} // stale socket of a dead session
+    try { await request(sock, { op: 'stop' }, { timeoutMs: KILL_GRACE_MS + 3000 }); stopped++; } catch (e) {
+      // Only a refused or missing socket means a dead session. Anything else may hold secrets.
+      if (e.code === 'ECONNREFUSED') { try { fs.unlinkSync(sock); } catch {} }
+      else if (e.code !== 'ENOENT') {
+        failed++;
+        say(`could not stop a session (${e.message}). It may still hold the secrets.`);
+      }
     }
   }
-  console.log(stopped ? `stopped ${stopped} session(s)` : 'not running');
-  return 0;
+  if (stopped) console.log(`stopped ${stopped} session(s)`);
+  else if (!failed) console.log('not running');
+  return failed ? EXIT.ERROR : 0;
 }
 
 async function cmdList() {
@@ -583,13 +652,14 @@ async function cmdList() {
     return 0;
   }
   for (const [name, { id, source }] of [...envs].sort()) {
-    const info = await ping(paths(id).sock);
-    console.log(`${name}\t${id}\t${info ? `running, ${describe(info)}` : 'not running'}\t${source}`);
+    const info = await ping(paths(id).sock).catch(() => undefined);
+    const state = info ? `running, ${describe(info)}` : info === null ? 'not running' : 'cannot be reached';
+    console.log(`${name}\t${id}\t${state}\t${source}`);
   }
   return 0;
 }
 
-function cmdAdd([name, id]) {
+function cmdAdd(/** @type {string[]} */ [name, id]) {
   if (!name || !id) die('usage: op-session add <name> <ENVIRONMENT_ID>');
   if (!NAME_RE.test(name)) die('the name may only use letters, digits, ".", "_" and "-".');
   if (!ID_RE.test(id)) die(`"${id}" is not an Environment ID (26 lowercase letters and digits). Get it from: ${HOW_TO_GET_ID}`);
@@ -600,7 +670,7 @@ function cmdAdd([name, id]) {
   return 0;
 }
 
-function cmdRemove([name]) {
+function cmdRemove(/** @type {string[]} */ [name]) {
   const map = parseEnvFile(USER_ENVS);
   if (!map.delete(name)) die(`"${name}" is not in ${USER_ENVS}.`);
   writeUserEnvs(map);
@@ -608,7 +678,7 @@ function cmdRemove([name]) {
   return 0;
 }
 
-async function cmdVars([arg]) {
+async function cmdVars(/** @type {string[]} */ [arg]) {
   const env = resolveEnv(arg);
   await ensureSession(env);
   const r = await request(paths(env.id).sock, { op: 'vars' }, { timeoutMs: 3000 });
@@ -616,7 +686,7 @@ async function cmdVars([arg]) {
   return 0;
 }
 
-async function cmdRun(args) {
+async function cmdRun(/** @type {string[]} */ args) {
   let stdin = false;
   while (args[0] && args[0].startsWith('--') && args[0] !== '--') {
     const flag = args.shift();
@@ -639,12 +709,17 @@ async function cmdRun(args) {
 
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
+// These packages run with the user's token. npm resolves their whole dependency tree as of this
+// date, so nothing published later is picked up. Move it only after checking the newer tree.
+const NPM_BEFORE = '2026-12-20';
+const NPX = `npx -y --before=${NPM_BEFORE}`;
+
 const MCP_PRESETS = {
   monday: {
     about: 'monday.com official MCP server (local, via npx)',
     secret: 'MONDAY_API_TOKEN',
     shell: (o) => `MONDAY_TOKEN="$${o.secret}"; export MONDAY_TOKEN; ` +
-      'exec npx -y @mondaydotcomorg/monday-api-mcp@latest',
+      `exec ${NPX} @mondaydotcomorg/monday-api-mcp@3.3.1`,
     env: { NODE_OPTIONS: '--no-node-snapshot' },
   },
   n8n: {
@@ -654,7 +729,7 @@ const MCP_PRESETS = {
     bearerCheck: true, // mcp-remote falls back to browser OAuth on a bad token, so check it first
     // mcp-remote expands ${AUTH_HEADER} itself, so the token never appears in process arguments.
     shell: (o) => `AUTH_HEADER="Bearer $${o.secret}"; export AUTH_HEADER; ` +
-      `exec npx -y mcp-remote@0.16.6 ${shq(o.url)} --header 'Authorization:\${AUTH_HEADER}'`,
+      `exec ${NPX} mcp-remote@0.16.6 ${shq(o.url)} --header 'Authorization:\${AUTH_HEADER}'`,
   },
 };
 
@@ -728,11 +803,11 @@ function readJson(file) {
   }
 }
 
-async function cmdMcpInstall(args) {
+async function cmdMcpInstall(/** @type {string[]} */ args) {
   const o = { editor: 'cursor', project: false, force: false, test: true, print: false };
   const pos = [];
   while (args.length) {
-    const a = args.shift();
+    const a = /** @type {string} */ (args.shift()); // the loop checked there is one
     const val = () => args.shift() || die(`${a} needs a value`);
     if (a === '--editor') o.editor = val();
     else if (a === '--url') o.url = val();
@@ -752,8 +827,15 @@ async function cmdMcpInstall(args) {
   const p = MCP_PRESETS[preset];
   if (!p) die(`unknown server "${preset}". Known: ${Object.keys(MCP_PRESETS).join(', ')}.`);
   if (!['cursor', 'claude'].includes(o.editor)) die('--editor must be cursor or claude.');
-  if (p.needsUrl && !/^https?:\/\/\S+$/.test(o.url || '')) {
-    die(`${preset} needs --url with the MCP endpoint (for n8n: https://<host>/mcp-server/http).`);
+  if (p.needsUrl) {
+    /** @type {URL | null} */
+    let url = null;
+    if (/^https?:\/\/\S+$/.test(o.url || '')) { try { url = new URL(o.url); } catch {} }
+    if (!url) die(`${preset} needs --url with the MCP endpoint (for n8n: https://<host>/mcp-server/http).`);
+    // The token check below sends the token to this URL before mcp-remote can refuse it.
+    if (url.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+      die('--url must use https, or the token would travel unencrypted (http is only for this machine).');
+    }
   }
   if (o.secret && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(o.secret)) die('--secret must be a variable name.');
   o.secret = o.secret || p.secret;
@@ -766,7 +848,11 @@ async function cmdMcpInstall(args) {
   if (o.print) { console.log(JSON.stringify({ [o.name]: entry }, null, 2)); return 0; }
 
   // Where it goes, and refuse to replace an existing entry by accident.
-  let file = null; let config = null;
+  // Both are set for Cursor only, the one branch that reads them.
+  /** @type {any} */
+  let file = null;
+  /** @type {any} */
+  let config = null;
   if (o.editor === 'cursor') {
     file = o.project ? path.resolve('.cursor', 'mcp.json') : path.join(os.homedir(), '.cursor', 'mcp.json');
     config = readJson(file);
@@ -856,7 +942,7 @@ Usage:
   op-session start <env>          Start a session now (one 1Password prompt).
   op-session status <env>         "running" (exit 0) or "not running" (exit 1). Never prompts.
   op-session vars <env>           List the secret variable NAMES (never values).
-  op-session stop <env> | --all   End a session; the secrets leave memory.
+  op-session stop <env> | --all   End a session and its running commands; the secrets leave memory.
   op-session add <name> <ID>      Register an Environment ID under a name (IDs are not secrets).
   op-session remove <name>
   op-session list                 Registered environments and their status.

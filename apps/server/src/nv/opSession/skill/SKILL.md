@@ -5,7 +5,7 @@ description: Run scripts and commands with secrets from a 1Password Environment,
 
 # op-session: 1Password secrets with one approval
 
-Secrets from a 1Password Environment are held **in memory only** by a small background process after **one** 1Password approval (Touch ID or similar). Commands run through it get the secrets as environment variables with **no further prompts** until the session expires (30 minutes by default). Nothing is written to disk, no `.env` file is created, and secret values are masked in command output.
+Secrets from a 1Password Environment are held **in memory only** by a small background process after **one** 1Password approval (Touch ID or similar). Commands run through it get the secrets as environment variables with **no further prompts** until the session expires (30 minutes by default). No secret value is written to disk, no `.env` file is created, and secret values are masked in command output. What is written: the list of Environment names and IDs, each session's socket and log (all in `~/.op-session`), and, when `mcp-install` changes a Cursor config, a backup of that file.
 
 ## The tool
 
@@ -18,7 +18,7 @@ NV-CODE installs this skill on the environment host in your provider’s user sk
 | `op-session mcp-install <monday\|n8n> <env> [...]` | Installs an MCP server in Cursor or Claude Code in the tested structure. **The only way to set up an MCP server** (see step 6). |
 | `op-session status <env>` | `running` or `not running`. Never prompts. |
 | `op-session vars <env>` | Lists the secret variable **names** (never values). |
-| `op-session stop <env>` | Ends the session. Only when the user asks. |
+| `op-session stop <env>` | Ends the session and any command still running in it, including MCP servers. Only when the user asks. |
 | `op-session list` | Registered environment names. |
 | `op-session add <name> <ID>` | Registers an Environment ID under a name. |
 
@@ -113,7 +113,8 @@ op-session mcp-install n8n <env> --url https://<host>/mcp-server/http        # n
 What it guarantees:
 - The entry is `/bin/bash <this skill>/scripts/op-session run --stdin <env> -- /bin/sh -c '...'` with full paths, so it works when the editor is started from the Dock (nvm's `node` is not on `PATH` there).
 - monday: the official `@mondaydotcomorg/monday-api-mcp`, with the token mapped to `MONDAY_TOKEN` (the name the server really reads).
-- n8n: the instance's MCP endpoint bridged with a pinned `mcp-remote`, token sent as `Authorization: Bearer`, and kept out of process arguments.
+- n8n: the instance's MCP endpoint bridged with `mcp-remote`, token sent as `Authorization: Bearer`, and kept out of process arguments. The URL must use `https`; `http` is accepted only for a server on this machine.
+- Both packages are pinned to an exact version and installed with npm's `--before` date, so a release published after that date, including of a dependency, is not picked up. An entry installed earlier keeps its old command: replace it with `--force`.
 - The token is checked first. A missing variable or a rejected token stops with a clear message and **nothing is written**.
 
 Before running it, tell the user in one line that a 1Password approval may appear (if no session is open). If it fails:
@@ -129,11 +130,12 @@ After installing, tell the user to reload MCP servers in the editor. If a sessio
 | 2 | Usage error, unknown environment, or script refused (no `--dry-run`) | Fix the call or the script |
 | 3 | No session, or it expired during the command | Run the `job`/`run` command again once |
 | 4 | Dry run failed | Fix the script; 1Password was not used |
-| 5 | Session could not start (1Password locked, not reachable, not approved) | **Stop.** Report the message to the user |
+| 5 | Session could not start (1Password locked, not reachable, not approved), or an open one can't be reached (for example from a sandbox that blocks sockets) | **Stop.** Report the message to the user |
 | other | The command's own exit code | |
 
 ## Limits to tell the user when relevant
 - While a session is open, any process running as the user can run commands with the secrets, without a prompt, until it expires or is stopped.
+- `stop` ends running commands and the processes they started. A process that detached itself from its command (a daemon) keeps running, with the secrets in its environment.
 - Output masking is best effort. It hides exact secret values of 8 or more characters; it cannot hide encoded or transformed values (for example base64), or values a script writes to a file.
 - Commands get no keyboard input (stdin is closed), except with `run --stdin`, which only forwards piped input (for MCP servers), not a terminal.
 - A dry run only finds bugs it can reach without live data.

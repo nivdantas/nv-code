@@ -7,6 +7,7 @@ import {
   DEFAULT_SPLIT_RATIO,
   MAX_SPLIT_RATIO,
   MIN_SPLIT_RATIO,
+  openThreadInSplitView,
   parseSplitViewState,
   pickSplitFallbackThread,
   useSplitViewStore,
@@ -78,6 +79,29 @@ describe("splitViewStore", () => {
     // At 800px container width with 360px minimum per pane, allowed range is [0.45, 0.55].
     expect(clampSplitRatio(0.3, 800)).toBeCloseTo(0.45);
     expect(clampSplitRatio(0.7, 800)).toBeCloseTo(0.55);
+  });
+
+  it("routes sidebar clicks into the focused split pane", () => {
+    const click = { altKey: false, preventDefault() {} };
+    useSplitViewStore.getState().openSecondary(thread2, thread1);
+    expect(openThreadInSplitView(click, thread3, thread1)).toBe(true);
+    expect(useSplitViewStore.getState().secondaryThread).toEqual(thread3);
+    expect(useSplitViewStore.getState().focusedPane).toBe("secondary");
+
+    expect(openThreadInSplitView(click, thread1, thread1)).toBe(true);
+    expect(useSplitViewStore.getState().focusedPane).toBe("primary");
+    expect(useSplitViewStore.getState().secondaryThread).toEqual(thread3);
+
+    useSplitViewStore.getState().resetForTest();
+    expect(openThreadInSplitView({ altKey: true, preventDefault() {} }, thread2, thread1)).toBe(
+      true,
+    );
+    expect(useSplitViewStore.getState().secondaryThread).toEqual(thread2);
+
+    useSplitViewStore.getState().resetForTest();
+    expect(openThreadInSplitView(click, thread2, thread1)).toBe(false);
+    expect(useSplitViewStore.getState().secondaryThread).toBeNull();
+    expect(useSplitViewStore.getState().focusedPane).toBe("primary");
   });
 
   it("sanitizes persisted state safely", () => {

@@ -274,6 +274,29 @@ it.effect("creates exactly one idle Orchestrator in scratch at startup", () => {
   }).pipe(provideBots(orchestration));
 });
 
+it.effect(
+  "creates nv-orchestrator:1 when a deleted nv-orchestrator already occupies the id",
+  () => {
+    const orchestration = makeOrchestration();
+    const tombstone = orchestration.addThread("nv-orchestrator");
+    (tombstone as { deletedAt: string | null }).deletedAt = "2026-11-20T00:00:00.000Z";
+    return Effect.gen(function* () {
+      const bots = yield* BotService.BotService;
+      const threadId = yield* bots.ensureOrchestrator(Effect.succeed(model));
+      assert.strictEqual(threadId, ThreadId.make("nv-orchestrator:1"));
+      assert.deepStrictEqual(orchestration.launched, [
+        {
+          threadId,
+          projectId: ProjectId.make("project:scratch"),
+          commandId: "nv:bot:create:nv-orchestrator:1",
+          runtimeMode: "full-access",
+          text: undefined,
+        },
+      ]);
+    }).pipe(provideBots(orchestration));
+  },
+);
+
 it.effect("keeps the oldest live Bot and moves the other Bots' workers to it", () => {
   const orchestration = makeOrchestration();
   const newest = orchestration.addThread("newest", {

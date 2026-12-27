@@ -1,0 +1,17 @@
+{
+  // Type checks the skill's plain JavaScript. It lives out here because skill/ ships to users.
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "useUnknownInCatchVariables": false,
+    "skipLibCheck": true
+  },
+  "files": ["skill/scripts/op-session.mjs"]
+}
