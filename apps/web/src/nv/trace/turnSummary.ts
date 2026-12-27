@@ -257,7 +257,7 @@ const samePath = (edited: string, listed: string) => {
   return path === listed || path.endsWith(`/${listed}`);
 };
 
-export function readyCheckpoint(
+function readyCheckpoint(
   summaries: ReadonlyArray<TurnDiffSummary>,
   runId: RunId | null | undefined,
 ): TurnDiffSummary | undefined {

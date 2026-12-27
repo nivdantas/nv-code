@@ -128,7 +128,7 @@ const timelines = new Set<TraceTimeline>();
 let lastFocused: Element | null = null;
 
 /** The pane a timeline is in: up to the first ancestor that also holds a message box. */
-export function paneOf(root: HTMLElement): HTMLElement {
+function paneOf(root: HTMLElement): HTMLElement {
   let pane = root;
   while (pane.parentElement && !pane.querySelector('[data-chat-composer-form="true"]')) {
     pane = pane.parentElement;
