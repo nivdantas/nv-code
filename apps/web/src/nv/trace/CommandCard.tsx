@@ -111,8 +111,11 @@ export function CommandCard(props: CardProps) {
                   ref={measure}
                   id={commandId}
                   dir="ltr"
-                  // With less room than this, only a slice of its first letter would show.
-                  className="truncate font-mono text-xs @max-[1.5rem]:invisible"
+                  className={cn(
+                    "truncate font-mono text-xs",
+                    // With less room than this, only a slice of its first letter would show.
+                    cut && "@max-[1.5rem]:invisible",
+                  )}
                 >
                   {program.split("\n")[0]}
                 </span>
