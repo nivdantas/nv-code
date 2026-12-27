@@ -57,6 +57,8 @@ const TEST_ONLY_DEPS = {
     "@t3tools/web",
   ],
   "@t3tools/provider-pi": ["@t3tools/client-runtime"],
+  // The launcher tests run the server's SSH helper.
+  "@t3tools/ssh": ["t3"],
   "@t3tools/scripts": [
     "@t3tools/desktop",
     "@t3tools/mobile",
@@ -87,6 +89,17 @@ const DESKTOP_LAUNCH = [
 ];
 
 const OWN_TEST_JOB = new Set(["t3", "@t3tools/web", "@t3tools/monorepo"]);
+// The Test job runs one runner per group, balanced by test duration. A package no group names
+// runs in the last one, so a new package is never left out.
+const TEST_GROUPS = [
+  { shard: "1/2", packages: ["@t3tools/oxlint-plugin-t3code"] },
+  { shard: "2/2", packages: ["@t3tools/shared", "t3code-relay", "@t3tools/mobile-nitro"] },
+  { shard: "", packages: ["@t3tools/client-runtime", "@t3tools/desktop"] },
+  { shard: "", packages: [] },
+];
+// Too long for one runner, so groups with a shard each run that part of its test files.
+const SHARDED_TEST_PACKAGE = "@t3tools/mobile";
+const NAMED_IN_GROUPS = [SHARDED_TEST_PACKAGE, ...TEST_GROUPS.flatMap((group) => group.packages)];
 // Packages whose `test` task lives in vite.config.ts (for Vite+ caching) rather than package.json scripts.
 const VITE_TASK_TEST_PACKAGES = new Set([
   "@t3tools/client-runtime",
@@ -94,8 +107,10 @@ const VITE_TASK_TEST_PACKAGES = new Set([
   "@t3tools/desktop",
   "@t3tools/evals",
   "@t3tools/mobile",
+  "@t3tools/mobile-nitro",
   "@t3tools/oxlint-plugin-t3code",
   "@t3tools/provider-acp",
+  "@t3tools/provider-copilot",
   "@t3tools/provider-core",
   "@t3tools/provider-cursor",
   "@t3tools/provider-fx",
@@ -170,6 +185,47 @@ function ownersOf(file, roots) {
   return extra.length > 0 ? extra : null;
 }
 
+// One matrix entry per group with something to run.
+function testGroups(tested, everything) {
+  const groups = TEST_GROUPS.flatMap((group, index) => {
+    const last = index === TEST_GROUPS.length - 1;
+    const names = tested.filter((name) =>
+      last ? !NAMED_IN_GROUPS.includes(name) : group.packages.includes(name),
+    );
+    const shard = tested.includes(SHARDED_TEST_PACKAGE) ? group.shard : "";
+    // On a full run the last group names what to leave out, so it also runs a test task that
+    // VITE_TASK_TEST_PACKAGES does not list yet. It leaves out only what another group runs.
+    const open = last && everything;
+    if (!open && !shard && names.length === 0) return [];
+    const elsewhere = NAMED_IN_GROUPS.filter((name) => tested.includes(name));
+    const filtered = open ? [...OWN_TEST_JOB, ...elsewhere].map((name) => `!${name}`) : names;
+    const installed = new Set(
+      [...names, ...(shard ? [SHARDED_TEST_PACKAGE] : [])].flatMap((name) => [
+        name,
+        ...(TEST_ONLY_DEPS[name] ?? []),
+      ]),
+    );
+    return [
+      {
+        group: index + 1,
+        filters: filtered.map((name) => `--filter ${name}`).join(" "),
+        shard,
+        // Empty installs the whole workspace.
+        install: open
+          ? ""
+          : [
+              "--filter=@t3tools/monorepo",
+              ...[...installed].map((name) => `--filter=${name}...`),
+            ].join(" "),
+        desktop: names.includes("@t3tools/desktop"),
+        client_runtime: names.includes("@t3tools/client-runtime"),
+      },
+    ];
+  });
+  // The checks that are not package tests run once.
+  return groups.map((group, index) => ({ ...group, checks: index === 0 }));
+}
+
 function decide(files, packages, full) {
   const all = new Set(packages.map((pkg) => pkg.name));
   const roots = new Map(packages.map((pkg) => [pkg.dir, pkg]));
@@ -212,6 +268,7 @@ function decide(files, packages, full) {
   const tested = packages.filter(
     (pkg) => pkg.hasTest && !OWN_TEST_JOB.has(pkg.name) && affected.has(pkg.name),
   );
+  const testedNames = tested.map((pkg) => pkg.name);
   const has = (name) => affected.has(name);
   const desktopLaunch =
     everything ||
@@ -226,7 +283,8 @@ function decide(files, packages, full) {
       desktop_launch: desktopLaunch,
       test: tested.length > 0,
       // Empty means every package the Test job covers.
-      test_packages: everything ? "" : tested.map((pkg) => pkg.name).join(" "),
+      test_packages: everything ? "" : testedNames.join(" "),
+      test_groups: JSON.stringify(tested.length > 0 ? testGroups(testedNames, everything) : []),
       test_web: has("@t3tools/web"),
       test_server: has("t3"),
       rust: everything || rust,
