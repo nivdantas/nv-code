@@ -1,5 +1,5 @@
 name: Fork test results
-description: Saves test results on main pushes and restores them for fork pull requests.
+description: Saves test results on default branch pushes and restores them for pull requests that cannot read the shared cache.
 inputs:
   mode:
     description: 'Action mode: "restore" before tests, or "save" after tests.'
@@ -12,11 +12,13 @@ runs:
   steps:
     # Fork PRs do not get shared cache credentials, so they would otherwise run every test.
     # Vite+ validates inputs before reusing an entry, so tests affected by the PR still run.
-    # Same-repo PRs skip this step and read the fresher shared cache.
-    - name: Restore test results from main
+    # Same-repo PRs in pingdotgg/t3code skip this step and read the fresher shared cache,
+    # which no other repository has credentials for.
+    - name: Restore test results from the default branch
       if: >-
         inputs.mode == 'restore' && github.event_name == 'pull_request' &&
-        github.event.pull_request.head.repo.full_name != github.repository
+        (github.event.pull_request.head.repo.full_name != github.repository ||
+        github.repository != 'pingdotgg/t3code')
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: node_modules/.vite/task-cache
@@ -27,13 +29,13 @@ runs:
     # Pushes to main never restore this cache, so each entry holds one run and stays bounded.
     - name: Resolve save key
       id: save
-      if: inputs.mode == 'save' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      if: inputs.mode == 'save' && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
       shell: bash
       run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
 
     - name: Check for this hour's save
       id: saved
-      if: inputs.mode == 'save' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      if: inputs.mode == 'save' && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: node_modules/.vite/task-cache
@@ -41,7 +43,7 @@ runs:
         lookup-only: true
 
     - name: Save test results
-      if: inputs.mode == 'save' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.saved.outputs.cache-hit != 'true'
+      if: inputs.mode == 'save' && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.saved.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: node_modules/.vite/task-cache
