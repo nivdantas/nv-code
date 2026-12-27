@@ -39,6 +39,7 @@ import {
   type TimelineWorkEntry,
   type TimelineRow,
 } from "./timelineRowContext";
+import { useClientSettings } from "../../hooks/useSettings";
 import { ProviderStartingIcon } from "./ProviderStartingIcon";
 import { TimelineRowTimestamp, ActivityShimmerOverlay, ShimmerText } from "./TimelineRowParts";
 import { AgentTraceHeader, TraceReasoningStep } from "~/nv/trace/AgentTrace";
@@ -201,7 +202,10 @@ function ExpandedWorkGroupEntries({
   } = use(TimelineRowCtx);
   const { isWorking } = use(TimelineRowActivityCtx);
   const gt = useGT();
-  const items = traceListItems(entries);
+  const items = traceListItems(
+    entries,
+    useClientSettings((settings) => settings.nvTraceDensity),
+  );
   const [initialScrollIndex] = useState(() =>
     resolveWorkGroupScrollIndex(items, viewState.scrollPositions.get(anchorKey)),
   );

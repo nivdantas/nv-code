@@ -1,4 +1,5 @@
 import { toolGroupAction } from "@t3tools/client-runtime/work-log/presentation";
+import type { TraceDensity } from "@t3tools/contracts/settings";
 import type { WorkLogEntry } from "~/session-logic";
 import { stepResult } from "./turnSummary";
 
@@ -35,13 +36,14 @@ function groupableEdit(entry: WorkLogEntry) {
   return { path, kind: `${path.slice(0, slash + 1)}*${dot > 0 ? name.slice(dot) : ""}` };
 }
 
-const FEWEST_SIMILAR_EDITS = 3;
+/** How many similar edits fold into one line; "detailed" keeps every one in sight. */
+const FEWEST_SIMILAR_EDITS = { compact: 2, balanced: 3, detailed: Number.POSITIVE_INFINITY };
 
 /**
  * Folds edits in a row on different files of one folder and type, with the thoughts between
  * them, into one line. A failed edit is not one of them, so it stays in sight.
  */
-function groupEdits(items: ReadonlyArray<TraceListItem>): TraceListItem[] {
+function groupEdits(items: ReadonlyArray<TraceListItem>, fewest: number): TraceListItem[] {
   const grouped: TraceListItem[] = [];
   let index = 0;
   while (index < items.length) {
@@ -63,7 +65,7 @@ function groupEdits(items: ReadonlyArray<TraceListItem>): TraceListItem[] {
       paths.add(other.path);
       end = next + 1;
     }
-    if (paths.size < FEWEST_SIMILAR_EDITS) {
+    if (paths.size < fewest) {
       grouped.push(first);
       index += 1;
       continue;
@@ -79,7 +81,10 @@ function groupEdits(items: ReadonlyArray<TraceListItem>): TraceListItem[] {
  * Folds each run of reads and searches, with the thoughts between them, into one line, and each
  * run of similar edits into another.
  */
-export function traceListItems(entries: ReadonlyArray<WorkLogEntry>): TraceListItem[] {
+export function traceListItems(
+  entries: ReadonlyArray<WorkLogEntry>,
+  density: TraceDensity = "balanced",
+): TraceListItem[] {
   const items: TraceListItem[] = [];
   let run: WorkLogEntry[] = [];
   const flush = () => {
@@ -102,5 +107,5 @@ export function traceListItems(entries: ReadonlyArray<WorkLogEntry>): TraceListI
     }
   }
   flush();
-  return groupEdits(items);
+  return groupEdits(items, FEWEST_SIMILAR_EDITS[density]);
 }

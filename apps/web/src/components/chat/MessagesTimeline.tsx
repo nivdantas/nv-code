@@ -661,6 +661,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   }
 
   const preferredToolCallVisibility = useClientSettings((settings) => settings.toolCallVisibility);
+  const nvTraceDensity = useClientSettings((settings) => settings.nvTraceDensity);
   const screenReaderAnnouncements = useClientSettings(
     (settings) => settings.screenReaderAnnouncements,
   );
@@ -789,6 +790,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     availableRevertTurnCounts,
     worktreeSetup,
     toolCallVisibility,
+    nvTraceDensity,
     revealedMessageId,
     botPresentation: bot !== null,
   });

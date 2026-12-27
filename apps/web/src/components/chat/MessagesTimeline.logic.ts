@@ -91,7 +91,7 @@ import {
 import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
 import type { ThreadRunSummary } from "@t3tools/client-runtime/state/shell";
 import type { ThreadHistoryGapSeam } from "@t3tools/client-runtime/state/threads";
-import type { ToolCallVisibility } from "@t3tools/contracts/settings";
+import type { ToolCallVisibility, TraceDensity } from "@t3tools/contracts/settings";
 import { resolveT3McpToolDefinition } from "@t3tools/shared/t3McpToolPresentation";
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@t3tools/shared/htmlRender";
@@ -2178,6 +2178,7 @@ export function deriveMessagesTimelineRows(
     historyGaps?: ReadonlyArray<ThreadHistoryGapSeam> | undefined;
     /** The server holds entries older than the first one here. */
     hasMoreHistory?: boolean | undefined;
+    nvTraceDensity?: TraceDensity | undefined;
     availableRevertTurnCounts?: ReadonlyMap<RunId | null, number> | undefined;
     worktreeSetup?: WorktreeSetupSnapshot | null;
     toolCallVisibility?: ToolCallVisibility;
@@ -2970,7 +2971,7 @@ export function deriveMessagesTimelineRows(
           const entryIds = new Map(
             groupedEntries.map((entry, offset) => [entry, timelineEntries[index + offset]!.id]),
           );
-          for (const item of traceListItems(visibleGroupedEntries)) {
+          for (const item of traceListItems(visibleGroupedEntries, input.nvTraceDensity)) {
             const entries = item.group ? [...item.entries] : [item.entry];
             const id = entryIds.get(entries[0]!)!;
             nextRows.push({

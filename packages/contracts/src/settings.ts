@@ -367,6 +367,10 @@ export const LoadBalancingWeights = Schema.Record(
 
 export const DiffColorScheme = Schema.Literals(["red-green", "blue-orange"]);
 
+/** NV-CODE: how much of each agent step is open when a turn is read. */
+export const TraceDensity = Schema.Literals(["compact", "balanced", "detailed"]);
+export type TraceDensity = typeof TraceDensity.Type;
+
 export const ChatWidth = Schema.Literals(["comfortable", "wide", "full"]);
 export type ChatWidth = typeof ChatWidth.Type;
 
@@ -480,6 +484,10 @@ export const ClientSettingsSchema = Schema.Struct({
   nvPet: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("all"))),
   // NV-CODE: show macOS traffic-light window controls; hidden by default.
   nvShowWindowControls: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // NV-CODE: web's agent trace; apps/web/src/nv/trace/stepPolicy.ts applies it.
+  nvTraceDensity: TraceDensity.pipe(
+    Schema.withDecodingDefault(Effect.succeed("balanced" as const)),
+  ),
   htmlPreviewWidth: HtmlPreviewWidth.pipe(
     Schema.withDecodingDefault(Effect.succeed("chat" as const)),
   ),

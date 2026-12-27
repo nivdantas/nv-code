@@ -1,10 +1,8 @@
 /** What a trace step does before the reader decides for themselves. Data only. */
 import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
+import type { TraceDensity } from "@t3tools/contracts/settings";
 import { commandMovedToBackground } from "@t3tools/shared/toolOutput";
 import { formatWorkspaceRelativePath } from "~/filePathDisplay";
-
-/** "compact" and "detailed" come with the density setting. */
-export type TraceDensity = "balanced";
 
 export interface StepSituation {
   readonly kind: "command" | "edit" | "thought" | "explored" | "editRun" | "other";
@@ -20,18 +18,19 @@ export interface StepSituation {
   readonly inEditRun: boolean;
 }
 
-export function stepOpenByDefault(step: StepSituation, _density: TraceDensity): boolean {
+export function stepOpenByDefault(step: StepSituation, density: TraceDensity): boolean {
   // A group's own line already follows its running step.
-  if (step.kind === "explored" || step.kind === "editRun") return false;
+  if (step.kind === "editRun") return false;
+  if (step.kind === "explored") return density === "detailed";
   if (step.failed && !step.recovered) return true;
   // Opening an edit group gives a list of files to pick from.
   if (step.inEditRun) return false;
-  if (step.live) {
-    // One step at a time: an edit or command stays open until the next step starts.
-    return step.kind === "edit" || step.kind === "command" ? step.latest : step.running;
-  }
+  const acts = step.kind === "edit" || step.kind === "command";
+  if (acts && density === "detailed") return true;
+  // Live, one step at a time: an edit or command stays open until the next step starts.
+  if (step.live) return acts ? step.latest : step.running;
   // A finished turn shows what it changed.
-  return step.running || step.kind === "edit";
+  return step.running || (step.kind === "edit" && density === "balanced");
 }
 
 export type CommandOutcome = "passed" | "failed" | "noMatch" | "unknown";

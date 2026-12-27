@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import { stepOpenByDefault, workspaceFolder, type StepSituation } from "./stepPolicy";
 
-const open = (kind: StepSituation["kind"], rest: Partial<StepSituation> = {}) =>
+const open = (
+  kind: StepSituation["kind"],
+  rest: Partial<StepSituation> = {},
+  density: Parameters<typeof stepOpenByDefault>[1] = "balanced",
+) =>
   stepOpenByDefault(
     {
       kind,
@@ -13,7 +17,7 @@ const open = (kind: StepSituation["kind"], rest: Partial<StepSituation> = {}) =>
       inEditRun: false,
       ...rest,
     },
-    "balanced",
+    density,
   );
 
 describe("stepOpenByDefault", () => {
@@ -36,6 +40,24 @@ describe("stepOpenByDefault", () => {
     expect(open("thought", { live: true, running: true })).toBe(true);
     expect(open("command", { live: true, failed: true })).toBe(true);
     expect(open("explored", { live: true, running: true })).toBe(false);
+  });
+});
+
+describe("stepOpenByDefault density", () => {
+  it.each([
+    // edit, passing command, explored group, unresolved failure, newest live command
+    ["compact", [false, false, false, true, true]],
+    ["balanced", [true, false, false, true, true]],
+    ["detailed", [true, true, true, true, true]],
+  ] as const)("%s", (density, expected) => {
+    expect([
+      open("edit", {}, density),
+      open("command", {}, density),
+      open("explored", {}, density),
+      open("command", { failed: true }, density),
+      open("command", { live: true, latest: true }, density),
+    ]).toEqual(expected);
+    expect(open("thought", {}, density)).toBe(false);
   });
 });
 

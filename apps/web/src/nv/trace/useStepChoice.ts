@@ -5,6 +5,7 @@ import {
   WorkGroupViewCtx,
   type TimelineWorkEntry,
 } from "~/components/chat/timelineRowContext";
+import { useClientSettings } from "~/hooks/useSettings";
 import { stepOpenByDefault, type StepSituation } from "./stepPolicy";
 import { stepResult } from "./turnSummary";
 
@@ -30,6 +31,7 @@ export function useStepChoice(id: string, fallback: boolean): [boolean, (next: b
 export function useStepSituation(entry: TimelineWorkEntry, kind: StepSituation["kind"]) {
   const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
   const groupView = use(WorkGroupViewCtx);
+  const density = useClientSettings((settings) => settings.nvTraceDensity);
   const situation = {
     kind,
     failed: stepResult(entry).failed,
@@ -39,5 +41,5 @@ export function useStepSituation(entry: TimelineWorkEntry, kind: StepSituation["
     latest: groupView?.latestStepId === entry.id,
     inEditRun: groupView?.inEditRun === true,
   };
-  return { ...situation, openByDefault: stepOpenByDefault(situation, "balanced") };
+  return { ...situation, openByDefault: stepOpenByDefault(situation, density) };
 }
