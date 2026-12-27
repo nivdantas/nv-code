@@ -1,0 +1,312 @@
+/** The facts behind a finished stretch of work's one closed line. Data only: no display strings. */
+import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-label";
+import {
+  toolGroupAction,
+  workEntryDisplayIndicatesToolFailure,
+} from "@t3tools/client-runtime/work-log/presentation";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
+import type { WorkLogEntry } from "~/session-logic";
+import type { TurnDiffSummary } from "~/types";
+import { commandName, commandRecovers, parseCommand, type ParsedCommand } from "./commandSteps";
+
+export interface LineCounts {
+  readonly additions: number;
+  readonly deletions: number;
+}
+
+export interface TurnFailure {
+  readonly step:
+    | { readonly kind: "command"; readonly name: string }
+    | { readonly kind: "edit" }
+    | { readonly kind: "tool"; readonly entry: WorkLogEntry };
+  /** Further unresolved failures of other things. */
+  readonly others: number;
+  /** It worked on a later try. */
+  readonly recovered: boolean;
+}
+
+export interface TurnSummary {
+  /** `stopped` and `continued` keep their own words and time in front of the parts. */
+  readonly lead: "worked" | "stopped" | "continued";
+  /** Null when it would read "0s". */
+  readonly durationMs: number | null;
+  readonly editedFiles: number;
+  readonly lineCounts: LineCounts | null;
+  readonly commands: number;
+  readonly otherTools: number;
+  /** Reads and searches, only when nothing was edited or run. */
+  readonly lookups: ReadonlyArray<WorkLogEntry>;
+  readonly thought: boolean;
+  readonly failure: TurnFailure | null;
+}
+
+/** What a turn whose steps are not loaded yet can still say. */
+export interface DeferredTurnSummary {
+  readonly lead: TurnSummary["lead"];
+  readonly durationMs: number | null;
+  readonly files: number;
+  readonly lineCounts: LineCounts;
+}
+
+interface StepFacts {
+  readonly kind: "command" | "edit" | "lookup" | "tool" | "thought" | null;
+  readonly failed: boolean;
+  readonly declined: boolean;
+  readonly command?: { readonly parsed: ParsedCommand; readonly name: string };
+  readonly files: ReadonlyArray<string>;
+  /** Absent when the provider reports none. */
+  readonly lineCounts?: LineCounts;
+}
+
+// Rows are re-derived on every update while a turn streams, and entries are reused.
+const stepFacts = new WeakMap<WorkLogEntry, StepFacts>();
+
+const NOT_STEPS: ReadonlySet<WorkLogEntry["itemType"]> = new Set([
+  "approval_request",
+  "user_input_request",
+  "notification",
+  "todo_list",
+  "compaction",
+  "system_notice",
+  "error",
+]);
+
+function readStep(entry: WorkLogEntry): StepFacts {
+  const none = { failed: false, declined: false, files: [] };
+  if (entry.itemType === "reasoning") return { ...none, kind: "thought" };
+  if (NOT_STEPS.has(entry.itemType) || entry.tone === "error") return { ...none, kind: null };
+  const action = toolGroupAction(entry);
+  if (action === "update") return { ...none, kind: null };
+  const item = entry.projectedItem?.item ?? entry.structuredPayload;
+  const declined = entry.toolLifecycleStatus === "declined";
+  let failed =
+    !declined &&
+    (workEntryDisplayIndicatesToolFailure(entry) ||
+      (item?.type === "command_execution" && (item.exitCode ?? 0) !== 0));
+  const commandText = item?.type === "command_execution" ? item.input : entry.command;
+  let command: StepFacts["command"];
+  if (commandText?.trim()) {
+    const text = commandDisplayText(commandText);
+    const parsed = parseCommand(text);
+    command = { parsed, name: commandName(parsed, text) };
+    if (item?.type === "command_execution" && item.exitCode === 1 && parsed.exitOneIsNoMatch) {
+      failed = false;
+    }
+  }
+  const kind =
+    action === "edit"
+      ? "edit"
+      : action === "read" ||
+          action === "search" ||
+          action === "code-search" ||
+          action === "file-search"
+        ? "lookup"
+        : action === "command" || item?.type === "command_execution"
+          ? "command"
+          : "tool";
+  const files =
+    kind !== "edit"
+      ? []
+      : entry.changedFiles?.length
+        ? entry.changedFiles
+        : item?.type === "file_change"
+          ? [item.fileName]
+          : [];
+  const lineCounts =
+    item?.type === "file_change" && item.additions !== undefined && item.deletions !== undefined
+      ? { additions: item.additions, deletions: item.deletions }
+      : undefined;
+  return {
+    kind,
+    failed,
+    declined,
+    files,
+    ...(command ? { command } : {}),
+    ...(lineCounts ? { lineCounts } : {}),
+  };
+}
+
+function factsFor(entry: WorkLogEntry): StepFacts {
+  let facts = stepFacts.get(entry);
+  if (!facts) {
+    facts = readStep(entry);
+    stepFacts.set(entry, facts);
+  }
+  return facts;
+}
+
+const toolName = (entry: WorkLogEntry) =>
+  entry.structuredPayload?.type === "dynamic_tool"
+    ? entry.structuredPayload.toolName
+    : (entry.toolTitle ?? entry.itemType ?? entry.label);
+
+/** Whether `later`, which passed, made up for `failed`. */
+function recovers(
+  failed: { entry: WorkLogEntry; facts: StepFacts },
+  later: { entry: WorkLogEntry; facts: StepFacts },
+): boolean {
+  if (failed.facts.command) {
+    return (
+      later.facts.command !== undefined &&
+      commandRecovers(failed.facts.command.parsed, later.facts.command.parsed)
+    );
+  }
+  if (failed.facts.kind === "edit") {
+    return (
+      failed.facts.files.length > 0 &&
+      failed.facts.files.every((file) => later.facts.files.includes(file))
+    );
+  }
+  return later.facts.kind === failed.facts.kind && toolName(later.entry) === toolName(failed.entry);
+}
+
+function failureStep({ entry, facts }: { entry: WorkLogEntry; facts: StepFacts }) {
+  return facts.command
+    ? { kind: "command" as const, name: facts.command.name }
+    : facts.kind === "edit"
+      ? { kind: "edit" as const }
+      : { kind: "tool" as const, entry };
+}
+
+function findFailure(
+  steps: ReadonlyArray<{ entry: WorkLogEntry; facts: StepFacts }>,
+): TurnFailure | null {
+  // Keyed by what failed, so three tries of one command count once.
+  const unresolved = new Map<string, TurnFailure["step"]>();
+  let recovered: TurnFailure["step"] | null = null;
+  for (const [index, failed] of steps.entries()) {
+    if (!failed.facts.failed) continue;
+    const passedLater = steps.some(
+      (later, laterIndex) =>
+        laterIndex > index &&
+        !later.facts.failed &&
+        !later.facts.declined &&
+        recovers(failed, later),
+    );
+    const step = failureStep(failed);
+    if (passedLater) recovered = step;
+    else {
+      const key =
+        step.kind === "command"
+          ? step.name
+          : step.kind === "edit"
+            ? `edit:${failed.facts.files.join()}`
+            : `tool:${toolName(failed.entry)}`;
+      if (!unresolved.has(key)) unresolved.set(key, step);
+    }
+  }
+  const first = unresolved.values().next().value;
+  if (first) return { step: first, others: unresolved.size - 1, recovered: false };
+  return recovered ? { step: recovered, others: 0, recovered: true } : null;
+}
+
+/** Paths in a checkpoint are relative to the repository; a tool may report absolute ones. */
+const samePath = (edited: string, listed: string) => {
+  const path = edited.replaceAll("\\", "/");
+  return path === listed || path.endsWith(`/${listed}`);
+};
+
+export function readyCheckpoint(
+  summaries: ReadonlyArray<TurnDiffSummary>,
+  runId: RunId | null | undefined,
+): TurnDiffSummary | undefined {
+  return summaries.findLast((summary) => summary.runId === runId && summary.status === "ready");
+}
+
+/** The edited files' counts from each run's checkpoint, if it lists every one of them. */
+function checkpointCounts(
+  edits: ReadonlyArray<{ entry: WorkLogEntry; facts: StepFacts }>,
+  summaries: ReadonlyArray<TurnDiffSummary>,
+): LineCounts | null {
+  const counted = new Set<TurnDiffSummary["files"][number]>();
+  for (const { entry, facts } of edits) {
+    const checkpoint = readyCheckpoint(summaries, entry.runId);
+    if (!checkpoint || facts.files.length === 0) return null;
+    for (const file of facts.files) {
+      const listed = checkpoint.files.find((candidate) => samePath(file, candidate.path));
+      if (!listed) return null;
+      counted.add(listed);
+    }
+  }
+  let additions = 0;
+  let deletions = 0;
+  for (const file of counted) {
+    additions += file.additions;
+    deletions += file.deletions;
+  }
+  return { additions, deletions };
+}
+
+/** Null without a ready checkpoint that lists changes. */
+export function summarizeDeferredTurn(input: {
+  readonly runId: RunId;
+  readonly lead: TurnSummary["lead"];
+  readonly durationMs: number | null;
+  readonly turnDiffSummaries: ReadonlyArray<TurnDiffSummary>;
+}): DeferredTurnSummary | null {
+  const checkpoint = readyCheckpoint(input.turnDiffSummaries, input.runId);
+  if (!checkpoint) return null;
+  const totals = checkpoint.filesTotal ?? {
+    count: checkpoint.files.length,
+    additions: checkpoint.files.reduce((sum, file) => sum + file.additions, 0),
+    deletions: checkpoint.files.reduce((sum, file) => sum + file.deletions, 0),
+  };
+  if (totals.count === 0) return null;
+  return {
+    lead: input.lead,
+    durationMs: input.durationMs !== null && input.durationMs >= 1_000 ? input.durationMs : null,
+    files: totals.count,
+    lineCounts: { additions: totals.additions, deletions: totals.deletions },
+  };
+}
+
+export function summarizeTurn(input: {
+  readonly entries: ReadonlyArray<WorkLogEntry>;
+  readonly lead: TurnSummary["lead"];
+  readonly durationMs: number | null;
+  readonly turnDiffSummaries: ReadonlyArray<TurnDiffSummary>;
+  /**
+   * A checkpoint covers the whole run, so it can't speak for one segment of a steered turn
+   * or one group of a turn that is still split up.
+   */
+  readonly wholeRun: boolean;
+}): TurnSummary {
+  const steps: Array<{ entry: WorkLogEntry; facts: StepFacts }> = [];
+  for (const entry of input.entries) steps.push({ entry, facts: factsFor(entry) });
+  const edits = steps.filter(
+    ({ facts }) => facts.kind === "edit" && !facts.failed && !facts.declined,
+  );
+  const files = new Set<string>();
+  let editsWithoutFiles = 0;
+  let reported: LineCounts | null = { additions: 0, deletions: 0 };
+  for (const { facts } of edits) {
+    if (facts.files.length === 0) editsWithoutFiles += 1;
+    for (const file of facts.files) files.add(file);
+    reported =
+      reported && facts.lineCounts
+        ? {
+            additions: reported.additions + facts.lineCounts.additions,
+            deletions: reported.deletions + facts.lineCounts.deletions,
+          }
+        : null;
+  }
+  const editedFiles = files.size + editsWithoutFiles;
+  const commands = steps.filter(({ facts }) => facts.kind === "command" && !facts.declined).length;
+  return {
+    lead: input.lead,
+    durationMs: input.durationMs !== null && input.durationMs >= 1_000 ? input.durationMs : null,
+    editedFiles,
+    lineCounts:
+      editedFiles === 0
+        ? null
+        : (reported ?? (input.wholeRun ? checkpointCounts(edits, input.turnDiffSummaries) : null)),
+    commands,
+    otherTools: steps.filter(({ facts }) => facts.kind === "tool" && !facts.declined).length,
+    lookups:
+      editedFiles === 0 && commands === 0
+        ? steps.flatMap(({ entry, facts }) => (facts.kind === "lookup" ? [entry] : []))
+        : [],
+    thought: steps.some(({ facts }) => facts.kind === "thought"),
+    failure: findFailure(steps),
+  };
+}

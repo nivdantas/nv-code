@@ -63,6 +63,12 @@ import {
 } from "../../session-logic";
 import { type ChatMessage, type ProposedPlan, type TurnDiffSummary } from "../../types";
 import {
+  summarizeDeferredTurn,
+  summarizeTurn,
+  type DeferredTurnSummary,
+  type TurnSummary,
+} from "~/nv/trace/turnSummary";
+import {
   type MessageId,
   type RunAttemptId,
   type RuntimeRequestId,
@@ -695,6 +701,7 @@ type MessagesTimelineRowContent =
       durationMs: number | null;
       toolCallCount: number;
       hasFailure: boolean;
+      summary?: TurnSummary;
     }
   | {
       /** Images the agent opened in the tool group above, kept visible while the group is collapsed. */
@@ -713,6 +720,9 @@ type MessagesTimelineRowContent =
       label: string;
       /** Absent while the turn's work is still deferred on the server. */
       toolCallCount?: number;
+      summary?: TurnSummary;
+      /** Stands in for `summary` while the work is deferred and a checkpoint covers it. */
+      deferredSummary?: DeferredTurnSummary;
       expanded: boolean;
     }
   | {
@@ -937,6 +947,10 @@ interface TurnFold {
   /** Every entry in the segment, including the cards a fold never hides. */
   entryIds: ReadonlySet<string>;
   label: string;
+  lead: TurnSummary["lead"];
+  elapsedMs: number | null;
+  /** The fold is a whole run, so the run's checkpoint speaks for it. */
+  wholeRun: boolean;
 }
 
 interface SupersededAttemptFold {
@@ -1667,6 +1681,9 @@ function deriveTurnFolds(input: {
       hiddenEntryIds: segmentHiddenIds(firstSegment),
       entryIds: new Set(firstSegment.map((entry) => entry.id)),
       label,
+      lead: isStoppedTurn ? "stopped" : "worked",
+      elapsedMs,
+      wholeRun: group.steerSegments.length === 0,
     });
     for (const [index, { startIndex, steer }] of group.steerSegments.entries()) {
       const entries = group.entries.slice(startIndex, group.steerSegments[index + 1]?.startIndex);
@@ -1694,6 +1711,9 @@ function deriveTurnFolds(input: {
                 msg`Continued for ${{ duration: formatWholeSecondsDuration(segmentMs, resolve) }}`,
               )
             : resolve(msg("Continued")),
+        lead: "continued",
+        elapsedMs: segmentMs,
+        wholeRun: false,
       });
     }
   }
@@ -2177,6 +2197,7 @@ export function deriveMessagesTimelineRows(
     : new Map<MessageId, number>();
   const nextRows: MessagesTimelineRow[] = [];
   const pendingSecrets: MessagesTimelineRow[] = [];
+  const summaries = (input.toolCallVisibility ?? "showAll") === "showAll";
   const terminalAssistantMessageIds = deriveTerminalAssistantMessageIds(timelineEntries);
   const failedRunIds = failedTimelineRunIds(timelineEntries, input.latestRun ?? null);
   const liveSubagentEntryIds = liveSubagentCardEntryIds(timelineEntries);
@@ -2596,9 +2617,31 @@ export function deriveMessagesTimelineRows(
           ? [String(entry.entry.projectedItem.sourceItemId)]
           : [];
       });
+      // Hidden tool calls would be missing from the parts, so those settings keep the label.
+      const deferredSummary =
+        summaries && deferredWorkItemIds.length > 0 && turnFold.wholeRun
+          ? summarizeDeferredTurn({
+              runId: turnFold.runId,
+              lead: turnFold.lead,
+              durationMs: turnFold.elapsedMs,
+              turnDiffSummaries: input.turnDiffSummaries,
+            })
+          : null;
+      const hiddenWork =
+        deferredWorkItemIds.length > 0
+          ? []
+          : [...turnFold.hiddenEntryIds].flatMap((entryId) => {
+              const entry = timelineEntryById.get(entryId);
+              return entry?.kind === "work" &&
+                !timelineEntryIsCompaction(entry) &&
+                workEntryIsVisibleInGroup(entry.entry)
+                ? [entry.entry]
+                : [];
+            });
       nextRows.push({
         kind: "turn-fold",
         id: `turn-fold:${turnFold.runId}`,
+        ...(deferredSummary ? { deferredSummary } : {}),
         ...(deferredWorkItemIds.length > 0 ? { deferredWorkItemIds } : {}),
         createdAt: turnFold.createdAt,
         historyEndOrdinal: expanded
@@ -2611,16 +2654,18 @@ export function deriveMessagesTimelineRows(
         ...(deferredWorkItemIds.length > 0
           ? {}
           : {
-              toolCallCount: traceToolCallCount(
-                [...turnFold.hiddenEntryIds].flatMap((entryId) => {
-                  const entry = timelineEntryById.get(entryId);
-                  return entry?.kind === "work" &&
-                    !timelineEntryIsCompaction(entry) &&
-                    workEntryIsVisibleInGroup(entry.entry)
-                    ? [entry.entry]
-                    : [];
-                }),
-              ),
+              toolCallCount: traceToolCallCount(hiddenWork),
+              ...(summaries
+                ? {
+                    summary: summarizeTurn({
+                      entries: hiddenWork,
+                      lead: turnFold.lead,
+                      durationMs: turnFold.elapsedMs,
+                      turnDiffSummaries: input.turnDiffSummaries,
+                      wholeRun: turnFold.wholeRun,
+                    }),
+                  }
+                : {}),
             }),
         agents: agentsByRun.get(turnFold.runId),
         expanded,
@@ -2882,6 +2927,7 @@ export function deriveMessagesTimelineRows(
           const groupId = workGroupId(timelineEntry.id);
           const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
           const latestToolEntry = visibleGroupedEntries.findLast(workLogEntryIsToolLike);
+          const durationMs = traceDurationMs(visibleGroupedEntries);
           nextRows.push({
             kind: "work-toggle",
             id: `work-toggle:${timelineEntry.id}`,
@@ -2891,7 +2937,18 @@ export function deriveMessagesTimelineRows(
             groupId,
             hiddenCount: visibleGroupedEntries.length,
             expanded,
-            durationMs: traceDurationMs(visibleGroupedEntries),
+            durationMs,
+            ...(summaries
+              ? {
+                  summary: summarizeTurn({
+                    entries: visibleGroupedEntries,
+                    lead: "worked",
+                    durationMs,
+                    turnDiffSummaries: input.turnDiffSummaries,
+                    wholeRun: false,
+                  }),
+                }
+              : {}),
             toolCallCount: traceToolCallCount(visibleGroupedEntries),
             hasFailure:
               latestToolEntry !== undefined &&
@@ -3671,7 +3728,10 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.label === bf.label &&
         a.expanded === bf.expanded &&
         (a.kind !== "turn-fold" ||
-          (bf.kind === "turn-fold" && a.toolCallCount === bf.toolCallCount)) &&
+          (bf.kind === "turn-fold" &&
+            a.toolCallCount === bf.toolCallCount &&
+            Equal.equals(a.summary, bf.summary) &&
+            Equal.equals(a.deferredSummary, bf.deferredSummary))) &&
         (a.kind !== "turn-fold" || (bf.kind === "turn-fold" && shallow(a.agents, bf.agents))) &&
         anchors.length === nextAnchors.length &&
         anchors.every((id, index) => id === nextAnchors[index])
@@ -3775,7 +3835,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.expanded === bw.expanded &&
         a.durationMs === bw.durationMs &&
         a.toolCallCount === bw.toolCallCount &&
-        a.hasFailure === bw.hasFailure
+        a.hasFailure === bw.hasFailure &&
+        Equal.equals(a.summary, bw.summary)
       );
     }
 

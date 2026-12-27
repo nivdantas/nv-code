@@ -150,6 +150,7 @@ import { McpServerIconsProvider } from "./McpServerIconsContext";
 import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
 import { withToolCallCount } from "@t3tools/client-runtime/work-log/presentation";
 import { AgentTraceHeader } from "~/nv/trace/AgentTrace";
+import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
 import {
   WorkGroupSection,
   WorkingTimelineRow,
@@ -2410,10 +2411,18 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
   const { loading, error, toggle } = useDeferredWorkLoading(row, () =>
     ctx.onToggleTurnFold(row.runId),
   );
+  const { line, deferredLine } = useTurnSummaryLine();
+  const summaryLine = row.summary
+    ? line(row.summary)
+    : row.deferredSummary
+      ? deferredLine(row.deferredSummary)
+      : null;
   const baseLabel =
-    row.toolCallCount === undefined
+    summaryLine?.label ??
+    (row.toolCallCount === undefined
       ? row.label
-      : withToolCallCount(row.label, row.toolCallCount, m);
+      : withToolCallCount(row.label, row.toolCallCount, m));
+  const name = summaryLine?.accessibleLabel;
 
   return (
     <div
@@ -2429,7 +2438,17 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           loading={loading}
           onToggle={toggle}
           activeAgentCount={row.agents?.running}
-          label={error ? `${baseLabel} · ${error}` : baseLabel}
+          wrap
+          accessibleLabel={name && error ? `${name}, ${error}` : name}
+          label={
+            error ? (
+              <>
+                {baseLabel} · {error}
+              </>
+            ) : (
+              baseLabel
+            )
+          }
         />
         <TimelineRowTimestamp
           createdAt={row.createdAt}

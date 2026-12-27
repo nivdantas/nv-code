@@ -617,8 +617,21 @@ describe("deriveMessagesTimelineRows", () => {
       kind: "work",
       id,
       createdAt: time(second),
-      entry: { id, createdAt: time(second), runId, label: "Ran command", tone: "tool" },
+      entry: {
+        id,
+        createdAt: time(second),
+        runId,
+        label: "Edit",
+        tone: "tool",
+        itemType: "file_change",
+        changedFiles: ["a.ts"],
+      },
     });
+    const checkpoint = {
+      runId,
+      status: "ready",
+      files: [{ path: "a.ts", kind: "modified", additions: 3, deletions: 1 }],
+    } as unknown as TurnDiffSummary;
     const rows = (expandedRunIds: ReadonlySet<RunId>) =>
       deriveMessagesTimelineRows({
         timelineEntries: [
@@ -643,7 +656,7 @@ describe("deriveMessagesTimelineRows", () => {
         },
         isWorking: false,
         expandedRunIds,
-        turnDiffSummaries: [],
+        turnDiffSummaries: [checkpoint],
         supportsConversationRollback: false,
       });
 
@@ -659,6 +672,11 @@ describe("deriveMessagesTimelineRows", () => {
     ]);
     expect(collapsed[1]).toMatchObject({ label: "Worked for 30s" });
     expect(collapsed[3]).toMatchObject({ label: "Continued for 20s", createdAt: time(10) });
+    // The run's checkpoint covers both sides of the steer, so neither segment borrows its counts.
+    expect(collapsed[1]).toMatchObject({ summary: { lead: "worked", lineCounts: null } });
+    expect(collapsed[3]).toMatchObject({
+      summary: { lead: "continued", editedFiles: 1, lineCounts: null, durationMs: 20_000 },
+    });
 
     expect(rows(new Set([segmentKey])).map((row) => row.id)).toEqual([
       "prompt",
@@ -2398,6 +2416,7 @@ describe("v2 run and attempt history", () => {
       expect(rows.some((row) => row.id === "stopped-work-1")).toBe(false);
       expect(rows.find((row) => row.id === "turn-fold:turn-1")).toMatchObject({
         label: expectedLabel,
+        summary: { lead: expectedLabel.startsWith("You stopped") ? "stopped" : "worked" },
       });
     },
   );
@@ -4470,6 +4489,25 @@ describe("deferredTurn anchors under toolCallVisibility", () => {
       optimisticMessages: [],
     });
   };
+
+  it("sums up a turn that is not loaded from its checkpoint", () => {
+    const fold = deriveMessagesTimelineRows({
+      timelineEntries: makeEntries(true),
+      isWorking: false,
+      turnDiffSummaries: [
+        {
+          runId: run1,
+          status: "ready",
+          files: [{ path: "a.ts", kind: "modified", additions: 8, deletions: 2 }],
+        } as unknown as TurnDiffSummary,
+      ],
+      supportsConversationRollback: false,
+    }).find((row) => row.kind === "turn-fold");
+    expect(fold).toMatchObject({
+      deferredSummary: { lead: "worked", files: 1, lineCounts: { additions: 8, deletions: 2 } },
+    });
+    expect(fold).not.toHaveProperty("summary");
+  });
 
   it.each(["hideAll", "hideSuccessful"] as const)(
     "keeps a deferredTurn fold reachable under %s without leaking the hidden tool row",

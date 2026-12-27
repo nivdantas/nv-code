@@ -48,6 +48,7 @@ import {
   traceListItems,
   type TraceListItem,
 } from "~/nv/trace/ExploredGroup";
+import { useTurnSummaryLine } from "~/nv/trace/TurnSummaryLine";
 import { isToolCardEntry, ToolCard } from "~/nv/trace/ToolCards";
 import { SimpleWorkEntryRow } from "./TimelineWorkEntryRow";
 import { createUpwardScrollDetector } from "./timelineScrollTarget";
@@ -680,14 +681,22 @@ export function WorkGroupToggleTimelineRow({
 }) {
   const ctx = use(TimelineRowCtx);
   const m = useMessages();
-  const label = workTraceLabel({ durationMs: row.durationMs, toolCallCount: row.toolCallCount }, m);
+  const { line } = useTurnSummaryLine();
+  const summaryLine = row.summary ? line(row.summary) : null;
+  const label =
+    summaryLine?.label ??
+    workTraceLabel({ durationMs: row.durationMs, toolCallCount: row.toolCallCount }, m);
   return (
     <div className="group/timeline-row relative flex min-w-0 items-center gap-1">
       <AgentTraceHeader
         label={label}
-        accessibleLabel={label}
+        accessibleLabel={
+          summaryLine?.accessibleLabel ?? (typeof label === "string" ? label : undefined)
+        }
+        wrap
         expanded={row.expanded}
-        failed={row.hasFailure}
+        // The line names a failure in words.
+        failed={!summaryLine && row.hasFailure}
         onToggle={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
       />
       <TimelineRowTimestamp

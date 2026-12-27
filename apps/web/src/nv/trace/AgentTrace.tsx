@@ -30,9 +30,12 @@ export function AgentTraceHeader({
   shimmer = false,
   activeAgentCount = 0,
   leadingIcon,
+  wrap = false,
   onToggle,
 }: {
   label: ReactNode;
+  /** A summary line wraps in a narrow pane rather than cutting off a failure at its end. */
+  wrap?: boolean | undefined;
   labelDir?: TextDirection | undefined;
   /** A name without the ticking timer, which a screen reader would keep re-reading. */
   accessibleLabel?: string | undefined;
@@ -90,7 +93,7 @@ export function AgentTraceHeader({
         ref={shimmer ? observeVisibleAnimation : undefined}
         className="relative block w-fit min-w-0 max-w-full overflow-hidden"
       >
-        <span className="block truncate" dir={labelDir}>
+        <span className={cn("block", wrap ? "wrap-anywhere" : "truncate")} dir={labelDir}>
           {labelContent}
         </span>
         {shimmer ? (
