@@ -2,9 +2,9 @@ import { getFiletypeFromFileName } from "@pierre/diffs/utils/getFiletypeFromFile
 import { parse, type Command, type Redirection, type Statement, type Word } from "unbash";
 
 import "../highlightingExtensions.ts";
-import { commandDisplayText } from "./commandLabel.ts";
-import { programIndex, programName } from "./embeddedScripts.ts";
-import type { SyntaxToken } from "./syntaxTokens.ts";
+import { commandDisplayText } from "../work-log/commandLabel.ts";
+import { programIndex, programName } from "../work-log/embeddedScripts.ts";
+import type { SyntaxToken } from "../work-log/syntaxTokens.ts";
 
 /** Code found in an output: the parts of its lines that are code, which are tokenized together. */
 export interface OutputSnippet {

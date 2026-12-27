@@ -243,7 +243,6 @@
     "./work-log/embedded-scripts": "./src/work-log/embeddedScripts.ts",
     "./work-log/syntax-tokens": "./src/work-log/syntaxTokens.ts",
     "./work-log/scroll-anchor": "./src/work-log/scrollAnchor.ts",
-    "./work-log/command-output-syntax": "./src/work-log/commandOutputSyntax.ts",
     "./pull-request-link-input": "./src/pullRequestLinkInput.ts",
     "./change-request-links": "./src/changeRequestLinks.ts",
     "./thread-link-picker": "./src/threadLinkPicker.ts",
@@ -308,8 +307,9 @@
     "./composer-editor/inline-context-references": "./src/composerEditor/inlineContextReferences.ts",
     "./composer-editor/selection": "./src/composerEditor/selection.ts",
     "./composer-editor/attachment-insertion": "./src/composerEditor/attachmentInsertion.ts",
-    "./composer-editor/markdown-math": "./src/composerEditor/markdownMath.ts",
-    "./nv/reasoning-levels": "./src/nv/reasoningLevels.ts"
+    "./nv/command-output-syntax": "./src/nv/commandOutputSyntax.ts",
+    "./nv/reasoning-levels": "./src/nv/reasoningLevels.ts",
+    "./composer-editor/markdown-math": "./src/composerEditor/markdownMath.ts"
   },
   "dependencies": {
     "@pierre/diffs": "catalog:",

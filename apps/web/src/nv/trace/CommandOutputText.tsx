@@ -19,10 +19,10 @@ export function lastLinesStart(text: string, count: number): number {
 
 // Loaded with the first output that could hold code, as it brings the shell parser.
 let outputSyntaxModule:
-  | Promise<typeof import("@t3tools/client-runtime/work-log/command-output-syntax")>
+  | Promise<typeof import("@t3tools/client-runtime/nv/command-output-syntax")>
   | undefined;
 function loadOutputSyntax() {
-  outputSyntaxModule ??= import("@t3tools/client-runtime/work-log/command-output-syntax");
+  outputSyntaxModule ??= import("@t3tools/client-runtime/nv/command-output-syntax");
   return outputSyntaxModule;
 }
 
