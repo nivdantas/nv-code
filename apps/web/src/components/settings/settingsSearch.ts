@@ -424,6 +424,13 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("pets tako hachiware companion octopus cat animation mascot")],
   },
   {
+    // NV-CODE: src/nv/trace/TraceDensitySettingsRow.tsx.
+    id: "nv-trace-density",
+    title: msg("Activity density"),
+    to: "/settings/appearance",
+    searchTerms: [msg("agent trace steps compact balanced detailed expand diffs commands")],
+  },
+  {
     // NV-CODE: src/nv/windowControls/WindowControlsSettingsRow.tsx.
     id: "nv-window-controls",
     title: msg("Show window controls"),

@@ -3,7 +3,7 @@ import type { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/bas
 import { useAtomValue } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
 import { T, Var, useGT, useMessages } from "gt-react";
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { InlineButton } from "../ui/button";
@@ -18,7 +18,7 @@ import { observeResize } from "../../lib/observeResize";
 import { serverEnvironment } from "../../state/server";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentQuery } from "../../state/query";
-import { CommandOutputText, lastLinesStart } from "./CommandOutputText";
+import { CommandOutputText } from "~/nv/trace/CommandOutputText";
 import type { TurnItemSource } from "./timelineRowContext";
 import { isPressMove } from "~/lib/pressPointer";
 
@@ -47,11 +47,17 @@ export function CommandOutputPanel(props: {
   readonly threadId: ThreadId;
   readonly itemId: TurnItemId;
   readonly resizable?: "compact" | "full";
-  /** The last few lines, for a tool card. */
-  readonly preview?: boolean;
+  /** Draws the output itself in place of the scroller, as a tool card does. */
+  readonly children?: (output: {
+    readonly text: string;
+    readonly running: boolean;
+    readonly truncated: boolean | undefined;
+  }) => ReactNode;
   /** Set once the command succeeded, to color the code it printed. */
   readonly command?: string | undefined;
   readonly source?: TurnItemSource["commandOutput"] | undefined;
+  /** Shows nothing until output arrives, for a row that is still running. */
+  readonly quiet?: boolean;
 }) {
   const input = { threadId: props.threadId, itemId: props.itemId };
   const { data, error } = useEnvironmentQuery<CommandOutputView, unknown>(
@@ -81,7 +87,7 @@ export function CommandOutputPanel(props: {
       );
     }
     if (data === null) {
-      return (
+      return props.quiet ? null : (
         <div className="text-muted-foreground italic">
           <T>Loading output…</T>
         </div>
@@ -91,6 +97,20 @@ export function CommandOutputPanel(props: {
       <div className="text-muted-foreground italic">
         <T>No output.</T>
       </div>
+    );
+  }
+  if (props.children) {
+    return (
+      <>
+        {props.children({
+          text,
+          running: data?.running === true,
+          truncated: data?.output.truncated,
+        })}
+        {data?.savedOutputPath !== undefined ? (
+          <CommandOutputNotice path={data.savedOutputPath} />
+        ) : null}
+      </>
     );
   }
   return (
@@ -104,16 +124,12 @@ export function CommandOutputPanel(props: {
         }}
         className={cn(
           "overflow-auto text-muted-foreground",
-          props.preview
-            ? "max-h-20 overflow-hidden! whitespace-pre"
-            : props.resizable === "compact"
-              ? "max-h-16 whitespace-pre"
-              : "max-h-80",
+          props.resizable === "compact" ? "max-h-16 whitespace-pre" : "max-h-80",
           height !== undefined && "max-h-[60dvh]",
         )}
         style={{ height }}
       >
-        {data?.output.truncated && !props.preview ? (
+        {data?.output.truncated ? (
           <div className="italic">
             <T>Earlier output not shown</T>
           </div>
@@ -123,10 +139,9 @@ export function CommandOutputPanel(props: {
           // Live output changes with every chunk, so its colors wait for the end.
           command={data?.running ? undefined : props.command}
           truncated={data?.output.truncated}
-          previewFrom={props.preview ? lastLinesStart(text) : undefined}
         />
       </div>
-      {data?.savedOutputPath !== undefined && !props.preview ? (
+      {data?.savedOutputPath !== undefined ? (
         <CommandOutputNotice path={data.savedOutputPath} />
       ) : null}
       {props.resizable ? <OutputResizeHandle output={scrollRef} onResize={setHeight} /> : null}

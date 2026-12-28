@@ -29,6 +29,7 @@ import {
   withStreamedText,
 } from "../../test-fixtures";
 import type { TurnDiffSummary } from "../../types";
+import { foldAnsweredApprovals } from "~/nv/trace/approvals";
 import { describe, expect, it } from "vite-plus/test";
 import {
   computeStableMessagesTimelineRows,
@@ -617,8 +618,21 @@ describe("deriveMessagesTimelineRows", () => {
       kind: "work",
       id,
       createdAt: time(second),
-      entry: { id, createdAt: time(second), runId, label: "Ran command", tone: "tool" },
+      entry: {
+        id,
+        createdAt: time(second),
+        runId,
+        label: "Edit",
+        tone: "tool",
+        itemType: "file_change",
+        changedFiles: ["a.ts"],
+      },
     });
+    const checkpoint = {
+      runId,
+      status: "ready",
+      files: [{ path: "a.ts", kind: "modified", additions: 3, deletions: 1 }],
+    } as unknown as TurnDiffSummary;
     const rows = (expandedRunIds: ReadonlySet<RunId>) =>
       deriveMessagesTimelineRows({
         timelineEntries: [
@@ -643,7 +657,7 @@ describe("deriveMessagesTimelineRows", () => {
         },
         isWorking: false,
         expandedRunIds,
-        turnDiffSummaries: [],
+        turnDiffSummaries: [checkpoint],
         supportsConversationRollback: false,
       });
 
@@ -659,6 +673,11 @@ describe("deriveMessagesTimelineRows", () => {
     ]);
     expect(collapsed[1]).toMatchObject({ label: "Worked for 30s" });
     expect(collapsed[3]).toMatchObject({ label: "Continued for 20s", createdAt: time(10) });
+    // The run's checkpoint covers both sides of the steer, so neither segment borrows its counts.
+    expect(collapsed[1]).toMatchObject({ summary: { lead: "worked", lineCounts: null } });
+    expect(collapsed[3]).toMatchObject({
+      summary: { lead: "continued", editedFiles: 1, lineCounts: null, durationMs: 20_000 },
+    });
 
     expect(rows(new Set([segmentKey])).map((row) => row.id)).toEqual([
       "prompt",
@@ -1111,6 +1130,7 @@ describe("deriveMessagesTimelineRows", () => {
       "user:launch",
       "fold:Worked for 8s",
       "work",
+      "work",
       "assistant:launch-answer",
       "user:resume",
       "fold:Worked for 8s",
@@ -1547,6 +1567,140 @@ describe("deriveMessagesTimelineRows", () => {
 });
 
 describe("v2 run and attempt history", () => {
+  it("lists an opened turn step by step, folding answered approvals into their steps", () => {
+    const work = (id: string, second: number, entry: Partial<WorkLogEntry>) => ({
+      id,
+      kind: "work" as const,
+      createdAt: `2026-01-01T00:00:0${second}Z`,
+      entry: {
+        id,
+        createdAt: `2026-01-01T00:00:0${second}Z`,
+        runId: "turn-1" as never,
+        label: id,
+        tone: "tool" as const,
+        toolLifecycleStatus: "completed" as const,
+        ...entry,
+      },
+    });
+    // The server stores a request that nobody approved as cancelled, which reads as stopped.
+    const approval = (prompt: string, status: "completed" | "stopped") => ({
+      itemType: "approval_request" as const,
+      toolLifecycleStatus: status,
+      structuredPayload: { type: "approval_request", prompt } as never,
+    });
+    const command = (input: string) => ({
+      itemType: "command_execution" as const,
+      command: input,
+      structuredPayload: { type: "command_execution", input } as never,
+    });
+    // Such a request and its tool call, which failed, still runs, or was stopped with the turn.
+    const cancelled = (
+      input: string,
+      driver: string,
+      step: { toolNonExecutionKind?: string; running?: true; stoppedAfterMs?: number } = {},
+    ) => {
+      const nativeItemRef = { nativeId: input, driver };
+      const asked = DateTime.makeUnsafe("2026-01-01T00:00:04Z");
+      const stopped = step.stoppedAfterMs !== undefined;
+      return [
+        work(`${input}-request`, 4, {
+          ...approval(input, "stopped"),
+          structuredPayload: {
+            type: "approval_request",
+            prompt: input,
+            nativeItemRef,
+            completedAt: asked,
+          } as never,
+        }),
+        work(input, 4, {
+          ...command(input),
+          toolLifecycleStatus: step.running ? "inProgress" : stopped ? "stopped" : "failed",
+          structuredPayload: {
+            type: "command_execution",
+            input,
+            nativeItemRef,
+            toolNonExecutionKind: step.toolNonExecutionKind,
+            completedAt: step.running
+              ? null
+              : DateTime.add(asked, { milliseconds: step.stoppedAfterMs ?? 0 }),
+          } as never,
+        }),
+      ];
+    };
+
+    const expanded = deriveMessagesTimelineRows({
+      timelineEntries: [
+        work("read-a", 0, { itemType: "file_change", requestKind: "file-read" }),
+        work("read-b", 1, { itemType: "file_change", requestKind: "file-read" }),
+        work("allowed", 2, approval("vp test", "completed")),
+        work("test", 3, command("vp test")),
+        work("refused", 4, approval("rm -rf build", "stopped")),
+        work("allowed-backslash", 4, approval("dir a\\b", "completed")),
+        work("list", 4, command("dir a\\b")),
+        // Running the same command later does not hide that it was refused.
+        work("remove", 4, command("rm -rf build")),
+        ...cancelled("declined", "cursor"),
+        // Its agent left the call open until the turn was stopped.
+        ...cancelled("declined-left-open", "cursor", { stoppedAfterMs: 9_000 }),
+        // Claude's own mark for a call that the user declined.
+        ...cancelled("declined-in-claude", "claudeAgent", {
+          toolNonExecutionKind: "permission-rule",
+        }),
+        // Without the mark it ran: a hook answered the request.
+        ...cancelled("allowed-by-hook", "claudeAgent"),
+        // The turn was stopped while the request was open, or while a step that a hook allowed ran.
+        ...cancelled("stopped-asking", "claudeAgent", { stoppedAfterMs: 2 }),
+        ...cancelled("stopped-running", "claudeAgent", { stoppedAfterMs: 9_000 }),
+        {
+          id: "answer",
+          kind: "message" as const,
+          createdAt: "2026-01-01T00:00:05Z",
+          message: {
+            id: "answer" as never,
+            role: "assistant" as const,
+            text: "Done",
+            runId: "turn-1" as never,
+            createdAt: "2026-01-01T00:00:05Z",
+            updatedAt: "2026-01-01T00:00:05Z",
+            streaming: false,
+          },
+        },
+      ],
+      expandedRunIds: new Set(["turn-1" as never]),
+      isWorking: false,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+
+    const status = (row: (typeof expanded)[number]) =>
+      row.kind === "work" ? row.groupedEntries[0]?.toolLifecycleStatus : undefined;
+    expect(expanded.map((row) => [row.id, row.inTurn === true, status(row)])).toEqual([
+      ["turn-fold:turn-1", false, undefined],
+      ["explored:read-a", true, "completed"],
+      ["test", true, "completed"],
+      ["refused", true, "stopped"],
+      ["list", true, "completed"],
+      ["remove", true, "completed"],
+      ["declined", true, "declined"],
+      ["declined-left-open", true, "declined"],
+      ["declined-in-claude", true, "declined"],
+      ["allowed-by-hook", true, "failed"],
+      ["stopped-asking", true, "declined"],
+      ["stopped-running", true, "stopped"],
+      ["answer", false, undefined],
+    ]);
+    const shown = (entries: ReturnType<typeof cancelled>) =>
+      foldAnsweredApprovals(entries).map((entry) => entry.id);
+    expect(shown(cancelled("running", "claudeAgent", { running: true }))).toEqual(["running"]);
+    // What the user refused neither ran nor failed.
+    expect(expanded[0]).toMatchObject({
+      summary: {
+        commands: 5,
+        failure: { step: { kind: "command", name: "allowed-by-hook" }, others: 0 },
+      },
+    });
+  });
+
   it("folds settled-turn commentary and work behind a Worked-for row", () => {
     const timelineEntries = [
       {
@@ -1662,25 +1816,19 @@ describe("v2 run and attempt history", () => {
       "user-entry",
       "turn-fold:turn-1",
       "assistant-thought-entry",
-      "work-toggle:work-entry-1",
+      "work-entry-1",
+      "provider-recovered-entry",
       "thread-created-entry",
       "assistant-final-entry",
     ]);
     expect(
       expandedRows.find((row) => row.kind === "turn-fold" && row.expanded === true),
     ).toBeDefined();
-    const openedActivity = deriveMessagesTimelineRows({
-      timelineEntries,
-      expandedRunIds: new Set(["turn-1" as never]),
-      expandedWorkGroupIds: new Set(["work-group:work-entry-1"]),
-      isWorking: false,
-      turnDiffSummaries: [],
-      supportsConversationRollback: false,
-    });
-    const expandedWork = openedActivity.find((row) => row.kind === "work");
-    expect(expandedWork?.kind === "work" ? expandedWork.groupedEntries : []).toEqual([
-      expect.objectContaining({ id: "work-1" }),
-      expect.objectContaining({ id: "provider-recovered" }),
+    // Each step is its own row, and everything before the answer sits under the guide line.
+    expect(expandedRows.filter((row) => row.inTurn).map((row) => row.id)).toEqual([
+      "assistant-thought-entry",
+      "work-entry-1",
+      "provider-recovered-entry",
     ]);
 
     // A Bot turn reads as chat: its wake is a caption, its tools gather into one disclosure.
@@ -2398,6 +2546,7 @@ describe("v2 run and attempt history", () => {
       expect(rows.some((row) => row.id === "stopped-work-1")).toBe(false);
       expect(rows.find((row) => row.id === "turn-fold:turn-1")).toMatchObject({
         label: expectedLabel,
+        summary: { lead: expectedLabel.startsWith("You stopped") ? "stopped" : "worked" },
       });
     },
   );
@@ -4042,7 +4191,7 @@ describe("failed turn transcript", () => {
       ] as const
     ).map((statuses) => ({ statuses })),
   )(
-    "keeps non-foldable trailing $statuses tools standalone while completed-only trailing groups stay collapsible",
+    "keeps non-foldable trailing $statuses tools standalone and lists every step of an opened turn",
     ({ statuses }) => {
       const runId = RunId.make("failed-trailing-run");
       const threadId = ThreadId.make("failed-trailing-thread");
@@ -4136,17 +4285,12 @@ describe("failed turn transcript", () => {
         visibleTurnItems: items,
         optimisticMessages: [],
       });
-      const hasCollapsibleCompletedPair = statuses.some(
-        (status, index) => status === "completed" && statuses[index + 1] === "completed",
-      );
       const nonCompletedIds = trailingItems
         .filter((item) => item.status !== "completed")
         .map((item) => String(item.id));
-      const standaloneWorkGroups = (rows: ReturnType<typeof deriveMessagesTimelineRows>) =>
+      const workGroups = (rows: ReturnType<typeof deriveMessagesTimelineRows>) =>
         rows.flatMap((row) =>
-          row.kind === "work" && !row.isExpandedToolGroup
-            ? [row.groupedEntries.map((entry) => entry.id)]
-            : [],
+          row.kind === "work" ? [row.groupedEntries.map((entry) => entry.id)] : [],
         );
       for (const latestRun of [
         {
@@ -4171,10 +4315,7 @@ describe("failed turn transcript", () => {
         });
         expect(collapsed.some((row) => row.kind === "turn-fold")).toBe(true);
         expect(collapsed.some((row) => row.kind === "work-toggle")).toBe(false);
-        expect(standaloneWorkGroups(collapsed)).toEqual([
-          ...nonCompletedIds.map((id) => [id]),
-          ["failure"],
-        ]);
+        expect(workGroups(collapsed)).toEqual([...nonCompletedIds.map((id) => [id]), ["failure"]]);
 
         const expanded = deriveMessagesTimelineRows({
           timelineEntries,
@@ -4184,35 +4325,13 @@ describe("failed turn transcript", () => {
           turnDiffSummaries: [],
           supportsConversationRollback: false,
         });
-        const workToggle = expanded.find((row) => row.kind === "work-toggle");
-        if (hasCollapsibleCompletedPair) {
-          expect(workToggle).toMatchObject({ hiddenCount: 2, expanded: false });
-          for (const id of nonCompletedIds) {
-            expect(standaloneWorkGroups(expanded)).toContainEqual([id]);
-          }
-        } else {
-          expect(workToggle).toBeUndefined();
-          expect(standaloneWorkGroups(expanded)).toEqual([
-            ["command-before"],
-            ...trailingItems.map((item) => [String(item.id)]),
-            ["failure"],
-          ]);
-        }
-
-        const expandedTools = deriveMessagesTimelineRows({
-          timelineEntries,
-          latestRun,
-          expandedRunIds: new Set([runId]),
-          expandedWorkGroupIds: new Set(workToggle ? [workToggle.groupId] : []),
-          isWorking: false,
-          turnDiffSummaries: [],
-          supportsConversationRollback: false,
-        });
-        expect(
-          expandedTools.flatMap((row) =>
-            row.kind === "work" ? row.groupedEntries.map((entry) => entry.id) : [],
-          ),
-        ).toEqual(["command-before", ...trailingItems.map((item) => String(item.id)), "failure"]);
+        // An opened turn lists every step on its own row, with no second fold inside it.
+        expect(expanded.some((row) => row.kind === "work-toggle")).toBe(false);
+        expect(workGroups(expanded)).toEqual([
+          ["command-before"],
+          ...trailingItems.map((item) => [String(item.id)]),
+          ["failure"],
+        ]);
       }
     },
   );
@@ -4470,6 +4589,49 @@ describe("deferredTurn anchors under toolCallVisibility", () => {
       optimisticMessages: [],
     });
   };
+
+  it("sums up a turn that is not loaded from its checkpoint", () => {
+    const fold = deriveMessagesTimelineRows({
+      timelineEntries: makeEntries(true),
+      isWorking: false,
+      turnDiffSummaries: [
+        {
+          runId: run1,
+          status: "ready",
+          files: [{ path: "a.ts", kind: "modified", additions: 8, deletions: 2 }],
+        } as unknown as TurnDiffSummary,
+      ],
+      supportsConversationRollback: false,
+    }).find((row) => row.kind === "turn-fold");
+    expect(fold).toMatchObject({
+      deferredSummary: { lead: "worked", files: 1, lineCounts: { additions: 8, deletions: 2 } },
+    });
+    expect(fold).not.toHaveProperty("summary");
+  });
+
+  it("counts nothing from the steps of a turn whose start is not loaded", () => {
+    const fold = (hasMoreHistory: boolean) =>
+      deriveMessagesTimelineRows({
+        timelineEntries: makeEntries(false).slice(1),
+        hasMoreHistory,
+        isWorking: false,
+        turnDiffSummaries: [
+          {
+            runId: run1,
+            status: "ready",
+            files: [{ path: "a.ts", kind: "modified", additions: 8, deletions: 2 }],
+          } as unknown as TurnDiffSummary,
+        ],
+        supportsConversationRollback: false,
+      }).find((row) => row.kind === "turn-fold");
+    expect(fold(true)).toMatchObject({
+      label: "Worked",
+      deferredSummary: { files: 1, durationMs: null },
+    });
+    expect(fold(true)).not.toHaveProperty("summary");
+    expect(fold(true)).not.toHaveProperty("toolCallCount");
+    expect(fold(false)).toMatchObject({ label: "Worked for 9s" });
+  });
 
   it.each(["hideAll", "hideSuccessful"] as const)(
     "keeps a deferredTurn fold reachable under %s without leaking the hidden tool row",

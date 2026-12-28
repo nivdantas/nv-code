@@ -495,7 +495,7 @@ describe("MessagesTimeline work rows", () => {
     await using screen = await render(<MessagesTimeline {...props} timelineEntries={entries} />, {
       container,
     });
-    const heading = screen.getByRole("button", { name: /^Worked for/ });
+    const heading = screen.getByRole("button", { name: /^Used 2 tools/ });
     await expect.element(heading).toHaveStyle({ pointerEvents: "auto" });
     const viewport = props.listRef.current!.getScrollableNode()!;
     const distanceFromEnd = () =>
@@ -532,7 +532,7 @@ describe("MessagesTimeline work rows", () => {
     await using screen = await renderElement(
       <MessagesTimeline {...props} timelineEntries={entries} />,
     );
-    await click(screen.button(/^Worked for/));
+    await click(screen.button(/^Used 2 tools/));
     expect(screen.text()).toContain("Interim findings");
 
     await screen.rerender(
@@ -1355,7 +1355,12 @@ describe("MessagesTimeline messages", () => {
         `tall-${index}`,
       ),
     );
-    const projectedItem = makeStreamingTimelineFixture().visibleTurnItems[1]!;
+    // A command that passed: a failed one starts open, and this starts closed.
+    const fixtureItem = makeStreamingTimelineFixture().visibleTurnItems[1]!;
+    const projectedItem = {
+      ...fixtureItem,
+      item: { ...fixtureItem.item, status: "completed" as const, exitCode: 0 },
+    } as typeof fixtureItem;
     const source = {
       detail: () => Atom.make(AsyncResult.initial()),
       commandOutput: () => Atom.make(AsyncResult.initial()),
@@ -1482,7 +1487,7 @@ describe("MessagesTimeline messages", () => {
           '[data-timeline-row-kind="work-toggle"] button',
         )!;
       const rows = screen.container.querySelectorAll<HTMLElement>(
-        '[data-timeline-row-kind="work"] :is([role="button"], [data-tool-card] > button)',
+        '[data-timeline-row-kind="work"] :is([role="button"], [data-tool-card] > div > button)',
       );
       if (!rows[0]) throw new Error(screen.text());
       return rows[0];
@@ -1539,14 +1544,8 @@ describe("MessagesTimeline messages", () => {
     expect(Math.abs(viewport.scrollTop - scrollTop)).toBeLessThanOrEqual(1);
     expect(Math.abs(header().getBoundingClientRect().top - headerTop)).toBeLessThanOrEqual(1);
 
-    const expandedHeight = disclosureHeight();
     await click(header());
     await vi.waitFor(() => {
-      if (header().closest("[data-tool-card]")) {
-        // A closed card still previews the end of its output, which has loaded by now.
-        expect(disclosureHeight()).toBeLessThan(expandedHeight);
-        return;
-      }
       expect(screen.text()).not.toContain("TOOL_INPUT_END");
       expect(disclosureHeight()).toBeLessThanOrEqual(collapsedHeight + 1);
     });
@@ -2814,9 +2813,13 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
   await vi.waitFor(() => expect(screen.text()).not.toContain("Waiting for approval"));
   await screen.getByRole("button", { expanded: false }).click();
   await expect
-    .element(screen.getByRole("button", { name: approvals[0]!.detail!, exact: true }))
+    .element(
+      screen.getByRole("button", { name: `Approved: run ${approvals[0]!.detail!}`, exact: true }),
+    )
     .toBeVisible();
-  await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
+  await expect
+    .element(screen.getByText("Approved: Open the current tab", { exact: true }))
+    .toBeVisible();
 });
 
 it("renders lone in-progress tools on settled failed turns in WorkGroupSection", async () => {
@@ -3448,22 +3451,115 @@ it("shows command output and a file diff on their cards, and folds reads into on
       })}
     />,
   );
-  // The diff renderer draws inside a shadow root.
-  await vi.waitFor(() =>
-    expect(
-      screen.container.querySelector('[data-work-entry-id="edit"] diffs-container')?.shadowRoot
-        ?.textContent,
-    ).toContain("a + b"),
+  // In the running turn only the newest step is open until the reader opens more.
+  const header = (id: string) =>
+    screen.container.querySelector<HTMLElement>(`[data-work-entry-id="${id}"] button`)!;
+  await vi.waitFor(() => expect(header("sql")).not.toBeNull());
+  expect(header("edit").getAttribute("aria-expanded")).toBe("false");
+  expect(header("sql").getAttribute("aria-label")).toBe("q.sql +1 -2");
+  for (const id of ["sql", "edit"]) await click(header(id));
+  // The diff renderer loads on first use, which can pass a second on a busy machine, and
+  // draws inside a shadow root.
+  await vi.waitFor(
+    () =>
+      expect(
+        screen.container.querySelector('[data-work-entry-id="edit"] diffs-container')?.shadowRoot
+          ?.textContent,
+      ).toContain("a + b"),
+    { timeout: 5_000 },
   );
   await expect.element(screen.getByText("12 pass")).toBeVisible();
-  await vi.waitFor(() => {
-    const card = screen.container.querySelector('[data-work-entry-id="sql"]');
-    expect(card?.querySelector("button")?.getAttribute("aria-label")).toBe("q.sql +1 -2");
-    expect(card?.querySelector("diffs-container")).not.toBeNull();
-  });
+  await vi.waitFor(() =>
+    expect(
+      screen.container.querySelector('[data-work-entry-id="sql"] diffs-container'),
+    ).not.toBeNull(),
+  );
   expect(screen.container.querySelector('[data-work-entry-id="read-a"]')).toBeNull();
   await click(screen.button(/^Explored/));
   await vi.waitFor(() =>
     expect(screen.container.querySelector('[data-work-entry-id="read-b"]')).not.toBeNull(),
   );
+});
+
+it("keeps what the reader opened and closed when a live turn finishes", async () => {
+  setup();
+  const threadId = ThreadId.make("step-choice-thread");
+  const runId = RunId.make("step-choice-run");
+  const startedAt = DateTime.makeUnsafe(CREATED_AT);
+  const item = (id: string, ordinal: number, fields: Record<string, unknown>) =>
+    ({
+      position: ordinal,
+      visibility: "local",
+      sourceThreadId: threadId,
+      sourceItemId: TurnItemId.make(id),
+      item: {
+        id: TurnItemId.make(id),
+        threadId,
+        runId,
+        nodeId: null,
+        providerThreadId: null,
+        providerTurnId: null,
+        nativeItemRef: null,
+        parentItemId: null,
+        ordinal,
+        status: "completed",
+        title: null,
+        startedAt,
+        completedAt: startedAt,
+        updatedAt: startedAt,
+        ...fields,
+      },
+    }) as never;
+  const entries = deriveTimelineEntriesFromVisibleTurnItems({
+    visibleTurnItems: [
+      item("edit", 1, {
+        type: "file_change",
+        fileName: "src/math.js",
+        oldStr: "a - b",
+        newStr: "a + b",
+      }),
+      item("test", 2, {
+        type: "command_execution",
+        input: "bun test",
+        output: "12 pass",
+        exitCode: 0,
+      }),
+    ],
+    optimisticMessages: [],
+  });
+  const props = baseProps();
+  const timeline = (status: "running" | "completed") => (
+    <MessagesTimeline
+      {...props}
+      isWorking={status === "running"}
+      activeTurnStartedAt={status === "running" ? CREATED_AT : null}
+      latestRun={{
+        runId,
+        status,
+        startedAt: CREATED_AT,
+        completedAt: status === "running" ? null : CREATED_AT,
+      }}
+      timelineEntries={
+        status === "running"
+          ? entries
+          : [...entries, message("Done.", { role: "assistant", runId }, "final-message")]
+      }
+    />
+  );
+  await using screen = await renderElement(timeline("running"));
+  const header = (id: string) =>
+    screen.container.querySelector<HTMLElement>(`[data-work-entry-id="${id}"] button`);
+  await vi.waitFor(() => expect(header("test")).not.toBeNull());
+  // The newest step starts open: closed, then opened again by hand.
+  await click(header("test")!);
+  await click(header("test")!);
+  await click(header("edit")!);
+  await click(header("edit")!);
+
+  await screen.rerender(timeline("completed"));
+  await vi.waitFor(() => expect(header("test")).toBeNull());
+  await click(screen.button(/^Edited 1 file/));
+  // Without the choices, a finished turn shows the edit open and the passing command closed.
+  await vi.waitFor(() => expect(header("test")?.getAttribute("aria-expanded")).toBe("true"));
+  expect(header("edit")?.getAttribute("aria-expanded")).toBe("false");
 });

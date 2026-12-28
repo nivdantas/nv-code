@@ -1,21 +1,18 @@
-import { ChevronRightIcon, XIcon } from "lucide-react";
+import { BrainIcon, ChevronRightIcon, XIcon } from "lucide-react";
+import { StepHeader, stepBodyClassName, stepHeaderClassName } from "./StepHeader";
 import { part, plural, useGT, useMessages } from "gt-react";
 import * as DateTime from "effect/DateTime";
-import { memo, use, useState, type ReactNode } from "react";
+import { memo, use, type ReactNode } from "react";
+import { useStepChoice, useStepSituation } from "./useStepChoice";
 import { useSyncLayout } from "@legendapp/list/react";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { cn } from "~/lib/utils";
 import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import type { TextDirection } from "~/textDirection";
-import { ActivityShimmerOverlay } from "./TimelineRowParts";
-import { failedToolIconClassName } from "./TimelineToolActivityIcon";
-import { ReasoningTraceEntry } from "./TimelineWorkEntryRow";
-import {
-  TimelineRowActivityCtx,
-  TimelineRowCtx,
-  WorkGroupViewCtx,
-  type TimelineWorkEntry,
-} from "./timelineRowContext";
+import { ActivityShimmerOverlay, ShimmerText } from "~/components/chat/TimelineRowParts";
+import { failedToolIconClassName } from "~/components/chat/TimelineToolActivityIcon";
+import { ReasoningTraceEntry } from "~/components/chat/TimelineWorkEntryRow";
+import { WorkGroupViewCtx, type TimelineWorkEntry } from "~/components/chat/timelineRowContext";
 
 const headerClassName =
   "flex min-h-6 min-w-0 max-w-full select-none items-center gap-1.5 rounded-md px-1 text-start text-sm leading-relaxed text-muted-foreground tabular-nums";
@@ -30,9 +27,12 @@ export function AgentTraceHeader({
   shimmer = false,
   activeAgentCount = 0,
   leadingIcon,
+  wrap = false,
   onToggle,
 }: {
   label: ReactNode;
+  /** A summary line wraps in a narrow pane rather than cutting off a failure at its end. */
+  wrap?: boolean | undefined;
   labelDir?: TextDirection | undefined;
   /** A name without the ticking timer, which a screen reader would keep re-reading. */
   accessibleLabel?: string | undefined;
@@ -90,7 +90,7 @@ export function AgentTraceHeader({
         ref={shimmer ? observeVisibleAnimation : undefined}
         className="relative block w-fit min-w-0 max-w-full overflow-hidden"
       >
-        <span className="block truncate" dir={labelDir}>
+        <span className={cn("block", wrap ? "wrap-anywhere" : "truncate")} dir={labelDir}>
           {labelContent}
         </span>
         {shimmer ? (
@@ -134,17 +134,12 @@ export const TraceReasoningStep = memo(function TraceReasoningStep({
 }: {
   readonly entry: TimelineWorkEntry;
 }) {
-  const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
-  const ctx = use(TimelineRowCtx);
   const groupView = use(WorkGroupViewCtx);
   const syncLayout = useSyncLayout();
   const gt = useGT();
   const m = useMessages();
-  const expandedEntries =
-    groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
-  const [expanded, setExpanded] = useState(() => expandedEntries.has(entry.id));
-  const isStreaming =
-    isWorking && entry.runId === latestRunId && entry.toolLifecycleStatus === "inProgress";
+  const { running: isStreaming, openByDefault } = useStepSituation(entry, "thought");
+  const [expanded, setExpanded] = useStepChoice(entry.id, openByDefault);
   const item = entry.projectedItem?.item;
   const elapsed =
     item?.startedAt && item.completedAt
@@ -160,27 +155,28 @@ export const TraceReasoningStep = memo(function TraceReasoningStep({
       data-work-entry-id={entry.id}
       data-v2-item-type={item?.type}
       data-v2-item-visibility={entry.projectedItem?.visibility}
-      className="min-w-0 px-0.5 text-sm leading-relaxed"
+      className="min-w-0 text-sm leading-relaxed"
     >
       <button
         type="button"
         aria-expanded={expanded}
         data-scroll-anchor-ignore
-        ref={isStreaming ? observeVisibleAnimation : undefined}
         onClick={() => {
           groupView?.onToggleEntry();
-          if (expanded) expandedEntries.delete(entry.id);
-          else expandedEntries.add(entry.id);
           setExpanded(!expanded);
           syncLayout();
         }}
-        className="relative block min-h-7 w-fit cursor-pointer overflow-hidden rounded-md text-start text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+        className={stepHeaderClassName}
       >
-        {label}
-        {isStreaming ? <ActivityShimmerOverlay>{label}</ActivityShimmerOverlay> : null}
+        <StepHeader
+          icon={<BrainIcon className="size-3.5" />}
+          name={<ShimmerText active={isStreaming}>{label}</ShimmerText>}
+          createdAt={entry.createdAt}
+          expanded={expanded}
+        />
       </button>
       {expanded ? (
-        <div className="min-w-0 select-text pb-1 text-muted-foreground">
+        <div className={cn(stepBodyClassName, "pb-1 text-muted-foreground")}>
           <ReasoningTraceEntry
             entry={entry}
             isStreaming={isStreaming}

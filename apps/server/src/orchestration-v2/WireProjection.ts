@@ -21,6 +21,7 @@ import * as Predicate from "effect/Predicate";
 import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "@t3tools/shared/mcpApp";
 import {
   commandIndicatesFailure,
+  commandMovedToBackground,
   compactDynamicToolOutput,
   omitToolOutputImageData,
   toolOutputImages,
@@ -30,6 +31,7 @@ import { graphemePrefix } from "@t3tools/shared/graphemes";
 
 // A checkpoint over vendored or generated trees can list 15k+ files; the card needs a prefix.
 const MAX_WIRE_CHECKPOINT_FILES = 200;
+const MAX_BACKGROUND_NOTICE_LENGTH = 1_000;
 const MAX_DETAIL_STRING_BYTES = 32_768;
 const MAX_DYNAMIC_VALUE_BYTES = 16_384;
 const MAX_ON_DEMAND_BYTES = 256 * 1024;
@@ -487,9 +489,16 @@ function projectTurnItemForWireBase(item: OrchestrationV2TurnItem): Orchestratio
       // A successful search can print "ENOENT" or "exit code 2", so output text
       // decides only when the provider reported no exit code.
       const failed = commandIndicatesFailure(item);
+      // The background notice is short and is the only sign the command has not finished.
+      const notice =
+        output !== undefined &&
+        output.length <= MAX_BACKGROUND_NOTICE_LENGTH &&
+        commandMovedToBackground(output);
       return {
         ...projected,
         ...(failed ? { outputIndicatesFailure: true } : {}),
+        // Still marked as omitted: mobile shows only output it has fetched.
+        ...(notice ? { output } : {}),
         ...(output?.trim() || item.savedOutputPath !== undefined ? { outputOmitted: true } : {}),
       };
     }

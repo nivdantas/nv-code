@@ -81,7 +81,11 @@ import {
   type TimelineRow,
   type TimelineWorkEntry,
 } from "./timelineRowContext";
-import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp, ShimmerText } from "./TimelineRowParts";
+import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp } from "./TimelineRowParts";
+import { useApprovalStepLabel } from "~/nv/trace/useApprovalStepLabel";
+import { TraceWorkLogDetails } from "~/nv/trace/longContent";
+import { FailedMark, TraceStepLabel, useNotRunNote } from "~/nv/trace/StepHeader";
+import { useStepChoice } from "~/nv/trace/useStepChoice";
 import {
   failedToolIconClassName,
   toolIconAcceptsTint,
@@ -338,6 +342,8 @@ type WorkEntryRowProps = {
   workspaceRoot: string | undefined;
   displayLabel?: string | undefined;
   groupAnchorKey?: string;
+  /** Open until the reader says otherwise, as a failed step of a trace is. */
+  defaultOpen?: boolean;
 };
 
 /** The threads a row names: what a notice is about, who answered, or what a tool call acted on. */
@@ -434,9 +440,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     ? rowRelatedThreads(workEntry.projectedItem?.item, ctx.activeThreadEnvironmentId)
     : [];
   const groupView = use(WorkGroupViewCtx);
-  const expandedEntries =
-    groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
-  const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
+  const [expanded, setExpanded] = useStepChoice(workEntry.id, props.defaultOpen ?? false);
   const syncLayout = useSyncLayout();
   const labelRef = useRef<HTMLSpanElement>(null);
   const [labelCutOff, setLabelCutOff] = useState(false);
@@ -444,12 +448,12 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     const next = !expanded;
     if (groupView) groupView.onToggleEntry();
     else if (groupAnchorKey !== undefined) ctx.onToggleWorkEntry(groupAnchorKey);
-    if (next) expandedEntries.add(workEntry.id);
-    else expandedEntries.delete(workEntry.id);
     if (!next && workEntry.projectedItem?.item.type === "file_change") setLabelCutOff(false);
     setExpanded(next);
     syncLayout();
   };
+  const approvalLabel = useApprovalStepLabel(workEntry, workspaceRoot);
+  const notRun = useNotRunNote(workEntry);
   const isReasoning = workEntry.itemType === "reasoning";
   const questionHeading = workEntry.questionAnswer
     ? getQuestionTextPreview(workEntry.questionAnswer)
@@ -459,7 +463,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       ? workEntry.toolLifecycleStatus === "inProgress"
         ? gt`Thinking`
         : gt`Thought`
-      : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
+      : questionHeading ||
+        (approvalLabel ?? displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
   const thoughtPreview =
     isReasoning && !expanded ? sliceThoughtPreviewSource(workEntry.detail ?? previewText) : null;
   const item = workEntry.projectedItem?.item;
@@ -593,7 +598,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const toneIconClassName = workToneIconClassName(workEntry.tone);
   const showWarningIndicator = workEntry.sourceActivityKind === "runtime.warning";
   const showFailedIndicator =
-    !showWarningIndicator && workEntryDisplayIndicatesToolFailure(workEntry);
+    !showWarningIndicator && !notRun && workEntryDisplayIndicatesToolFailure(workEntry);
   const showDestructiveRowStyle =
     !showWarningIndicator &&
     showFailedIndicator &&
@@ -696,7 +701,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       ? "text-warning"
       : showDestructiveRowStyle
         ? "text-destructive"
-        : showFailedIndicator
+        : showFailedIndicator && !groupView
           ? failedToolIconClassName
           : workEntry.tone === "tool"
             ? "text-icon-muted"
@@ -713,9 +718,12 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const accessiblePreview = [threadLabel?.text ?? previewText, answerPreview]
     .filter(Boolean)
     .join(": ");
-  const accessibleDisplayText = showFailedIndicator
-    ? gt`${{ label: accessiblePreview }}, tool call failed`
-    : accessiblePreview;
+  const recovered = showFailedIndicator && groupView?.recovered?.has(workEntry.id) === true;
+  const accessibleDisplayText = recovered
+    ? gt`${{ name: accessiblePreview }} failed, then passed`
+    : showFailedIndicator
+      ? gt`${{ label: accessiblePreview }}, tool call failed`
+      : accessiblePreview;
   const threadLink = (reference: OrchestrationV2ThreadReference) => (
     <ThreadNameLink
       key={`${reference.environmentId ?? ""}:${reference.threadId}`}
@@ -729,6 +737,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         role: "button" as const,
         tabIndex: 0 as const,
         "aria-label": accessibleDisplayText,
+        "aria-describedby": notRun?.id,
         "aria-expanded": expanded,
         onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
           if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
@@ -766,26 +775,20 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       toggle={rowToggleProps}
       wrapLabel={wrapLabel}
       icon={
-        // Trace rows are bare text; only a tool's own logo, a warning or an error earns a mark.
-        groupView &&
-        !entryToolIcon &&
-        !workEntry.toolSource &&
-        !(item?.type === "dynamic_tool" && item.toolName?.startsWith("mcp__")) &&
-        !showWarningIndicator &&
-        !showDestructiveRowStyle ? null : (
-          <span
-            className={iconWrapperClass}
-            role={showFailedIndicator ? "img" : undefined}
-            aria-label={showFailedIndicator ? gt`Tool call failed` : undefined}
-          >
-            <ToolActivityIconView
-              icon={entryToolIcon}
-              fallbackName={entryIconName}
-              className="block size-4 shrink-0 stroke-2"
-              muted
-            />
-          </span>
-        )
+        // Every step has its icon, so the eye can run down one column.
+        <span
+          className={iconWrapperClass}
+          // A recovered step's name already says it failed and then passed.
+          role={showFailedIndicator && !recovered ? "img" : undefined}
+          aria-label={showFailedIndicator && !recovered ? gt`Tool call failed` : undefined}
+        >
+          <ToolActivityIconView
+            icon={entryToolIcon}
+            fallbackName={entryIconName}
+            className="block size-4 shrink-0 stroke-2"
+            muted
+          />
+        </span>
       }
       label={
         <div className="min-w-0 flex-1 overflow-hidden">
@@ -827,17 +830,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 <ThreadReadLabel label={threadLabel} linked={ctx.threadRef !== null} />
               ) : (
                 threadNames.parts.map((part) =>
-                  typeof part !== "string" ? (
-                    threadLink(part)
-                  ) : groupView && threadNames.parts.length === 1 ? (
-                    <ShimmerText
-                      key="label"
-                      active={workEntry.toolLifecycleStatus === "inProgress" && groupView.live}
-                    >
-                      <VerbLabel text={part} />
-                    </ShimmerText>
+                  typeof part === "string" ? (
+                    threadNames.parts.length === 1 ? (
+                      <TraceStepLabel
+                        key="label"
+                        text={part}
+                        inProgress={workEntry.toolLifecycleStatus === "inProgress"}
+                      />
+                    ) : (
+                      part
+                    )
                   ) : (
-                    part
+                    threadLink(part)
                   ),
                 )
               )}
@@ -888,6 +892,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               className="leading-6"
             />
           ) : null}
+          {notRun?.label}
+          {groupView && showFailedIndicator && !showDestructiveRowStyle ? (
+            <FailedMark recovered={recovered} />
+          ) : null}
           {createdThread ? (
             <button
               type="button"
@@ -914,6 +922,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             />
           ) : null}
           {showFailedIndicator &&
+          !groupView &&
           !showDestructiveRowStyle &&
           !toolIconAcceptsTint(entryToolIcon) ? (
             <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
@@ -924,6 +933,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 "flex size-4 shrink-0 items-center justify-center",
                 wrapLabel && "mt-1",
                 !expanded &&
+                  !groupView &&
                   "opacity-0 transition-opacity group-hover/timeline-row:opacity-100 group-focus-within/timeline-row:opacity-100 pointer-coarse:opacity-100",
               )}
               aria-hidden
@@ -935,6 +945,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 )}
               />
             </span>
+          ) : groupView ? (
+            // The chevron's place, so every step ends its line at the same point.
+            <span aria-hidden className="size-4 shrink-0" />
           ) : null}
         </>
       }
@@ -972,24 +985,21 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       (expandedBody ||
         showsPlainToolOutput ||
         (workEntry.projectedItem && plainOutput === undefined)) ? (
-        <WorkLogDetails kind={item?.type === "file_change" ? "compact-panel" : "panel"}>
+        <TraceWorkLogDetails
+          entryId={workEntry.id}
+          kind={item?.type === "file_change" ? "compact-panel" : "panel"}
+        >
           {workEntry.projectedItem && plainOutput === undefined ? (
-            <div
-              className={cn(
-                groupView && item?.type === "dynamic_tool" && "rounded-lg border border-border p-2",
-              )}
-            >
-              <V2ItemInspector
-                projectedItem={workEntry.projectedItem}
-                environmentId={ctx.activeThreadEnvironmentId}
-                cwd={ctx.markdownCwd}
-                workspaceRoot={workspaceRoot}
-                onOpenToolDiff={ctx.onOpenToolDiff}
-                onImageExpand={expandImage}
-                source={ctx.turnItemSource}
-                rowLabel={previewText}
-              />
-            </div>
+            <V2ItemInspector
+              projectedItem={workEntry.projectedItem}
+              environmentId={ctx.activeThreadEnvironmentId}
+              cwd={ctx.markdownCwd}
+              workspaceRoot={workspaceRoot}
+              onOpenToolDiff={ctx.onOpenToolDiff}
+              onImageExpand={expandImage}
+              source={ctx.turnItemSource}
+              rowLabel={previewText}
+            />
           ) : showsPlainToolOutput && workEntry.projectedItem ? (
             <FetchedToolOutput
               projectedItem={workEntry.projectedItem}
@@ -1005,21 +1015,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           ) : (
             plainBody
           )}
-        </WorkLogDetails>
+        </TraceWorkLogDetails>
       ) : null}
     </WorkLogRow>
-  );
-}
-
-/** Splits "Read foo.ts" so the verb reads stronger than what it acted on. */
-function VerbLabel({ text }: { text: string }) {
-  const space = text.indexOf(" ");
-  if (space < 0) return text;
-  return (
-    <>
-      {text.slice(0, space)}
-      <span className="text-muted-foreground">{text.slice(space)}</span>
-    </>
   );
 }
 

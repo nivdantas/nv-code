@@ -1,14 +1,34 @@
 # Activity log
 
-The activity log shows what an agent is doing during a turn—shell commands, file edits, searches, and tool calls—as expandable summaries in the conversation.
+The activity log shows what an agent is doing during a turn—shell commands, file edits, searches, and tool calls—as expandable steps in the conversation. Running commands stream live, showing the most recent output for long logs.
 
-## Inspect tool calls
+## Agent trace (web and desktop)
 
-- On web and desktop, the agent's thinking and tool calls stay open while it works, then close into one line such as **Worked for 12s · 4 tool calls** when it replies. Select that line to open or close them at any time.
-- Commands and file changes show the latest output or the start of the diff without expanding.
-- Expand an individual tool call to view its output. Running commands stream live, showing the most recent output for long logs.
-- Code that a finished command printed, as with `cat package.json`, has syntax colors.
-- Select **Open diff** on a file change to review the edit.
+While the agent works, web and desktop list each step as it happens. When the turn ends, the steps fold into one line that says what changed, what failed, and how long it took, for example **Edited 4 files +84 −84 · ran 3 commands · npm run build failed · 1m 12s**. Select the line to see the steps in order, with the agent's messages between them.
+
+### Read a step
+
+- **Edits** show the file's folder, how many lines were added and removed, and the start of the change. Select **Open diff** to review all of it.
+- **Commands** show whether they succeeded, how long they took, and the end of their output. A failed one also shows its exit code.
+- **Declined** or **Blocked** marks a step that never ran: you declined it or stopped the turn first, or a permission rule or hook stopped it.
+- A failure is red only while it stays unresolved. One that the agent fixed later is gray.
+- Several similar edits in a row share one line. Select it to see each file.
+
+### Fix a failed command
+
+When a turn ends, a command that stayed failed has **Fix this**. It puts the command, its output, and a request to fix it in the message box without sending, so you can edit it first.
+
+### Jump between edits and failures
+
+Keyboard shortcuts and the command palette take you to the next or previous edit or failed step in the open thread, and open whatever hides it. See [Agent trace jumps](./keybindings.md#agent-trace-jumps-web-and-desktop).
+
+### Follow edits
+
+While the agent works, select **Follow edits** above its steps, or in the command palette, to show each file it edits in the side panel. This is off by default and stops as soon as you use the side panel yourself.
+
+### Activity density
+
+**Settings → Appearance → Activity density** sets how much of each step is open when you read a turn: **Compact**, **Balanced** (default), or **Detailed**, which also gives every edit its own line. To leave out tool calls altogether, see [Hide tool calls](#hide-tool-calls).
 
 ## Hide tool calls
 

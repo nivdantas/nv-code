@@ -334,6 +334,19 @@ describe("orchestration V2 wire projection", () => {
     },
   );
 
+  it("keeps the notice of a command that moved to the background", () => {
+    const item = {
+      ...base,
+      type: "command_execution" as const,
+      input: "vp dev",
+      output:
+        "Command running in background with ID: b1. Output is being written to: /tmp/b1.output",
+    };
+    const projected = projectTurnItemForWire(item);
+    expect(projected).toEqual({ ...item, outputOmitted: true });
+    expect(projectTurnItemForWire(projected)).toEqual(projected);
+  });
+
   it("omits inline file bodies but preserves file identity and change counts", () => {
     const item = {
       ...base,

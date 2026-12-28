@@ -51,7 +51,7 @@ function HighlightedCommand({ code, theme }: { code: string; theme: "light" | "d
   );
 }
 
-function CollapsibleCommand({ code }: { code: string }) {
+export function CollapsibleCommand({ code }: { code: string }) {
   const resolvedTheme = useRenderedAppearance();
   const plain = <PlainWords code={code} />;
   const gt = useGT();

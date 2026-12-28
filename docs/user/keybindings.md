@@ -26,6 +26,17 @@ Configure whether `Enter` sends or requires `mod+Enter` in **Settings → Chat �
 
 In the model picker, use `Left`/`Shift+Tab` to move to the provider list, `Right` to return to search or move into effort levels, and `Up`/`Down`/`Enter` to select.
 
+## Agent trace jumps (web and desktop)
+
+These shortcuts are fixed (not listed in **Settings → Keybindings**):
+
+| Command palette name | Default shortcut      |
+| -------------------- | --------------------- |
+| Next edit            | `mod+alt+shift+down`  |
+| Previous edit        | `mod+alt+shift+up`    |
+| Next failed step     | `mod+alt+shift+right` |
+| Previous failed step | `mod+alt+shift+left`  |
+
 ## Copy pull request and thread references
 
 - `mod+shift+c`: Copies the open PR's URL (or copies a thread chip link when no PR is open).

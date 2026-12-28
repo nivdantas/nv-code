@@ -3839,6 +3839,43 @@ it.effect("keeps thread groups one level deep without bumping activity", () =>
         type === "thread.archive" ? "cannot be archived" : "cannot be deleted",
       );
     }
+    const botBefore = yield* projections.getThread(bot);
+    const snoozedUntil = DateTime.formatIso(DateTime.add(yield* DateTime.now, { hours: 1 }));
+    for (const command of [
+      {
+        type: "thread.settle" as const,
+        commandId: CommandId.make("reject:thread.settle"),
+        threadId: bot,
+      },
+      {
+        type: "thread.snooze" as const,
+        commandId: CommandId.make("reject:thread.snooze"),
+        threadId: bot,
+        snoozedUntil,
+      },
+      {
+        type: "thread.project.adopt-folder" as const,
+        commandId: CommandId.make("reject:thread.project.adopt-folder"),
+        threadId: bot,
+        projectId: ProjectId.make("project:elsewhere"),
+      },
+    ]) {
+      const rejected = yield* orchestrator.dispatch(command).pipe(Effect.flip);
+      assert.include(
+        String(rejected.cause),
+        command.type === "thread.project.adopt-folder"
+          ? "The Orchestrator belongs in No project."
+          : "The Orchestrator stays active to receive updates from its workers.",
+      );
+    }
+    const botAfter = yield* projections.getThread(bot);
+    assert.isNull(botAfter.settledOverride);
+    assert.isNull(botAfter.snoozedUntil);
+    assert.equal(botAfter.projectId, botBefore.projectId);
+    const reserved = ThreadId.make("nv-orchestrator");
+    const reservedRejected = yield* create(reserved).pipe(Effect.flip);
+    assert.include(String(reservedRejected.cause), "Additional Bots cannot be created");
+    assert.isNull(yield* projections.findThread(reserved));
     yield* create(elsewhere, {
       groupedUnderThreadId: bot,
       projectId: ProjectId.make("project:elsewhere"),

@@ -148,15 +148,17 @@ import {
 import { threadLinkOrigins } from "./MarkdownThreadLink";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
-import { withToolCallCount } from "@t3tools/client-runtime/work-log/presentation";
-import { AgentTraceHeader } from "./AgentTrace";
+import { AgentTraceHeader } from "~/nv/trace/AgentTrace";
+import { useTurnFoldLabels } from "~/nv/trace/TurnSummaryLine";
+import { useTraceJumps } from "~/nv/trace/useTraceJumps";
+import { useFollowEdits } from "~/nv/trace/FollowEditsToggle";
 import {
-  WorkGroupSection,
-  WorkingTimelineRow,
+  TurnStepRow,
   ThinkingTimelineRow,
   LiveWorkEntryTimelineRow,
   WorkGroupToggleTimelineRow,
-} from "./TimelineWorkGroupRows";
+} from "~/nv/trace/TraceRows";
+import { WorkGroupSection, WorkingTimelineRow } from "./TimelineWorkGroupRows";
 import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
 import { UserMessageRow } from "./TimelineUserMessageRow";
 import {
@@ -201,7 +203,7 @@ function timelineListStateFor(identity: string): {
     rememberedPosition,
     workGroupViewState: rememberedPosition?.disclosures?.workGroupState ?? {
       scrollPositions: new Map(),
-      expandedEntries: new Set(),
+      stepChoices: new Map(),
     },
   };
 }
@@ -659,6 +661,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   }
 
   const preferredToolCallVisibility = useClientSettings((settings) => settings.toolCallVisibility);
+  const nvTraceDensity = useClientSettings((settings) => settings.nvTraceDensity);
   const screenReaderAnnouncements = useClientSettings(
     (settings) => settings.screenReaderAnnouncements,
   );
@@ -783,9 +786,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
     supportsConversationRollback,
     threadStartCheckpointAvailable,
     historyGaps: historyControls?.gaps?.length ? historyControls.gaps : undefined,
+    hasMoreHistory: historyControls?.hasMoreHistory,
     availableRevertTurnCounts,
     worktreeSetup,
     toolCallVisibility,
+    nvTraceDensity,
     revealedMessageId,
     botPresentation: bot !== null,
   });
@@ -970,6 +975,33 @@ const ConversationTimeline = memo(function ConversationTimeline({
     null,
   );
   const [timelineScrollNode, setTimelineScrollNode] = useState<HTMLElement | null>(null);
+  useFollowEdits({
+    threadRef: citationThreadRef,
+    timelineEntries,
+    runningRunId: isWorking ? (runningRunId ?? latestRun?.runId ?? null) : null,
+    workspaceRoot,
+    scrollNode: timelineScrollNode,
+  });
+  useTraceJumps({
+    threadRef: citationThreadRef,
+    timelineEntries,
+    toolCallVisibility,
+    revealedMessageId,
+    isWorking,
+    latestRun,
+    runningRunId,
+    runlessWorkActive,
+    pendingApprovalRequestIds,
+    botPresentation: bot !== null,
+    rows,
+    listRef,
+    scrollNode: timelineScrollNode,
+    contentInsetEndAdjustment,
+    setRunFolds,
+    setExpandedAttemptIds,
+    toggleWorkGroup: onToggleWorkGroup,
+    navigate: navigateTimeline,
+  });
   const {
     target: readyCitationRequest,
     positioning: citationPositioning,
@@ -2165,32 +2197,32 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
   return (
     <div
       className={cn(
-        isWorkLogRow || isWorkLogEvent
+        isWorkLogRow || isWorkLogEvent || (row.kind === "turn-fold" && row.expanded)
           ? undefined
-          : row.kind === "turn-fold" && row.expanded
-            ? undefined
-            : row.kind === "turn-fold" || row.kind === "working" || row.kind === "bot-wake"
-              ? "pb-1.5"
-              : row.kind === "message" && row.groupedWithNext
-                ? "pb-1"
-                : (row.kind === "message" &&
-                      row.message.role === "assistant" &&
-                      !row.showAssistantMeta) ||
-                    row.kind === "worktree-setup" ||
-                    row.kind === "context-compaction" ||
-                    row.kind === "event" ||
-                    row.kind === "attempt-fold" ||
-                    row.kind === "html-render" ||
-                    row.kind === "sent-message" ||
-                    row.kind === "home-widget" ||
-                    row.kind === "mcp-app" ||
-                    row.kind === "viewed-images"
-                  ? "pb-2"
-                  : "pb-4",
+          : row.kind === "turn-fold" || row.kind === "working" || row.kind === "bot-wake"
+            ? "pb-1.5"
+            : row.kind === "message" && row.groupedWithNext
+              ? "pb-1"
+              : (row.kind === "message" &&
+                    row.message.role === "assistant" &&
+                    !row.showAssistantMeta) ||
+                  row.kind === "worktree-setup" ||
+                  row.kind === "context-compaction" ||
+                  row.kind === "event" ||
+                  row.kind === "attempt-fold" ||
+                  row.kind === "html-render" ||
+                  row.kind === "sent-message" ||
+                  row.kind === "home-widget" ||
+                  row.kind === "mcp-app" ||
+                  row.kind === "viewed-images"
+                ? "pb-2"
+                : "pb-4",
         (row.kind === "message" && row.message.role === "assistant") ||
           row.kind === "assistant-meta"
           ? "group/assistant"
           : null,
+        // The guide line of an opened turn, from under its header's chevron. Borders are not read out.
+        row.inTurn && "ms-3 border-s border-border ps-3 @max-md:ms-2 @max-md:ps-2",
       )}
       data-timeline-row-id={row.id}
       data-timeline-row-kind={row.kind}
@@ -2210,7 +2242,8 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
                 : "standalone"
           }
         >
-          {row.kind === "work" ? (
+          {row.kind === "work" && row.step ? <TurnStepRow key={row.id} row={row} /> : null}
+          {row.kind === "work" && !row.step ? (
             <WorkGroupSection
               anchorKey={row.id}
               groupedEntries={row.groupedEntries}
@@ -2406,14 +2439,10 @@ function WorkHistorySkeleton() {
 
 function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-fold" }> }) {
   const ctx = use(TimelineRowCtx);
-  const m = useMessages();
   const { loading, error, toggle } = useDeferredWorkLoading(row, () =>
     ctx.onToggleTurnFold(row.runId),
   );
-  const baseLabel =
-    row.toolCallCount === undefined
-      ? row.label
-      : withToolCallCount(row.label, row.toolCallCount, m);
+  const { label, accessibleLabel } = useTurnFoldLabels(row, error);
 
   return (
     <div
@@ -2429,7 +2458,9 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           loading={loading}
           onToggle={toggle}
           activeAgentCount={row.agents?.running}
-          label={error ? `${baseLabel} · ${error}` : baseLabel}
+          wrap
+          accessibleLabel={accessibleLabel}
+          label={label}
         />
         <TimelineRowTimestamp
           createdAt={row.createdAt}

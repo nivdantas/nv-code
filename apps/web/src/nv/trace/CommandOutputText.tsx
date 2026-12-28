@@ -5,15 +5,13 @@ import { Suspense, use } from "react";
 import { useRenderedAppearance, useTheme } from "../../hooks/useTheme";
 import { useDiffThemeName } from "../../lib/diffRendering";
 import { getSyntaxHighlighterPromise } from "../../lib/syntaxHighlighting";
-import { RenderErrorBoundary } from "../RenderErrorBoundary";
-import { syntaxTokenStyle } from "./HighlightedTokens";
+import { RenderErrorBoundary } from "~/components/RenderErrorBoundary";
+import { syntaxTokenStyle } from "~/components/chat/HighlightedTokens";
 
-const PREVIEW_LINES = 5;
-
-/** Where the lines a tool card previews start. */
-export function lastLinesStart(text: string): number {
+/** Where the last `count` lines start. */
+export function lastLinesStart(text: string, count: number): number {
   let newline = text.trimEnd().length;
-  for (let line = 0; line < PREVIEW_LINES && newline !== -1; line += 1) {
+  for (let line = 0; line < count && newline !== -1; line += 1) {
     newline = newline === 0 ? -1 : text.lastIndexOf("\n", newline - 1);
   }
   return newline + 1;
@@ -21,10 +19,10 @@ export function lastLinesStart(text: string): number {
 
 // Loaded with the first output that could hold code, as it brings the shell parser.
 let outputSyntaxModule:
-  | Promise<typeof import("@t3tools/client-runtime/work-log/command-output-syntax")>
+  | Promise<typeof import("@t3tools/client-runtime/nv/command-output-syntax")>
   | undefined;
 function loadOutputSyntax() {
-  outputSyntaxModule ??= import("@t3tools/client-runtime/work-log/command-output-syntax");
+  outputSyntaxModule ??= import("@t3tools/client-runtime/nv/command-output-syntax");
   return outputSyntaxModule;
 }
 

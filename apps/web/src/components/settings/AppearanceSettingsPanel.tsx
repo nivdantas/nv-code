@@ -40,6 +40,7 @@ import { TypographySection } from "./TypographySettings";
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
 import { PetSettingsRow } from "../../nv/tako/PetSettingsRow";
+import { TraceDensitySettingsRow } from "../../nv/trace/TraceDensitySettingsRow";
 import { WindowControlsSettingsRow } from "../../nv/windowControls/WindowControlsSettingsRow";
 
 const ENVIRONMENT_IDENTIFICATION_LABELS: Record<EnvironmentIdentificationMode, string> = {
@@ -179,6 +180,7 @@ export function AppearanceSettingsPanel() {
 
       <SettingsSection id="appearance-interface" title={gt`Interface`}>
         <PetSettingsRow />
+        <TraceDensitySettingsRow />
         <WindowControlsSettingsRow />
         <SettingsRow
           {...searchableSetting("setting-appearance-contrast")}

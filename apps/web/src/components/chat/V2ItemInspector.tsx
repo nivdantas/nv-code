@@ -43,7 +43,7 @@ import {
   CommandOutputPanel,
   useCommandOutputStreaming,
 } from "./CommandOutputPanel";
-import { CommandOutputText } from "./CommandOutputText";
+import { CommandOutputText } from "~/nv/trace/CommandOutputText";
 import { resolveExternalWebLinkHref } from "./externalLinkContextMenu";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ShellCommandBlock } from "./ShellCommandBlock";
