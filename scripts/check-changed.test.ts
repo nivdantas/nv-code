@@ -5,14 +5,17 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { expect } from "vite-plus/test";
 import { afterAll, assert, describe, it } from "@effect/vitest";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
 
 import {
   changedInputCategories,
   compactStepOutput,
+  comparisonBase,
   runSteps,
   type InputCategoryDigests,
   type Step,
@@ -249,6 +252,7 @@ function launcherFixture() {
           encoding: "utf8",
           env: {
             ...env,
+            NV_HEAVY_RUN: "1",
             TEMP: NodeOS.tmpdir(),
             RECORDS: records,
             FAIL_STEP: failStep,
@@ -456,4 +460,139 @@ it("reports which input category changed when files mutate during a passing run"
   expect(
     NodeFS.existsSync(NodePath.join(project.root, "node_modules/.cache/check-changed.json")),
   ).toBe(false);
+});
+
+function comparisonBaseFixture() {
+  const root = NodeFS.realpathSync(
+    NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-check-changed-base-")),
+  );
+  const git = (...args: Array<string>) =>
+    NodeChildProcess.execFileSync("git", args, { cwd: root, encoding: "utf8", env }).trim();
+  const commitFile = (file: string, content: string, message: string) => {
+    const target = NodePath.join(root, file);
+    NodeFS.mkdirSync(NodePath.dirname(target), { recursive: true });
+    NodeFS.writeFileSync(target, content);
+    git("add", file);
+    git("-c", "commit.gpgsign=false", "-c", "core.hooksPath=", "commit", "-m", message);
+    return git("rev-parse", "HEAD");
+  };
+  git("init", "--initial-branch=main");
+  const initial = commitFile("app.txt", "v1\n", "initial");
+  git("remote", "add", "origin", "https://example.invalid/fork.git");
+  git("remote", "add", "upstream", "https://example.invalid/upstream.git");
+  git("update-ref", "refs/remotes/upstream/main", initial);
+  git("update-ref", "refs/remotes/origin/main", initial);
+  return {
+    root,
+    git,
+    commitFile,
+    initial,
+    [Symbol.dispose]() {
+      NodeFS.rmSync(root, { recursive: true, force: true });
+    },
+  };
+}
+
+describe("comparisonBase", () => {
+  it.effect("uses a fork remote's symbolic HEAD for a branch cut from that fork", () =>
+    Effect.gen(function* () {
+      using repo = comparisonBaseFixture();
+      repo.git("checkout", "-b", "nv-code");
+      const forkBase = repo.commitFile("fork.txt", "fork\n", "fork commit");
+      repo.git("update-ref", "refs/remotes/origin/nv-code", forkBase);
+      repo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/nv-code");
+
+      repo.git("checkout", "-b", "feat/fork-work");
+      repo.commitFile("feat.txt", "feat\n", "feature commit");
+
+      const result = yield* comparisonBase(repo.root, Option.none());
+      assert.deepStrictEqual(result, { ref: "origin/nv-code", base: forkBase, ahead: 1 });
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect(
+    "does not let another remote's HEAD hide changes on a branch tracking upstream/main",
+    () =>
+      Effect.gen(function* () {
+        using repo = comparisonBaseFixture();
+        repo.git("checkout", "-b", "upstream-pr");
+        repo.git("branch", "--set-upstream-to=upstream/main");
+        const prCommit = repo.commitFile("pr.txt", "pr\n", "upstream pr");
+        // Fork's default branch already contains this PR commit.
+        repo.git("update-ref", "refs/remotes/origin/nv-code", prCommit);
+        repo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/nv-code");
+
+        const result = yield* comparisonBase(repo.root, Option.none());
+        assert.deepStrictEqual(result, { ref: "upstream/main", base: repo.initial, ahead: 1 });
+      }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect(
+    "does not produce a false green when an untracked branch was merged into a non-main remote HEAD as a side branch",
+    () =>
+      Effect.gen(function* () {
+        using repo = comparisonBaseFixture();
+        // Advance upstream/main ahead of stale origin/main (typical fork layout).
+        const upstreamMain = repo.commitFile("upstream.txt", "up\n", "upstream commit");
+        repo.git("update-ref", "refs/remotes/upstream/main", upstreamMain);
+
+        repo.git("checkout", "-b", "nv-code", upstreamMain);
+        repo.commitFile("fork.txt", "fork\n", "fork mainline");
+
+        repo.git("checkout", "-b", "side-pr", upstreamMain);
+        const sidePr = repo.commitFile("side.txt", "side\n", "side pr");
+
+        repo.git("checkout", "nv-code");
+        repo.git(
+          "-c",
+          "commit.gpgsign=false",
+          "-c",
+          "core.hooksPath=",
+          "merge",
+          "--no-ff",
+          "-m",
+          "merge side-pr",
+          "side-pr",
+        );
+        const forkMerged = repo.git("rev-parse", "HEAD");
+        repo.git("update-ref", "refs/remotes/origin/nv-code", forkMerged);
+        repo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/nv-code");
+
+        repo.git("checkout", "side-pr");
+        assert.strictEqual(repo.git("rev-parse", "HEAD"), sidePr);
+
+        const result = yield* comparisonBase(repo.root, Option.none());
+        assert.deepStrictEqual(result, { ref: "upstream/main", base: upstreamMain, ahead: 1 });
+      }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("ignores a detached (non-symbolic) stale refs/remotes/<remote>/HEAD", () =>
+    Effect.gen(function* () {
+      using repo = comparisonBaseFixture();
+      repo.git("checkout", "-b", "feat/work");
+      const workCommit = repo.commitFile("work.txt", "work\n", "work commit");
+      // A direct ref (not a symref) at HEAD must not hide committed changes.
+      repo.git("update-ref", "--no-deref", "refs/remotes/origin/HEAD", workCommit);
+
+      const result = yield* comparisonBase(repo.root, Option.none());
+      assert.deepStrictEqual(result, { ref: "origin/main", base: repo.initial, ahead: 1 });
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect(
+    "keeps a fork's symbolic HEAD when HEAD is on its first-parent chain with uncommitted edits",
+    () =>
+      Effect.gen(function* () {
+        using repo = comparisonBaseFixture();
+        repo.git("checkout", "-b", "nv-code");
+        const olderFork = repo.commitFile("fork1.txt", "v1\n", "fork 1");
+        const newerFork = repo.commitFile("fork2.txt", "v2\n", "fork 2");
+        repo.git("update-ref", "refs/remotes/origin/nv-code", newerFork);
+        repo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/nv-code");
+
+        repo.git("checkout", "-b", "feat/uncommitted", olderFork);
+        const result = yield* comparisonBase(repo.root, Option.none());
+        assert.deepStrictEqual(result, { ref: "origin/nv-code", base: olderFork, ahead: 0 });
+      }).pipe(Effect.provide(NodeServices.layer)),
+  );
 });

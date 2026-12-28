@@ -274,38 +274,119 @@ export const ignoredCheckInputs = Effect.fn("checkChanged.ignoredCheckInputs")(f
     .sort();
 });
 
+const isOnFirstParentChain = Effect.fn("checkChanged.isOnFirstParentChain")(function* (
+  root: string,
+  commit: string,
+  tip: string,
+) {
+  const tipOid = (yield* git(root, ["rev-parse", "--verify", tip])).toString().trim();
+  if (tipOid === commit) return true;
+  const lines = yield* gitLines(root, [
+    "rev-list",
+    "--first-parent",
+    "--parents",
+    `${commit}..${tipOid}`,
+  ]);
+  const last = lines.at(-1);
+  if (!last) return false;
+  // Format: "<oid> <first-parent> [<other-parents>...]".
+  return last.split(" ")[1] === commit;
+});
+
 export const comparisonBase = Effect.fn("checkChanged.comparisonBase")(function* (
   root: string,
   explicitRef: Option.Option<string>,
 ) {
-  const candidates = Option.isSome(explicitRef)
-    ? [{ ref: explicitRef.value, rev: explicitRef.value }]
-    : (yield* gitLines(root, ["remote"])).flatMap((name) =>
-        // A fork's default branch may not be main; its remote HEAD names it.
-        ["main", "HEAD"].map((branch) => ({
-          ref: name + "/" + branch,
-          rev: "refs/remotes/" + name + "/" + branch,
-        })),
+  type BaseCandidate = {
+    readonly ref: string;
+    readonly rev: string;
+    readonly isRemoteHead: boolean;
+  };
+  let candidates: ReadonlyArray<BaseCandidate>;
+  if (Option.isSome(explicitRef)) {
+    candidates = [{ ref: explicitRef.value, rev: explicitRef.value, isRemoteHead: false }];
+  } else {
+    const remotes = yield* gitLines(root, ["remote"]);
+    const upstream = yield* git(root, [
+      "rev-parse",
+      "--symbolic-full-name",
+      "--quiet",
+      "@{upstream}",
+    ]).pipe(
+      Effect.map((stdout) => stdout.toString().trim()),
+      Effect.orElseSucceed(() => undefined),
+    );
+    const remotesByLength = [...remotes].sort((a, b) => b.length - a.length);
+    const upstreamRemote = upstream
+      ? remotesByLength.find((name) => upstream.startsWith(`refs/remotes/${name}/`))
+      : undefined;
+    const upstreamBranch =
+      upstream && upstreamRemote
+        ? upstream.slice(`refs/remotes/${upstreamRemote}/`.length)
+        : undefined;
+
+    const orderedRemotes =
+      upstreamRemote !== undefined
+        ? [upstreamRemote, ...remotes.filter((name) => name !== upstreamRemote)]
+        : remotes;
+    const mainCandidates: Array<BaseCandidate> = orderedRemotes.map((name) => ({
+      ref: `${name}/main`,
+      rev: `refs/remotes/${name}/main`,
+      isRemoteHead: false,
+    }));
+    const headCandidates: Array<BaseCandidate> = [];
+    for (const name of remotes) {
+      // Do not let another remote's default branch override a branch tracking a main or different remote.
+      if (upstreamRemote !== undefined && (upstreamRemote !== name || upstreamBranch === "main")) {
+        continue;
+      }
+      const target = yield* git(root, [
+        "symbolic-ref",
+        "--quiet",
+        `refs/remotes/${name}/HEAD`,
+      ]).pipe(
+        Effect.map((stdout) => stdout.toString().trim()),
+        Effect.orElseSucceed(() => undefined),
       );
+      const prefix = `refs/remotes/${name}/`;
+      if (!target?.startsWith(prefix)) continue;
+      const branch = target.slice(prefix.length);
+      if (!branch || branch === "main") continue;
+      headCandidates.push({
+        ref: `${name}/${branch}`,
+        rev: target,
+        isRemoteHead: true,
+      });
+    }
+    candidates = [...mainCandidates, ...headCandidates];
+  }
+
   let closest: { ref: string; base: string; ahead: number } | undefined;
-  for (const { ref, rev } of candidates) {
+  let fallback: { ref: string; base: string; ahead: number } | undefined;
+  for (const { ref, rev, isRemoteHead } of candidates) {
     const base = yield* git(root, ["merge-base", "HEAD", rev]).pipe(
       Effect.map((stdout) => stdout.toString().trim()),
       Effect.orElseSucceed(() => undefined),
     );
     if (!base) continue;
-    const ahead = Number((yield* git(root, ["rev-list", "--count", base + "..HEAD"])).toString());
+    const ahead = Number((yield* git(root, ["rev-list", "--count", `${base}..HEAD`])).toString());
+    if (isRemoteHead && ahead === 0 && !(yield* isOnFirstParentChain(root, base, rev))) {
+      // HEAD was merged into this non-main default branch as a side branch; prefer another base over a false green.
+      fallback ??= { ref, base, ahead };
+      continue;
+    }
     if (!closest || ahead < closest.ahead) closest = { ref, base, ahead };
     // A zero distance is optimal; later ties never replace the first candidate.
     if (ahead === 0) break;
   }
-  if (!closest) {
+  const chosen = closest ?? fallback;
+  if (!chosen) {
     const tried = candidates.map(({ ref }) => ref).join(", ") || "a remote main";
     return yield* Effect.fail(
       "check:changed: no merge base with " + tried + ". Run git fetch or pass a ref.",
     );
   }
-  return closest;
+  return chosen;
 });
 
 // CI's lint and knip also read Astro components' frontmatter.
