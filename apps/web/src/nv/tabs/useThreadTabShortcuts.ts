@@ -70,6 +70,8 @@ export function useThreadTabShortcuts({
   const shortcutContext = useEffectEvent(() => ({
     ...threadShortcutContext(routeThreadRef),
     rightPanelOpen: target.kind === "server" && isRightPanelOpen(target.threadRef),
+    // Only the strip says so: side chats, pop-outs and other pages leave the key to their panel.
+    threadTabs: true,
   }));
   const closeActive = useEffectEvent((event: KeyboardEvent) => {
     if (

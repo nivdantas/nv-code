@@ -1,5 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
+import type { CaptainRequest } from "@t3tools/client-runtime/state/captain";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as Atom from "effect/reactivity/Atom";
 import { useGT } from "gt-react";
 import { ChevronDownIcon } from "lucide-react";
 import {
@@ -43,10 +45,12 @@ import { cn } from "~/lib/utils";
 import { requestWorkspaceFocus } from "~/lib/workspaceFocus";
 import type { PendingApproval, PendingUserInput } from "~/session-logic";
 import { useQuietThreadShell } from "~/state/entities";
-import { childThreadApprovalsAtom } from "~/state/threads";
+import { captainRequestsAtom, childThreadApprovalsAtom } from "~/state/threads";
 import { isInPaneNotInUse } from "../splitView/splitPaneFocus";
 import { FloatingComposerContext } from "./placement";
 import { FloatingComposerPill } from "./FloatingComposerPill";
+
+const NO_CAPTAIN_REQUESTS_ATOM = Atom.make<ReadonlyArray<CaptainRequest>>([]);
 
 /** Long enough that a mouse crossing the pill on its way elsewhere does not open the box. */
 const HOVER_DELAY_MS = 90;
@@ -342,12 +346,17 @@ function FloatingComposerChrome({
   const approvals = allApprovals.filter((approval) => !heldRequestIds.has(approval.requestId));
   const childApprovals = useAtomValue(childThreadApprovalsAtom(threadRef));
   const answersNeeded = questions.filter((question) => !heldRequestIds.has(question.requestId));
+  const shell = useQuietThreadShell(threadRef);
+  // What a captain's threads need is on a card in the box, like its own questions.
+  const captainRequests = useAtomValue(
+    shell?.captain == null ? NO_CAPTAIN_REQUESTS_ATOM : captainRequestsAtom(threadRef),
+  );
   // A secret or link card is only in the conversation, so the pill leads there.
-  const waitsInConversation =
-    useQuietThreadShell(threadRef)?.source.pendingRuntimeRequest?.userOnly === true;
+  const waitsInConversation = shell?.source.pendingRuntimeRequest?.userOnly === true;
   const requestKey = [
     ...[...approvals, ...answersNeeded].map((request) => request.requestId),
     ...childApprovals.map((entry) => entry.approval.requestId),
+    ...captainRequests.map((request) => request.key),
   ].join(" ");
 
   const press = useStableCallback(() => (waitsInConversation ? onRestorePanel() : showAndFocus()));
@@ -474,9 +483,10 @@ function FloatingComposerChrome({
         workspaceRoot={workspaceRoot}
         draftTarget={draftTarget}
         waitingFor={
-          approvals.length + childApprovals.length > 0
+          approvals.length + childApprovals.length > 0 ||
+          captainRequests.some((request) => request.kind === "approval")
             ? "approval"
-            : answersNeeded.length > 0 || waitsInConversation
+            : answersNeeded.length + captainRequests.length > 0 || waitsInConversation
               ? "answer"
               : null
         }

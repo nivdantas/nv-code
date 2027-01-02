@@ -3650,7 +3650,9 @@ it.each([
     expandedRunIds: new Set([RunId.make("wake")]),
   });
   expect(expanded.filter((row) => row.id === "review")).toHaveLength(1);
-  expect(expanded.map((row) => row.id)).toContain("work-toggle:check-size");
+  expect(expanded.map((row) => row.id)).toEqual(
+    expect.arrayContaining(["check-size", "read-logs"]),
+  );
   expect(expanded.map((row) => row.id)).not.toContain("delegate");
 });
 

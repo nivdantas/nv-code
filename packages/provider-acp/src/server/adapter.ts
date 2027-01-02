@@ -308,6 +308,8 @@ const ACP_PROMPT_ACTIVITY_UPDATES: ReadonlySet<string> = new Set([
 const NATIVE_GOAL_TERMINAL_MARKER = /<!--\s*GOAL_(?:COMPLETE|CANCELLED)\s*-->/;
 
 export interface AcpAdapterRuntimeInput {
+  /** The session of a captain, which takes none of the instructions for threads that do work. */
+  readonly captain?: boolean;
   readonly cwd: string;
   readonly runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy;
   readonly extraRoots?: ReadonlyArray<string>;
@@ -1212,6 +1214,7 @@ function negotiatedCapabilities(
 }
 
 interface AcpMcpContext {
+  readonly captain?: boolean;
   readonly servers: ReadonlyArray<EffectAcpSchema.McpServer>;
   readonly acpServers: ReadonlyArray<EffectAcpSchema.McpServer>;
   readonly httpServers: ReadonlyArray<EffectAcpSchema.McpServer>;
@@ -1357,6 +1360,7 @@ export function acpMcpContext(
   ];
   // codex-acp 1.2.0 and pi-acp drop injected HTTP servers, so HTTP is opt-in per flavor.
   return {
+    ...(McpProviderSession.isCaptainSession(session) ? { captain: true } : {}),
     servers: [
       {
         name: "t3-code",
@@ -4408,6 +4412,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             ...(input.runtimePolicy.workspace === undefined
               ? {}
               : { extraRoots: input.runtimePolicy.workspace.extraRoots }),
+            ...(mcpContext.captain === true ? { captain: true } : {}),
             mcpServers: mcpContext.servers,
             acpMcpServers: mcpContext.acpServers,
             httpMcpServers: mcpContext.httpServers,

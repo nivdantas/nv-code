@@ -9,6 +9,7 @@ import { cn } from "../../lib/utils";
 import {
   getCustomThemes,
   installCustomTheme,
+  NV_BUILT_IN_THEME_DEFINITIONS,
   removeCustomTheme,
   updateCustomTheme,
   withInstalledThemeId,
@@ -371,7 +372,13 @@ function ThemeImportBody({
         resolved.push(
           mode === "update"
             ? updateCustomTheme(themeToUpdate)
-            : installCustomTheme(copyOfInstalledTheme(theme, getCustomThemes(), copyFileName)),
+            : installCustomTheme(
+                copyOfInstalledTheme(
+                  theme,
+                  [...getCustomThemes(), ...NV_BUILT_IN_THEME_DEFINITIONS],
+                  copyFileName,
+                ),
+              ),
         );
       } catch (cause) {
         failures.push(

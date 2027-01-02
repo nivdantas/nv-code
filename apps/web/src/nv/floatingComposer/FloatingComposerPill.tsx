@@ -71,10 +71,12 @@ export function FloatingComposerPill({
   readonly onPress: () => void;
 }) {
   const gt = useGT();
-  // A draft has no thread on the server yet, so there is nothing to load for it.
-  const started = useQuietThreadShell(threadRef) !== null;
-  const progress = useThreadStructureValue(started ? threadRef : null, selectLiveTaskProgress);
-  const plan = useThreadStructureValue(started ? threadRef : null, selectReadyPlan);
+  // A draft has no thread on the server yet, so there is nothing to load for it. A captain hands
+  // its work over, so a list or plan in its thread is from before it became one.
+  const shell = useQuietThreadShell(threadRef);
+  const planning = shell !== null && shell.captain == null ? threadRef : null;
+  const progress = useThreadStructureValue(planning, selectLiveTaskProgress);
+  const plan = useThreadStructureValue(planning, selectReadyPlan);
   const activity = useAgentActivity(working ? threadRef : null, workspaceRoot);
   const draft = useComposerDraftStore((store) => {
     const state = store.getComposerDraft(draftTarget);

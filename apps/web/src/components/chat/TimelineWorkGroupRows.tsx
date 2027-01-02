@@ -19,7 +19,6 @@ import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
 import {
   resolveWorkGroupScrollIndex,
   shouldFollowWorkGroupAppend,
-  timelineRowSpanIndices,
   workEntryIsVisibleInGroup,
   type MessagesTimelineRow,
 } from "./MessagesTimeline.logic";
@@ -47,6 +46,7 @@ import {
   TraceWorkLogList,
   traceGroupViewFields,
   traceItemKey,
+  traceItemSpanIndices,
   traceItemType,
   useLiveTraceFollow,
   useTraceListItems,
@@ -206,7 +206,7 @@ function ExpandedWorkGroupEntries({
     // Measure the restored row even when an intra-row offset puts its
     // estimated bounds outside the list's small bootstrap render window.
     ...(restoringPosition && initialScrollIndex ? [initialScrollIndex.index] : []),
-    ...timelineRowSpanIndices(entries, use(SelectedTimelineRowIdsCtx)),
+    ...traceItemSpanIndices(items, use(SelectedTimelineRowIdsCtx)),
   ];
   const listRef = useRef<LegendListRef>(null);
   const [expandedContentHeight, setExpandedContentHeight] = useState(0);

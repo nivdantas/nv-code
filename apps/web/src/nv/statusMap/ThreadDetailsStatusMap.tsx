@@ -146,7 +146,7 @@ export function StatusMap({
     }
     // Focus on a row that is about to go would fall to the page and close the popover.
     const section = event.currentTarget;
-    if (section.ownerDocument.activeElement?.closest("[data-status-map-list]")) {
+    if (section.ownerDocument.activeElement?.closest("[data-thread-details-task-list]")) {
       section.querySelector<HTMLElement>("[data-status-map-toggle]")?.focus();
     }
     setExpanded(false);
@@ -193,7 +193,7 @@ export function StatusMap({
   );
 
   const list = (
-    <div data-status-map-list className="flex min-w-0 flex-col">
+    <div className="flex min-w-0 flex-col">
       <ol
         className={cn(
           "flex flex-col overflow-y-auto text-xs",
@@ -314,7 +314,8 @@ export function StatusMap({
             {chevron}
           </button>
           {expanded ? (
-            <div data-thread-details-task-list className="mt-1 flex flex-col">
+            // Padding, not a margin: the card leaves this element's height out when it picks a density.
+            <div data-thread-details-task-list className="flex flex-col pt-1">
               {tiles}
               {list}
             </div>

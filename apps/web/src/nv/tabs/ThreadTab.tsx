@@ -15,12 +15,7 @@ import {
 } from "react";
 
 import { ProjectFavicon } from "~/components/ProjectFavicon";
-import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
-import {
-  JumpHintBadge,
-  resolveSidebarThreadStatus,
-  TopStatusIcon,
-} from "~/components/sidebar/SidebarThreadRow";
+import { JumpHintBadge, TopStatusIcon } from "~/components/sidebar/SidebarThreadRow";
 import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPrefetch";
 import { Button } from "~/components/ui/button";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -29,8 +24,8 @@ import { cn } from "~/lib/utils";
 import { useProject, useQuietThreadShell } from "~/state/entities";
 import { useProjectIconFallbacks } from "~/state/projects";
 import { textDirection } from "~/textDirection";
-import { useUiStateStore } from "~/uiStateStore";
 import { closesWhenSettled, useThreadTabsStore } from "./threadTabsStore";
+import { useThreadTabStatus } from "./useThreadTabStatus";
 
 export interface SharedTabProps {
   readonly tabKey: string;
@@ -58,9 +53,7 @@ export function ServerThreadTab({
 }) {
   const gt = useGT();
   const shell = useQuietThreadShell(threadRef);
-  const localLastVisitedAt = useUiStateStore(
-    (state) => state.threadLastVisitedAtById[props.tabKey],
-  );
+  const status = useThreadTabStatus(threadRef, props.tabKey);
   const title = shell?.title ?? null;
   const gone = shell !== null && (shell.archivedAt !== null || shell.deletedAt !== null);
   const settled = shell?.settledOverride === "settled";
@@ -76,15 +69,7 @@ export function ServerThreadTab({
   }, [gone, onScreen, seenSettled, settled, tabKey, title]);
   if (gone) return null;
 
-  const topStatus =
-    shell === null || onScreen
-      ? null
-      : resolveSidebarThreadStatus(
-          shell,
-          resolveThreadLastVisitedAt(shell.lastVisitedAt, localLastVisitedAt),
-          null,
-          gt,
-        ).topStatus;
+  const topStatus = onScreen ? null : status;
   return (
     <ThreadTabFrame
       {...props}

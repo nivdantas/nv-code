@@ -3,7 +3,10 @@ import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-lab
 import { liveActivityToolStatus } from "@t3tools/client-runtime/work-log/presentation";
 import { msg, T, useMessages } from "gt-react";
 import { use, useRef, useState, type ReactNode, type RefObject } from "react";
-import { workEntryDisplayLabel } from "~/components/chat/MessagesTimeline.logic";
+import {
+  timelineRowSpanIndices,
+  workEntryDisplayLabel,
+} from "~/components/chat/MessagesTimeline.logic";
 import { ShimmerText } from "~/components/chat/TimelineRowParts";
 import { SimpleWorkEntryRow } from "~/components/chat/TimelineWorkEntryRow";
 import {
@@ -29,6 +32,20 @@ const toolStepKind = (entry: TimelineWorkEntry) =>
 
 export const traceItemKey = (item: TraceListItem) => item.id;
 export const traceItemType = (item: TraceListItem) => item.group ?? toolStepKind(item.entry);
+
+/** The items a text selection spans. One that groups several steps counts when any is selected. */
+export function traceItemSpanIndices(
+  items: ReadonlyArray<TraceListItem>,
+  rowIds: ReadonlyArray<string>,
+) {
+  if (rowIds.length === 0) return [];
+  const selectedStep = (item: TraceListItem) =>
+    item.group === undefined ? undefined : item.entries.find(({ id }) => rowIds.includes(id));
+  return timelineRowSpanIndices(
+    items.map((item) => ({ id: selectedStep(item)?.id ?? item.id })),
+    rowIds,
+  );
+}
 
 export function useTraceListItems(entries: ReadonlyArray<TimelineWorkEntry>) {
   return traceListItems(

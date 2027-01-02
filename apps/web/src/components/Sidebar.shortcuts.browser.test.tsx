@@ -33,7 +33,11 @@ vi.mock(import("~/state/server"), async (original) => {
     { key: "ctrl+e", command: "thread.next", when: "!terminalFocus" },
     { key: "ctrl+q", command: "thread.previous", when: "!terminalFocus" },
     // In the order a config saved by an older version has them.
-    { key: "mod+y", command: "threadTab.close", when: "!previewFocus && !terminalFocus" },
+    {
+      key: "mod+y",
+      command: "threadTab.close",
+      when: "threadTabs && !previewFocus && !terminalFocus",
+    },
     { key: "mod+y", command: "rightPanel.close", when: "!terminalFocus" },
   ]);
   return { ...actual, primaryServerKeybindingsAtom: Atom.make(keybindings) };

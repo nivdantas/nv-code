@@ -174,6 +174,31 @@ describe("deriveStatusMap", () => {
     ]);
   });
 
+  it.each([
+    { name: "sees the checks pass", watch: { failedChecks: [] }, rows: 0 },
+    { name: "waits for a pushed commit", watch: { failedChecks: ["ci"], pushedAt: "x" }, rows: 0 },
+    { name: "sees a check fail", watch: { failedChecks: ["ci"] }, rows: 1 },
+    {
+      name: "has read nothing yet",
+      watch: { failedChecks: [], awaitingBaseline: "all" },
+      rows: 1,
+    },
+  ])("trusts a watch over the older snapshot when it $name", ({ watch, rows }) => {
+    const model = derive({
+      thread: {
+        pullRequests: [
+          {
+            number: 1,
+            source: "agent",
+            snapshot: { state: "open", checksState: "failing" },
+            watch: { conflicting: false, ...watch },
+          },
+        ],
+      },
+    });
+    expect(model?.outside).toHaveLength(rows);
+  });
+
   it("names a usage limit and its reset instead of a failed run", () => {
     const model = derive({
       runtime: {

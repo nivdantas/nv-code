@@ -239,11 +239,14 @@ const make = Effect.gen(function* () {
   );
 
   /** T3 looks for a newer version before it starts, so this shows at once that the click worked. */
-  const download = Effect.gen(function* () {
-    if ((yield* Ref.get(extraRef)).step !== null) return yield* updates.download;
+  const showingStart = Effect.fn("NvDesktopUpdates.showingStart")(function* (
+    start: typeof updates.download,
+  ) {
+    if ((yield* Ref.get(extraRef)).step !== null) return yield* start;
     yield* report({ step: "merge" });
-    return yield* updates.download.pipe(Effect.ensuring(report({ step: null })));
+    return yield* start.pipe(Effect.ensuring(report({ step: null })));
   });
+  const download = showingStart(updates.download);
 
   const confirmStart = Effect.gen(function* () {
     if ((yield* desktopSettings.get).localEnvironmentEnabled) {
@@ -313,6 +316,9 @@ const make = Effect.gen(function* () {
         return yield* addExtra(yield* updates.check(reason, options));
       }),
       download: download.pipe(Effect.flatMap(addExtra)),
+      downloadAccepted: Effect.fn("NvDesktopUpdates.downloadAccepted")(function* (accepts) {
+        return yield* addExtra(yield* showingStart(updates.downloadAccepted(accepts)));
+      }),
       install: Effect.gen(function* () {
         if (yield* isInstallable) return yield* addExtra(yield* updates.install);
         return { accepted: false, completed: false, state: yield* getState };

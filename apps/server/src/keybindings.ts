@@ -174,6 +174,15 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
     replaceWith: defaultKeybinding("threadTab.close", "mod+w"),
   },
   {
+    id: "threadTab.close:thread-tabs",
+    match: {
+      key: "mod+w",
+      command: "threadTab.close",
+      when: "isDesktop && !previewFocus && !terminalFocus",
+    },
+    replaceWith: defaultKeybinding("threadTab.close", "mod+w"),
+  },
+  {
     id: "composer.decreaseEffort:mod+alt+arrowdown",
     match: defaultKeybinding("composer.decreaseEffort", "ctrl+shift+,"),
     add: defaultKeybinding("composer.decreaseEffort", "mod+alt+arrowdown"),

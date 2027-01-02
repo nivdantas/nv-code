@@ -147,13 +147,15 @@ function outsideItems({
     const { snapshot, watch } = link;
     // Without a snapshot nothing says the pull request is still open.
     if (link.source === "stack-dismissed" || snapshot?.state !== "open") continue;
-    const live = watch?.stoppedAt === undefined ? watch : undefined;
-    const problem =
-      snapshot.checksState === "failing" || (live?.failedChecks.length ?? 0) > 0
-        ? "checks"
-        : snapshot.mergeability === "conflicting" || live?.conflicting === true
-          ? "conflicts"
-          : null;
+    // A running watch is read far more often than the snapshot, so once it has an answer it decides.
+    const live =
+      watch?.stoppedAt === undefined && watch?.awaitingBaseline === undefined ? watch : undefined;
+    // After a push the failed checks are still those of the commit before it.
+    const failing = live
+      ? live.pushedAt === undefined && live.failedChecks.length > 0
+      : snapshot.checksState === "failing";
+    const conflicting = live ? live.conflicting : snapshot.mergeability === "conflicting";
+    const problem = failing ? "checks" : conflicting ? "conflicts" : null;
     if (problem === null) continue;
     items.push({
       kind: "pullRequest",

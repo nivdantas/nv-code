@@ -4644,7 +4644,7 @@ export default function ChatView(props: ChatViewProps) {
                   onRevertToTurnCount={onRevertTimelineTurnStable}
                   onUseArtifactTemplate={insertArtifactTemplateStable}
                   onSendAppMessage={sendAppMessageStable}
-                  onBuildPlan={buildPlan}
+                  onBuildPlan={activeCaptain === null ? buildPlan : undefined}
                   isRevertingCheckpoint={isRevertingCheckpoint}
                   onImageExpand={onExpandTimelineImageStable}
                   onFileOpen={openFileAttachmentStable}
@@ -4978,7 +4978,10 @@ export default function ChatView(props: ChatViewProps) {
                                 threadOwesWork={threadOwesWorkStable}
                                 captureDetachedSend={captureDetachedSend}
                                 onResume={onComposerResumeStable}
-                                onBuildPlan={buildPlan}
+                                // A captain hands all work to other threads, so it has nothing to plan.
+                                onBuildPlan={
+                                  activeCaptain !== null || startsAsCaptain ? undefined : buildPlan
+                                }
                                 onInterrupt={onInterruptStable}
                                 onSelectActivePendingUserInputOption={
                                   onSelectActivePendingUserInputOptionStable

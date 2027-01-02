@@ -1111,7 +1111,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
         ? undefined
         : {
             ...t3Context,
-            ...planningContext(input.runtimePolicy.interactionMode),
+            ...(input.captain === true ? {} : planningContext(input.runtimePolicy.interactionMode)),
             ...workspaceContext,
             ...appContext,
           };

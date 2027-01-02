@@ -442,7 +442,7 @@ describe("DesktopClerk", () => {
 
         assert.isTrue(Exit.hasInterrupts(exit));
         assert.deepEqual(events, [
-          "setPath:userData:/tmp/app-data/nv-code",
+          `setPath:userData:/tmp/app-data/${platform === "linux" ? "t3code-v2" : "nv-code"}`,
           "requestSingleInstanceLock",
           "completeForwardedLaunch",
           "quit",

@@ -15,9 +15,13 @@ export function TaskProgressBar({ threadRef }: { readonly threadRef: ScopedThrea
   const gt = useGT();
   const listId = useId();
   const [expanded, setExpanded] = useState(false);
-  // A draft has no thread on the server yet, so there is nothing to load for it.
-  const started = useQuietThreadShell(threadRef) !== null;
-  const progress = useThreadStructureValue(started ? threadRef : null, selectLiveTaskProgress);
+  // A draft has no thread on the server yet, so there is nothing to load for it. A captain's list
+  // is from before it became one.
+  const shell = useQuietThreadShell(threadRef);
+  const progress = useThreadStructureValue(
+    shell !== null && shell.captain == null ? threadRef : null,
+    selectLiveTaskProgress,
+  );
   if (progress === null) return null;
   const label = progress.current?.text ?? gt`All done`;
 

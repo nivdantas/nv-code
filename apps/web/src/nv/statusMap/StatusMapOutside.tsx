@@ -10,6 +10,7 @@ import {
   readUsagePagePreferences,
   saveUsagePagePreferences,
 } from "~/components/usage/usagePagePreferences";
+import { useNowMinute } from "~/hooks/useNowMinute";
 import { useClientSettings } from "~/hooks/useSettings";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { openSideThread } from "~/lib/sideChatPane";
@@ -64,10 +65,27 @@ export function useOutsideOpener(threadRef: ScopedThreadRef, onComposerFocusRequ
   };
 }
 
-/** One fact as a sentence, with a bold "You:" where the next move is the user's. */
-export function OutsideText({ item }: { readonly item: StatusMapOutsideItem }) {
+/** A failed run stays failed after the limit resets, so the time goes away once it has passed. */
+function UsageLimitText({ resetAt }: { readonly resetAt: string | null }) {
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const m = useMessages();
+  // The minute is UTC without its "Z".
+  const now = Date.parse(`${useNowMinute()}Z`);
+  const time =
+    resetAt === null || Date.parse(resetAt) <= now
+      ? ""
+      : formatUpcomingTimestamp(resetAt, timestampFormat, undefined, undefined, m);
+  return time === "" ? (
+    <T>Usage limit reached</T>
+  ) : (
+    <T>
+      Usage limit reached · resets <Var>{time}</Var>
+    </T>
+  );
+}
+
+/** One fact as a sentence, with a bold "You:" where the next move is the user's. */
+export function OutsideText({ item }: { readonly item: StatusMapOutsideItem }) {
   switch (item.kind) {
     case "approval":
       switch (item.request) {
@@ -115,19 +133,8 @@ export function OutsideText({ item }: { readonly item: StatusMapOutsideItem }) {
           <strong className="font-semibold">You:</strong> review the proposed plan
         </T>
       );
-    case "usageLimit": {
-      const time =
-        item.resetAt === null
-          ? ""
-          : formatUpcomingTimestamp(item.resetAt, timestampFormat, undefined, undefined, m);
-      return time === "" ? (
-        <T>Usage limit reached</T>
-      ) : (
-        <T>
-          Usage limit reached · resets <Var>{time}</Var>
-        </T>
-      );
-    }
+    case "usageLimit":
+      return <UsageLimitText resetAt={item.resetAt} />;
     case "runFailed":
       return item.message === null ? (
         <T>Run failed</T>
