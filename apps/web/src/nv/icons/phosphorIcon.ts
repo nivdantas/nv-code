@@ -1,5 +1,5 @@
-import type { LucideIcon, LucideProps } from "lucide-react";
-import { createElement, forwardRef } from "react";
+import type { LucideProps } from "lucide-react";
+import { createElement } from "react";
 
 interface PhosphorDrawing {
   readonly regular: string;
@@ -9,19 +9,16 @@ interface PhosphorDrawing {
 }
 
 /** A Phosphor drawing that takes Lucide's props and keeps its class names. */
-export function phosphorIcon(name: string, drawing: PhosphorDrawing): LucideIcon {
-  const Icon = forwardRef<SVGSVGElement, LucideProps>(function PhosphorIcon(
-    {
-      color = "currentColor",
-      size = 24,
-      strokeWidth = 2,
-      absoluteStrokeWidth: _absolute,
-      className,
-      children,
-      ...rest
-    },
-    ref,
-  ) {
+export function phosphorIcon(name: string, drawing: PhosphorDrawing) {
+  function PhosphorIcon({
+    color = "currentColor",
+    size = 24,
+    strokeWidth = 2,
+    absoluteStrokeWidth: _absolute,
+    className,
+    children,
+    ...rest
+  }: LucideProps) {
     const labelled =
       children != null ||
       "role" in rest ||
@@ -34,7 +31,6 @@ export function phosphorIcon(name: string, drawing: PhosphorDrawing): LucideIcon
     return createElement(
       "svg",
       {
-        ref,
         xmlns: "http://www.w3.org/2000/svg",
         width: size,
         height: size,
@@ -47,7 +43,7 @@ export function phosphorIcon(name: string, drawing: PhosphorDrawing): LucideIcon
       createElement("path", { d, transform: drawing.transform }),
       children,
     );
-  });
-  Icon.displayName = name;
-  return Icon;
+  }
+  PhosphorIcon.displayName = name;
+  return PhosphorIcon;
 }
