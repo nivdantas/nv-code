@@ -7,6 +7,7 @@ In **Settings → Appearance** choose light, dark or system mode and a theme for
 - Set **Panel animations** to zero for instant transitions.
 - On NV-CODE for web and desktop, pick the **J3** built-in theme for the redesigned light and dark palettes inspired by [J3 Code](https://github.com/jeremy-prt/j3-code) (MIT).
 - **Compact sidebar** (on by default) shows each thread on one line instead of cards. Turn it off to use your sidebar thread row layout from **Settings → Threads**.
+- On NV-CODE for web and desktop, replies fade in word by word and the chat glides as it grows, in every theme. Turn on reduced motion in your system settings to stop it.
 
 ## Custom themes
 
