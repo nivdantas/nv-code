@@ -11,7 +11,7 @@ import {
   useComposerDraftStore,
 } from "~/composerDraftStore";
 
-import { holdPick, letGoOfPick } from "./heldPicks";
+import { letGoOfPick, saveHeldPick } from "./heldPicks";
 
 interface EarlierLevel {
   readonly provider: ProviderDriverKind;
@@ -36,12 +36,11 @@ function writePick(
   { instanceId, model }: Pick<ModelSelection, "instanceId" | "model">,
   { provider, options }: EarlierLevel,
 ): ModelSelection | null {
-  useComposerDraftStore
-    .getState()
-    .setProviderModelOptions(target, provider, options, { instanceId, model });
-  const pick = readPick(target);
-  if (pick !== null) holdPick(pick);
-  return pick;
+  const { setProviderModelOptions } = useComposerDraftStore.getState();
+  return saveHeldPick(
+    () => setProviderModelOptions(target, provider, options, { instanceId, model }),
+    () => readPick(target),
+  );
 }
 
 function pickForOneMessage(

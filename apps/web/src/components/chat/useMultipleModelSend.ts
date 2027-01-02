@@ -9,6 +9,7 @@ import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useNavigate } from "@tanstack/react-router";
 import { newMessageId } from "~/lib/utils";
+import { endOneMessageEffort } from "~/nv/effort/oneMessageEffort";
 import { collapseExpandedComposerCursor } from "../../composer-logic";
 import {
   type ComposerThreadTarget,
@@ -127,6 +128,7 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
     let releasedComposer = false;
     let canRestoreDraft = () => false;
     let startedCount = 0;
+    let resumeOneMessageEffort: ReturnType<typeof endOneMessageEffort>;
     // Anything thrown here (an attachment the server can no longer take)
     // fails every selection; the draft restore below still runs.
     const sendResult = await settlePromise(async () => {
@@ -141,6 +143,7 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
         boundAttachmentIds(attachments, attachmentsSnapshot),
       );
       const title = deriveComposerSendTitle(sendSnapshot, m);
+      resumeOneMessageEffort = endOneMessageEffort(composerDraftTarget);
       clearComposerDraftContent(composerDraftTarget);
       if (currentRouteThreadKeyRef.current === routeThreadKey) {
         promptRef.current = "";
@@ -263,6 +266,7 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
       appAtomRegistry.set(fanoutSelectionsAtom, failedSelections);
       if (clearedDraft) {
         restoreComposerDraft(composerDraftTarget, sendSnapshot);
+        resumeOneMessageEffort?.();
         if (composerRef.current && currentRouteThreadKeyRef.current === routeThreadKey) {
           promptRef.current = sendSnapshot.draftText;
           composerRef.current.resetCursorState({

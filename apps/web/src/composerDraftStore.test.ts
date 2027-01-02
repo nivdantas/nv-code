@@ -102,7 +102,7 @@ import {
 } from "@t3tools/shared/composerContextReferences";
 import { formatTerminalContextReference, type TerminalContextDraft } from "./lib/terminalContext";
 import { createDeferredStorage } from "./lib/storage";
-import { holdPick, letGoOfPick } from "./nv/effort/heldPicks";
+import { letGoOfPick, saveHeldPick } from "./nv/effort/heldPicks";
 import { questionAttachmentDraftId } from "./questionAttachments";
 
 function makeImage(input: {
@@ -1905,15 +1905,21 @@ describe("composerDraftStore modelSelection", () => {
   it("keeps a held pick while its thread has the same model, until it is let go", () => {
     const store = useComposerDraftStore.getState();
     const selection = modelSelection(CODEX_DRIVER, "gpt-5.5");
-    store.setModelSelection(threadRef, selection, { explicit: true });
-    const draft = draftFor(threadId, TEST_ENVIRONMENT_ID)!;
-    const pick = draft.modelSelectionByProvider[draft.activeProvider!]!;
-    holdPick(pick);
     const h = modelReconciliationHarness(TEST_ENVIRONMENT_ID, threadId);
     h.update({ modelSelection: selection });
-    expect(draftFor(threadId, TEST_ENVIRONMENT_ID)).toBe(draft);
+    const readPick = () =>
+      draftFor(threadId, TEST_ENVIRONMENT_ID)?.modelSelectionByProvider[selection.instanceId] ??
+      null;
+    const pick = saveHeldPick(
+      () => store.setModelSelection(threadRef, selection, { explicit: true }),
+      readPick,
+    );
+    h.flush();
+    h.update({ status: "running" });
+    expect(pick).toEqual(selection);
+    expect(readPick()).toBe(pick);
 
-    letGoOfPick(pick);
+    letGoOfPick(pick!);
     store.setPrompt(threadRef, "next message");
     h.flush();
     expect(draftFor(threadId, TEST_ENVIRONMENT_ID)?.modelSelectionByProvider).toEqual({});

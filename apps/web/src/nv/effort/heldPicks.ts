@@ -6,7 +6,23 @@ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
  * another once a sent message reaches it. A newer pick is a new object, so nothing needs cleaning.
  */
 const held = new WeakSet<ModelSelection>();
+let isSaving = false;
 
-export const holdPick = (pick: ModelSelection) => void held.add(pick);
+/** Saves a pick and holds it from the start: the store looks for picks to let go while it saves. */
+export function saveHeldPick(
+  save: () => void,
+  read: () => ModelSelection | null,
+): ModelSelection | null {
+  isSaving = true;
+  try {
+    save();
+  } finally {
+    isSaving = false;
+  }
+  const pick = read();
+  if (pick !== null) held.add(pick);
+  return pick;
+}
+
 export const letGoOfPick = (pick: ModelSelection) => void held.delete(pick);
-export const isPickHeld = (pick: ModelSelection) => held.has(pick);
+export const isPickHeld = (pick: ModelSelection) => isSaving || held.has(pick);
