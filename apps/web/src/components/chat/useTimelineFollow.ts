@@ -1,5 +1,6 @@
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useOwnerWindow } from "../../lib/ownerWindow";
+import { BOUNDARY_SCROLL_ATTRIBUTE } from "../../nv/motion/timelineMotion";
 import type { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
 import { CHAT_LIST_ANCHOR_OFFSET } from "@t3tools/shared/chatList";
 import { Debouncer } from "@tanstack/react-pacer";
@@ -186,6 +187,7 @@ async function scrollToTimelineBoundary(
   if (signal.aborted) return;
 
   const releaseHold = viewport.holdProgrammaticScroll();
+  viewport.scrollNode.setAttribute(BOUNDARY_SCROLL_ATTRIBUTE, "");
   const cancelListScroll = () => list.cancelScroll();
   signal.addEventListener("abort", cancelListScroll, { once: true });
   const target = key === "Home" ? () => 0 : measuredEndOffset;
@@ -205,6 +207,7 @@ async function scrollToTimelineBoundary(
     if (!signal.aborted) await settleListScroll(list, target, () => signal.aborted);
   } finally {
     signal.removeEventListener("abort", cancelListScroll);
+    viewport.scrollNode.removeAttribute(BOUNDARY_SCROLL_ATTRIBUTE);
     releaseHold();
   }
 }

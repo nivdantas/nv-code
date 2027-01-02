@@ -155,6 +155,7 @@ import {
 import { threadLinkOrigins } from "./MarkdownThreadLink";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
+import { useTimelineMotion } from "~/nv/motion/useTimelineMotion";
 import { AgentTraceHeader } from "~/nv/trace/AgentTrace";
 import { useTurnFoldLabels } from "~/nv/trace/TurnSummaryLine";
 import { useTraceJumps } from "~/nv/trace/useTraceJumps";
@@ -1524,6 +1525,15 @@ const ConversationTimeline = memo(function ConversationTimeline({
           !catchingUp
         ? TIMELINE_MAINTAIN_SCROLL_AT_END_SMOOTH
         : TIMELINE_MAINTAIN_SCROLL_AT_END;
+  useTimelineMotion({
+    viewport: attachedViewport,
+    threadKey: listIdentityKey,
+    threadRef: citationThreadRef,
+    rows,
+    running: isWorking,
+    following: maintainScrollAtEnd !== false,
+    suspended: findActive || restoringThreadPosition || citationPositioning,
+  });
   // Legend animates every end pin of an animated list and queues resize pins behind a running
   // smooth scroll, so narrowing the timeline or shrinking its height pushes the live end away.
   // The scroll observer fires before Legend's item ResizeObserver, so also pin after rewrapped
