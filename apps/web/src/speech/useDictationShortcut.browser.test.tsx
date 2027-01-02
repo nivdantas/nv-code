@@ -18,17 +18,19 @@ function Probe({
   targetRef,
   subscribeKeys,
   onSubmitKey,
+  onLabel,
 }: {
   speech: ShortcutInput["speech"];
   targetRef?: RefObject<HTMLElement | null>;
   subscribeKeys?: ShortcutInput["subscribeKeys"];
   onSubmitKey?: (event: KeyboardEvent) => void;
+  onLabel?: (label: string | null) => void;
 }) {
   useDictationSubmissionShortcut({
     enabled: !!onSubmitKey,
     onKeyDown: (event) => onSubmitKey?.(event),
   });
-  useDictationShortcut({
+  const label = useDictationShortcut({
     keybindings: DEFAULT_RESOLVED_KEYBINDINGS,
     speech,
     disabled: false,
@@ -36,6 +38,7 @@ function Probe({
     ...(targetRef ? { targetRef } : {}),
     ...(subscribeKeys ? { subscribeKeys, ownsFocus: () => true } : {}),
   });
+  onLabel?.(label);
   return null;
 }
 
@@ -290,4 +293,155 @@ it("routes pop-out Escape to dictation and leaves Enter to the focused editor", 
   const cancel = new Key("keydown", { key: "Escape", bubbles: true, cancelable: true });
   expect(field.dispatchEvent(cancel)).toBe(false);
   expect(speech.cancel).toHaveBeenCalledOnce();
+});
+
+const rightCommandDown = (init: KeyboardEventInit = {}) =>
+  new KeyboardEvent("keydown", {
+    key: "Meta",
+    code: "MetaRight",
+    metaKey: true,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+
+const rightCommandUp = () =>
+  new KeyboardEvent("keyup", {
+    key: "Meta",
+    code: "MetaRight",
+    bubbles: true,
+    cancelable: true,
+  });
+
+it("toggles dictation on a standalone Right Command tap on Mac and names both shortcuts", async () => {
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const speech = {
+    ...actions(true),
+    transcriptionEnvironmentLabel: "Apple Speech",
+  };
+  let shortcutLabel: string | null = null;
+  await using screen = await render(
+    <Probe speech={speech} onLabel={(label) => (shortcutLabel = label)} />,
+  );
+  expect(shortcutLabel).toBe("⇧⌘D or Right ⌘");
+
+  window.dispatchEvent(rightCommandDown());
+  expect(speech.start).not.toHaveBeenCalled();
+  window.dispatchEvent(rightCommandUp());
+  expect(speech.start).toHaveBeenCalledOnce();
+
+  await screen.rerender(
+    <Probe speech={{ ...speech, state: { ...speech.state, phase: "recording" } }} />,
+  );
+  window.dispatchEvent(rightCommandDown());
+  expect(speech.stop).not.toHaveBeenCalled();
+  window.dispatchEvent(rightCommandUp());
+  expect(speech.stop).toHaveBeenCalledOnce();
+});
+
+it("ignores Right Command when combined with another key, a click, or window blur", async () => {
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const speech = {
+    ...actions(true),
+    transcriptionEnvironmentLabel: "Apple Speech",
+  };
+  await using _screen = await render(<Probe speech={speech} />);
+
+  // Combined with another key (e.g. Right Cmd + C).
+  window.dispatchEvent(rightCommandDown());
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "c", code: "KeyC", metaKey: true }));
+  window.dispatchEvent(rightCommandUp());
+  expect(speech.start).not.toHaveBeenCalled();
+
+  // Combined with a click.
+  window.dispatchEvent(rightCommandDown());
+  window.dispatchEvent(new PointerEvent("pointerdown"));
+  window.dispatchEvent(rightCommandUp());
+  expect(speech.start).not.toHaveBeenCalled();
+
+  // Window loses focus while held.
+  window.dispatchEvent(rightCommandDown());
+  window.dispatchEvent(new Event("blur"));
+  window.dispatchEvent(rightCommandUp());
+  expect(speech.start).not.toHaveBeenCalled();
+
+  // Left Command never triggers dictation.
+  window.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Meta", code: "MetaLeft", metaKey: true }),
+  );
+  window.dispatchEvent(new KeyboardEvent("keyup", { key: "Meta", code: "MetaLeft" }));
+  expect(speech.start).not.toHaveBeenCalled();
+});
+
+it("ignores Right Command when dictation is not set up, when terminal has focus, or off Mac", async () => {
+  using platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const unconfigured = {
+    ...actions(true),
+    transcriptionEnvironmentLabel: null,
+  };
+  await using screen = await render(
+    <>
+      <Probe speech={unconfigured} />
+      <div data-terminal-owner="drawer">
+        <textarea aria-label="Terminal" />
+      </div>
+    </>,
+  );
+
+  // Not set up yet (no transcription destination).
+  window.dispatchEvent(rightCommandDown());
+  window.dispatchEvent(rightCommandUp());
+  expect(unconfigured.start).not.toHaveBeenCalled();
+
+  // Missing speech model.
+  const missingModel = {
+    ...actions(true),
+    transcriptionEnvironmentLabel: "This device",
+    status: {
+      supported: true as const,
+      state: "missing-model" as const,
+      modelId: "whisper-small",
+      benchmarkTier: "medium" as const,
+    },
+  };
+  await screen.rerender(
+    <>
+      <Probe speech={missingModel} />
+      <div data-terminal-owner="drawer">
+        <textarea aria-label="Terminal" />
+      </div>
+    </>,
+  );
+  window.dispatchEvent(rightCommandDown());
+  window.dispatchEvent(rightCommandUp());
+  expect(missingModel.start).not.toHaveBeenCalled();
+
+  // Focus inside a terminal.
+  const ready = {
+    ...actions(true),
+    transcriptionEnvironmentLabel: "Apple Speech",
+  };
+  await screen.rerender(
+    <>
+      <Probe speech={ready} />
+      <div data-terminal-owner="drawer">
+        <textarea aria-label="Terminal" />
+      </div>
+    </>,
+  );
+  const terminal = screen.getByLabelText("Terminal").element() as HTMLElement;
+  terminal.focus();
+  window.dispatchEvent(rightCommandDown());
+  window.dispatchEvent(rightCommandUp());
+  expect(ready.start).not.toHaveBeenCalled();
+
+  // Non-Mac platform.
+  terminal.blur();
+  platform.mockReturnValue("Win32");
+  let winLabel: string | null = null;
+  await screen.rerender(<Probe key="win" speech={ready} onLabel={(label) => (winLabel = label)} />);
+  expect(winLabel).toBe("Ctrl+Shift+D");
+  window.dispatchEvent(rightCommandDown());
+  window.dispatchEvent(rightCommandUp());
+  expect(ready.start).not.toHaveBeenCalled();
 });

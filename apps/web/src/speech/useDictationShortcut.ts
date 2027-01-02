@@ -1,5 +1,6 @@
 import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import { useMessages } from "gt-react";
 import { useEffect, useRef, type RefObject } from "react";
 
 import { isCommandPaletteOpen } from "../commandPaletteBus";
@@ -14,6 +15,13 @@ import { resolveShortcutCommand, shortcutLabelForCommand } from "../keybindings"
 import { isElementOfAnyWindow, useOwnerWindow } from "../lib/ownerWindow";
 import { isPreviewFocused } from "../lib/previewFocus";
 import { getTerminalFocusOwner } from "../lib/terminalFocus";
+import {
+  formatDictationShortcutLabel,
+  isSpeechSetUpForRightCommand,
+  isStandaloneRightCommandDown,
+  trackRightCommandTap,
+  type RightCommandSpeechLike,
+} from "../nv/speech/rightCommandDictation";
 import { backgroundVoiceInput } from "./voiceInputSession";
 
 const HOLD_THRESHOLD_MS = 300;
@@ -22,9 +30,7 @@ function shouldFinishDictationOnRelease(mode: "auto" | "hold" | "toggle", elapse
   return mode === "hold" || (mode === "auto" && elapsedMs >= HOLD_THRESHOLD_MS);
 }
 
-type SpeechActions = {
-  available: boolean;
-  setup?: { open: boolean };
+type SpeechActions = RightCommandSpeechLike & {
   state: VoiceInputState;
   start(): Promise<void>;
   stop(): Promise<void>;
@@ -184,6 +190,7 @@ function beginHold(press: HoldPress) {
 
 export function useDictationShortcut(input: ShortcutInput) {
   const view = useOwnerWindow();
+  const messages = useMessages();
   const id = useRef(Symbol("dictation-target"));
   const subscribeKeys = input.subscribeKeys;
   const mode = useClientSettings((settings) => settings.voiceShortcutMode);
@@ -200,6 +207,7 @@ export function useDictationShortcut(input: ShortcutInput) {
     targets.set(id.current, () => current.current);
 
     let composingIn: EventTarget | null = null;
+    let cancelRightCommandTap: (() => void) | null = null;
     const onCompositionStart = (event: CompositionEvent) => {
       composingIn = event.target;
     };
@@ -237,6 +245,43 @@ export function useDictationShortcut(input: ShortcutInput) {
       }
       const { keybindings, terminalOpen, isModelPickerOpen, disabled } = current.current;
       const previewFocus = current.current.previewFocus ?? false;
+      if (isStandaloneRightCommandDown(event)) {
+        if (getTerminalFocusOwner(view.document) !== null) return;
+        const { targetRef, ownsFocus } = current.current;
+        const { phase } = speech.state;
+        const canStart = phase === "idle" || phase === "error";
+        const canBeCovered = !targetRef && !ownsFocus && !speech.setup?.open;
+        if (canStart) {
+          if (
+            disabled ||
+            !isSpeechSetUpForRightCommand(speech) ||
+            (canBeCovered && isComposerBehindModal(view.document, { embedded: false }))
+          ) {
+            return;
+          }
+          cancelRightCommandTap?.();
+          cancelRightCommandTap = trackRightCommandTap(view, () => {
+            cancelRightCommandTap = null;
+            const latest = current.current;
+            const latestPhase = latest.speech.state.phase;
+            if (
+              (latestPhase === "idle" || latestPhase === "error") &&
+              !latest.disabled &&
+              isSpeechSetUpForRightCommand(latest.speech)
+            ) {
+              void latest.speech.start();
+            }
+          });
+        } else if (phase === "recording") {
+          const recording = speech.bindRecording();
+          cancelRightCommandTap?.();
+          cancelRightCommandTap = trackRightCommandTap(view, () => {
+            cancelRightCommandTap = null;
+            void recording.stop();
+          });
+        }
+        return;
+      }
       const command = resolveShortcutCommand(event, keybindings, {
         matchCommand: (candidate) => candidate === "composer.dictation",
         readContext: () => ({
@@ -290,6 +335,7 @@ export function useDictationShortcut(input: ShortcutInput) {
     view.addEventListener("compositionend", onCompositionEnd, true);
     view.addEventListener("keydown", onKeyDown, true);
     return () => {
+      cancelRightCommandTap?.();
       targets.delete(id.current);
       unsubscribe?.();
       view.removeEventListener("compositionstart", onCompositionStart, true);
@@ -298,7 +344,10 @@ export function useDictationShortcut(input: ShortcutInput) {
     };
   }, [mode, subscribeKeys, view]);
 
-  return shortcutLabelForCommand(input.keybindings, "composer.dictation", {
-    context: { terminalFocus: false, terminalOpen: input.terminalOpen },
-  });
+  return formatDictationShortcutLabel(
+    shortcutLabelForCommand(input.keybindings, "composer.dictation", {
+      context: { terminalFocus: false, terminalOpen: input.terminalOpen },
+    }),
+    messages,
+  );
 }
