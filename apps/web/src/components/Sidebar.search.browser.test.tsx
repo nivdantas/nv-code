@@ -60,7 +60,8 @@ async function openSearchApp(
     recent: screen.getByRole("listbox", { name: "Recent searches" }),
     clearHistory: screen.getByRole("button", { name: "Clear search history" }),
     clearSearch: screen.getByRole("button", { name: "Clear thread search" }),
-    threads: screen.getByTestId("sidebar-row-card"),
+    // NV-CODE's compact sidebar draws one-line rows by default.
+    threads: screen.getByTestId("sidebar-row-slim"),
   };
 }
 
@@ -122,11 +123,15 @@ it("reopens and clears recent searches", async () => {
   await expect.element(recent).not.toBeInTheDocument();
 
   // Tabbing through the empty field leaves the threads in the Tab order.
-  page.getByRole("combobox", { name: "Projects" }).element().focus();
+  // NV-CODE's profile orb sits between the field and the project filter.
+  page
+    .getByRole("button", { name: /^Profile:/ })
+    .element()
+    .focus();
   await userEvent.tab({ shift: true });
   await expect.element(search).toHaveFocus();
   await expect.element(threads).toHaveLength(2);
-  await userEvent.keyboard("{Tab}{Tab}{Tab}");
+  await userEvent.keyboard("{Tab}{Tab}{Tab}{Tab}");
   await expect.element(threads.first()).toHaveFocus();
 
   await search.click();
