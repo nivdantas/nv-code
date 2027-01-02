@@ -13,9 +13,9 @@ export const EFFORT_LEVEL_COMMANDS = {
 export type EffortKeyLevel = keyof typeof EFFORT_LEVEL_COMMANDS;
 
 export const EFFORT_LEVEL_LABELS = {
-  low: msg({ context: "model reasoning effort level" })`Low`,
-  medium: msg({ context: "model reasoning effort level" })`Medium`,
-  high: msg({ context: "model reasoning effort level" })`High`,
-  xhigh: msg({ context: "model reasoning effort level" })`Extra High`,
-  max: msg({ context: "model reasoning effort level" })`Max`,
+  low: msg({ context: "reasoning level" })`Low`,
+  medium: msg({ context: "reasoning level" })`Medium`,
+  high: msg({ context: "reasoning level" })`High`,
+  xhigh: msg({ context: "reasoning level" })`Extra High`,
+  max: msg({ context: "reasoning level" })`Max`,
 } as const satisfies Readonly<Record<EffortKeyLevel, string | Msg>>;
