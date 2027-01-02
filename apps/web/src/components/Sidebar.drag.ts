@@ -8,6 +8,8 @@ import {
   type SidebarListMarker,
   type SidebarSection,
 } from "./Sidebar.logic";
+import { type InboxSectionId, scopeInboxItems } from "../nv/sidebar/inbox.logic";
+import { inboxHeadingSpace } from "../nv/sidebar/inboxDrag";
 
 const stationary = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
 const hidden = { ...stationary, scaleY: 0 };
@@ -220,6 +222,8 @@ export function createSidebarSortingStrategy(input: {
   slimHeight?: number;
   /** NV-CODE: threads in every section are equally high, so one measured row speaks for all. */
   compactRows?: boolean;
+  /** NV-CODE: set when Active is split under inbox headings. */
+  inboxSectionOf?: ((key: string) => InboxSectionId | undefined) | undefined;
 }): SortingStrategy {
   if (input.enabled === false) return () => stationary;
   const { items } = input;
@@ -231,7 +235,11 @@ export function createSidebarSortingStrategy(input: {
     const active = items[activeIndex];
     const over = items[overIndex] ?? active;
     if (!active || active.kind === "marker" || !over || !rects[0]) return [];
-    const target = resolveSidebarDropTarget(items, active.key, sidebarListItemId(over));
+    const target = resolveSidebarDropTarget(
+      scopeInboxItems(items, active.key, input.inboxSectionOf),
+      active.key,
+      sidebarListItemId(over),
+    );
     if (!target) return [];
     // A heading drags its members with it.
     const block: Row[] = [active];
@@ -295,10 +303,14 @@ export function createSidebarSortingStrategy(input: {
     const ranks = new Map(order.map((key, index) => [key, index]));
     const rank = ranks.get(active.key) ?? Number.POSITIVE_INFINITY;
     // The settled order has no headings. There, a thread that sorts first in a group goes above it.
+    const sectionOf = target.section === "active" ? input.inboxSectionOf : undefined;
+    const ownRow = (item: Row) => !sectionOf || sectionOf(item.key) === sectionOf(active.key);
     let index = group.findIndex(
       (item) =>
+        ownRow(item) &&
         (ranks.get(item.key) ?? (item.kind === "group" ? -1 : Number.POSITIVE_INFINITY)) > rank,
     );
+    if (index < 0 && sectionOf) index = group.findLastIndex(ownRow) + 1;
     const heading = group[index - 1];
     if (target.section === "settled" && heading?.kind === "group" && heading.group !== target.group)
       index -= 1;
@@ -374,6 +386,7 @@ export function createSidebarSortingStrategy(input: {
           ? fallback
           : (rect?.height ?? fallback);
     });
+    const headingSpace = inboxHeadingSpace(items, rects, projected, input.inboxSectionOf);
     const firstShelf = items.findIndex(isShelfHeader);
     const shelfRect = rects[firstShelf];
     // Collapsed group members mount no row, so their rects are holes.
@@ -383,7 +396,9 @@ export function createSidebarSortingStrategy(input: {
       shelfRect && beforeShelf && lastRect && shelfRect.top > beforeShelf.bottom + 1
         ? Math.max(
             0,
-            lastRect.bottom - rects[0].top - heights.reduce((sum, height) => sum + height + 1, -1),
+            lastRect.bottom -
+              rects[0].top -
+              heights.reduce((sum, height, index) => sum + height + 1 + headingSpace[index]!, -1),
           )
         : 0;
     const result = items.map(() => hidden);
@@ -393,6 +408,7 @@ export function createSidebarSortingStrategy(input: {
         top += shelfSpace;
         shelfSpace = 0;
       }
+      top += headingSpace[projectedIndex]!;
       const index = indices.get(sidebarListItemId(item));
       const rect = index === undefined ? undefined : rects[index];
       if (index !== undefined && rect) result[index] = offsetBy(top - rect.top);
