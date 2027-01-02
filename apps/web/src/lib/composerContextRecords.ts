@@ -539,6 +539,11 @@ export function previewAnnotationContextRecord(
   };
 }
 
+/** Image attachments show thumbnails; they do not replace the composer placeholder. */
+export function onlyHasImages(records: ReadonlyMap<string, { readonly kind: string }>): boolean {
+  return [...records.values()].every((record) => record.kind === "image");
+}
+
 export function imageContextReference(image: ComposerImageAttachment): ComposerContextReference {
   return {
     kind: "image",
