@@ -97,7 +97,6 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+p", command: "filePicker.toggle", when: "!terminalFocus" },
   { key: "mod+shift+f", command: "projectSearch.toggle", when: "!terminalFocus" },
   { key: "mod+u", command: "usage.open", when: "!terminalFocus" },
-  { key: "alt+shift+d", command: "screenshotMode.toggle" },
   { key: "mod+\\", command: "splitView.toggle", when: "!terminalFocus" },
   { key: "mod+shift+\\", command: "splitView.swap", when: "!terminalFocus" },
   { key: "mod+alt+\\", command: "splitView.focusOther", when: "!terminalFocus" },

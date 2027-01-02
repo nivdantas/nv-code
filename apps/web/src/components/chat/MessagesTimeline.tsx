@@ -158,7 +158,6 @@ import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts
 import { AgentTraceHeader } from "~/nv/trace/AgentTrace";
 import { useTurnFoldLabels } from "~/nv/trace/TurnSummaryLine";
 import { useTraceJumps } from "~/nv/trace/useTraceJumps";
-import { useFollowEdits } from "~/nv/trace/FollowEditsToggle";
 import {
   TurnStepRow,
   ThinkingTimelineRow,
@@ -1058,13 +1057,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
     null,
   );
   const [timelineScrollNode, setTimelineScrollNode] = useState<HTMLElement | null>(null);
-  useFollowEdits({
-    threadRef: citationThreadRef,
-    timelineEntries,
-    runningRunId: isWorking ? (runningRunId ?? latestRun?.runId ?? null) : null,
-    workspaceRoot,
-    scrollNode: timelineScrollNode,
-  });
   useTraceJumps({
     threadRef: citationThreadRef,
     timelineEntries,

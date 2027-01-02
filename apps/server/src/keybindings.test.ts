@@ -591,6 +591,41 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
     }).pipe(Effect.provide(layerKeybindings())),
   );
 
+  it.effect(
+    "ignores a saved screenshotMode.toggle shortcut and still backfills a missing default",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+        yield* fs.writeFileString(
+          keybindingsConfigPath,
+          JSON.stringify([
+            { key: "mod+shift+y", command: "terminal.toggle" },
+            { key: "alt+shift+d", command: "screenshotMode.toggle" },
+          ]),
+        );
+
+        const keybindings = yield* Keybindings.Keybindings;
+        const configState = yield* keybindings.loadConfigState;
+        assert.deepEqual(configState.issues, []);
+        assert.isFalse(
+          configState.keybindings.some(
+            (entry) => String(entry.command) === "screenshotMode.toggle",
+          ),
+        );
+
+        yield* keybindings.syncDefaultKeybindingsOnStartup;
+        const persisted = JSON.parse(yield* fs.readFileString(keybindingsConfigPath)) as Array<{
+          command: string;
+        }>;
+        assert.isFalse(persisted.some((entry) => entry.command === "screenshotMode.toggle"));
+        assert.isTrue(
+          persisted.some((entry) => entry.command === "commandPalette.toggle"),
+          "expected a missing default shortcut",
+        );
+      }).pipe(Effect.provide(layerKeybindings())),
+  );
+
   it.effect("keeps entries it cannot decode when editing other keybindings", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

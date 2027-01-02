@@ -38,7 +38,6 @@ import {
 import { ActivityShimmerOverlay } from "./TimelineRowParts";
 import { AgentTraceHeader } from "~/nv/trace/AgentTrace";
 import { useTraceReveal } from "~/nv/trace/useTraceJumps";
-import { FollowEditsToggle } from "~/nv/trace/FollowEditsToggle";
 import type { TraceListItem } from "~/nv/trace/traceListItems";
 import {
   TraceListItemRow,
@@ -450,7 +449,6 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
         {backgroundWorktreeSetup ? (
           <BackgroundWorktreeSetupChip snapshot={backgroundWorktreeSetup} />
         ) : null}
-        <FollowEditsToggle />
       </div>
     </div>
   );

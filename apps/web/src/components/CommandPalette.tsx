@@ -98,7 +98,6 @@ import {
 import { openThreadFind } from "./chat/threadFindStore";
 import { opSessionCommandItem } from "~/nv/opSession/opSessionCommand";
 import { OP_SESSION_SETTINGS_PATH } from "~/nv/opSession/opSessionNavigation";
-import { screenshotModeCommandItem } from "~/nv/screenshot/screenshotModeCommand";
 import { traceCommandItems } from "~/nv/trace/traceJumpCommands";
 import { splitViewCommandItems } from "~/nv/splitView/splitViewCommands";
 import { useSplitViewStore } from "~/nv/splitView/splitViewStore";
@@ -2129,15 +2128,8 @@ function OpenCommandPaletteDialog(props: {
     },
   });
 
-  actionItems.push(screenshotModeCommandItem(gt));
   if (activeThread) {
-    actionItems.push(
-      ...traceCommandItems(
-        gt,
-        messages,
-        scopeThreadRef(activeThread.environmentId, activeThread.id),
-      ),
-    );
+    actionItems.push(...traceCommandItems(messages));
   }
   actionItems.push(
     ...splitViewCommandItems(gt, {

@@ -607,7 +607,6 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "filePicker.toggle": msg("File Picker: Toggle"),
   "projectSearch.toggle": msg("Project Search: Toggle"),
   "usage.open": msg("Usage: Toggle"),
-  "screenshotMode.toggle": msg("Screenshot Mode: Toggle"),
   "splitView.toggle": msg("Split View: Toggle"),
   "splitView.swap": msg("Split View: Swap Panes"),
   "splitView.focusOther": msg("Split View: Switch Focused Pane"),

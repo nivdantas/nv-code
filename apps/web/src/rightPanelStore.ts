@@ -236,15 +236,7 @@ interface RightPanelStoreState {
     line?: number,
     tabMode?: FileTabMode,
     dialogRequestId?: number,
-    update?: typeof automaticUpdate,
   ) => void;
-  /** Shows a file in the preview tab on its own; refused once the user chose a panel. */
-  followFile: (
-    ref: ScopedThreadRef,
-    relativePath: string,
-    line: number | undefined,
-    expectedUserActionRevision: number,
-  ) => boolean;
   keepFile: (ref: ScopedThreadRef, relativePath: string) => void;
   /** Drops the file's line reveal once the user dismisses it, only while it is still `revealRequestId`. */
   settleFileReveal: (ref: ScopedThreadRef, relativePath: string, revealRequestId: number) => void;
@@ -1382,16 +1374,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             ),
           }));
         }),
-      openFile: (
-        ref,
-        requestedPath,
-        line,
-        tabMode = "kept",
-        dialogRequestId,
-        update = userAction,
-      ) =>
+      openFile: (ref, requestedPath, line, tabMode = "kept", dialogRequestId) =>
         set((state) =>
-          update(state, scopedThreadKey(ref), (current) => {
+          userAction(state, scopedThreadKey(ref), (current) => {
             if (requestedPath === ".") {
               return upsertSurface(current, singletonSurface("files"));
             }
@@ -1430,12 +1415,6 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             };
           }),
         ),
-      followFile: (ref, requestedPath, line, expectedUserActionRevision) => {
-        const hostRef = rightPanelHostRef(ref);
-        if (get().getUserActionRevision(hostRef) !== expectedUserActionRevision) return false;
-        get().openFile(hostRef, requestedPath, line, "preview", undefined, automaticUpdate);
-        return true;
-      },
       keepFile: (ref, requestedPath) =>
         set((state) => {
           const threadKey = scopedThreadKey(rightPanelHostRef(ref));

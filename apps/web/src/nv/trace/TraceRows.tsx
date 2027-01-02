@@ -18,7 +18,6 @@ import { textDirection } from "~/textDirection";
 import { AgentTraceHeader } from "./AgentTrace";
 import { EditRunGroup } from "./EditRunGroup";
 import { ExploredGroup } from "./ExploredGroup";
-import { FollowEditsToggle } from "./FollowEditsToggle";
 import { TraceStep } from "./TraceStep";
 import { useTurnSummaryLine } from "./TurnSummaryLine";
 
@@ -109,18 +108,15 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
     );
   const { groupId } = row;
   return (
-    <div className="flex min-w-0 items-center gap-1">
-      <AgentTraceHeader
-        label={label}
-        accessibleLabel={specialLabel ?? (row.toolCallCount ? gt`Working...` : gt`Thinking`)}
-        labelDir={specialLabel === null ? undefined : textDirection(specialLabel)}
-        leadingIcon={leadingIcon}
-        expanded={row.expanded === true}
-        shimmer={live}
-        onToggle={groupId === undefined ? undefined : () => ctx.onToggleWorkGroup(groupId, row.id)}
-      />
-      {row.timesTurn ? <FollowEditsToggle /> : null}
-    </div>
+    <AgentTraceHeader
+      label={label}
+      accessibleLabel={specialLabel ?? (row.toolCallCount ? gt`Working...` : gt`Thinking`)}
+      labelDir={specialLabel === null ? undefined : textDirection(specialLabel)}
+      leadingIcon={leadingIcon}
+      expanded={row.expanded === true}
+      shimmer={live}
+      onToggle={groupId === undefined ? undefined : () => ctx.onToggleWorkGroup(groupId, row.id)}
+    />
   );
 }
 
@@ -138,21 +134,18 @@ export function LiveWorkEntryTimelineRow({
   if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
 
   return (
-    <div className="flex min-w-0 items-center gap-1">
-      <AgentTraceHeader
-        label={
-          <LiveTraceLabel
-            startedAt={row.timesTurn ? row.startedAt : null}
-            toolCallCount={row.toolCallCount}
-          />
-        }
-        accessibleLabel={row.toolCallCount === 0 ? gt`Thinking` : gt`Working...`}
-        expanded={row.expanded}
-        shimmer={row.active}
-        onToggle={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
-      />
-      {row.timesTurn ? <FollowEditsToggle /> : null}
-    </div>
+    <AgentTraceHeader
+      label={
+        <LiveTraceLabel
+          startedAt={row.timesTurn ? row.startedAt : null}
+          toolCallCount={row.toolCallCount}
+        />
+      }
+      accessibleLabel={row.toolCallCount === 0 ? gt`Thinking` : gt`Working...`}
+      expanded={row.expanded}
+      shimmer={row.active}
+      onToggle={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
+    />
   );
 }
 
