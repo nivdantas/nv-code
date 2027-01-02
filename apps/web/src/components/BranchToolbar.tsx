@@ -62,6 +62,7 @@ import {
   BranchToolbarBranchSelector,
   type BranchToolbarBranchSelectorHandle,
 } from "./BranchToolbarBranchSelector";
+import { useDisplayedAgentWorktree } from "../nv/worktree/useAgentWorktreeFollow";
 import { BranchToolbarEnvironmentSelector } from "./BranchToolbarEnvironmentSelector";
 import { openAddProjectToMachine } from "./AddProjectToMachineDialog";
 import { type AddProjectTarget, useAddProjectTargets } from "../hooks/useAddProjectTargets";
@@ -784,8 +785,10 @@ export const BranchToolbar = memo(function BranchToolbar({
   // The composer retains resolved thread details while bootstrap cleanup can remove its shell.
   const activeProjectRef = scopeProjectRef(environmentId, projectId);
   const activeProject = useProject(activeProjectRef);
-  const activeWorktreePath = forceNewWorktree ? null : worktreePath;
-  const effectiveEnvMode = forceNewWorktree ? "worktree" : envMode;
+  const displayedAgentWorktree = useDisplayedAgentWorktree(threadRef);
+  const activeWorktreePath = forceNewWorktree ? null : (worktreePath ?? displayedAgentWorktree);
+  const effectiveEnvMode =
+    forceNewWorktree || (isServerThread && activeWorktreePath !== null) ? "worktree" : envMode;
   const envModeLocked = envLocked || (isServerThread && activeWorktreePath !== null);
 
   const canUsePreviousWorktree = !isServerThread && !envModeLocked && !forceNewWorktree;
