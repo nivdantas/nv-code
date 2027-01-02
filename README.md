@@ -20,7 +20,7 @@ The web and desktop clients include these features, inspired by [T3Plus](https:/
 - **Redesigned composer and slash menu.** One-line message box with model, effort, and permissions in a tray; skills-first `/` menu with your most-used skills up front.
 - **Image gallery.** Open attachments, sent images, or agent-read thumbnails in a sliding viewer with arrows and swipe.
 - **J3 themes.** **J3** is a built-in light and dark palette for the redesign. **J3 Ink**, the green default, and a J3 theme for each built-in palette have the same look in other colors. Pick themes in **Settings > Appearance**; set text sizes in **Settings > Typography**.
-- **NV-CODE look.** The NV icon, the app name across the web and desktop apps, and a pixel-grain glow behind the new-thread composer.
+- **NV-CODE look.** The NV icon, the app name across the web and desktop apps, and, outside the J3 themes, a pixel-grain glow behind the new-thread composer.
 
 Profiles are saved in the local app client, so they do not follow you to other devices.
 

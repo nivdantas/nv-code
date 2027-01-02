@@ -165,21 +165,22 @@ describe("J3 color themes", () => {
     expect(actual).toEqual(expected);
   });
 
-  it.each([...NV_BUILT_IN_THEME_IDS].filter((id) => id !== J3_THEME_ID))(
-    "keeps %s text readable in both appearances",
-    (id) => {
-      const definition = getThemeDefinition(id)!;
-      for (const mode of ["dark", "light"] as const) {
-        const colors = getThemeColorsForMode(definition, mode)!;
-        for (const bgRole of ["canvas", "sidebar", "surface"] as const) {
-          expect(contrastRatio(colors.text, colors[bgRole])).toBeGreaterThanOrEqual(7);
-          expect(contrastRatio(colors.textMuted, colors[bgRole])).toBeGreaterThanOrEqual(4.5);
-          expect(contrastRatio(colors.accent, colors[bgRole])).toBeGreaterThanOrEqual(4.5);
-        }
-        expect(contrastRatio(colors.accentForeground, colors.accent)).toBeGreaterThanOrEqual(4.5);
+  it.each([...NV_BUILT_IN_THEME_IDS])("keeps %s text readable in both appearances", (id) => {
+    const definition = getThemeDefinition(id)!;
+    for (const mode of ["dark", "light"] as const) {
+      const colors = getThemeColorsForMode(definition, mode)!;
+      for (const bgRole of ["canvas", "sidebar", "surface", "surfaceRaised"] as const) {
+        expect(contrastRatio(colors.text, colors[bgRole])).toBeGreaterThanOrEqual(7);
+        expect(contrastRatio(colors.textMuted, colors[bgRole])).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(colors.accent, colors[bgRole])).toBeGreaterThanOrEqual(4.5);
       }
-    },
-  );
+      expect(contrastRatio(colors.accentForeground, colors.accent)).toBeGreaterThanOrEqual(4.5);
+      // The model list's "New" badge writes in it on a faint tint.
+      expect(contrastRatio(colors.updateForeground, colors.surfaceOverlay)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    }
+  });
 
   it.each([...STORED_TAKO_THEME_IDS])("maps stored %s to a theme that exists", (id) => {
     const result = boot({ "t3code:theme": id }, false);

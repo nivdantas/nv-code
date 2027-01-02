@@ -74,7 +74,8 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+alt+e", command: "rightPanel.toggleMaximized" },
   { key: "mod+alt+c", command: "rightPanel.toggleChat" },
   { key: "mod+shift+b", command: "threadPanel.toggle", when: "!terminalFocus" },
-  // NV-CODE: on desktop this key starts a thread, except from a page in the built-in browser.
+  // NV-CODE: on desktop this key starts a thread, except from inside the right panel, whose tabs
+  // mod+w closes too. `previewFocus` covers all of its surfaces but terminals and side chats.
   {
     key: "mod+t",
     command: "rightPanel.new",

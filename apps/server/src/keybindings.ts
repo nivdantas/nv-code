@@ -193,12 +193,17 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
     match: defaultKeybinding("composer.increaseEffort", "ctrl+shift+."),
     add: defaultKeybinding("composer.increaseEffort", "mod+alt+arrowup"),
   },
-  // NV-CODE: Cmd+T starts a thread. A saved panel rule would outrank the added one.
+  // NV-CODE: Cmd+T starts a thread. The saved panel rule would outrank the added one.
   {
-    id: "rightPanel.new:browser-only",
+    id: "rightPanel.new:panel-focus",
     match: { key: "mod+t", command: "rightPanel.new", when: "rightPanelOpen && !terminalFocus" },
-    add: defaultKeybinding("chat.newLocal", "mod+t"),
     replaceWith: defaultKeybinding("rightPanel.new", "mod+t"),
+  },
+  {
+    id: "chat.newLocal:mod+t",
+    match: defaultKeybinding("chat.newLocal", "mod+shift+n"),
+    onlyStock: true,
+    add: defaultKeybinding("chat.newLocal", "mod+t"),
   },
 ];
 

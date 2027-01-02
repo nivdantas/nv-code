@@ -13,37 +13,23 @@
     <!-- NV-CODE: rename stored Tako theme ids, then start a first launch on J3 Ink. -->
     <script data-nv-default-theme>
       try {
-        const rename = (id) => {
-          if (id === "tako-ink") return "j3-ink";
-          if (id === "tako-t3-code") return "j3";
-          if (typeof id === "string" && id.startsWith("tako-")) return "j3-" + id.slice(5);
-          return id;
+        const RENAMED = {
+          "tako-ink": "j3-ink",
+          "tako-t3-code": "j3",
+          "tako-t3-chat": "j3-t3-chat",
+          "tako-grove": "j3-grove",
+          "tako-ocean": "j3-ocean",
+          "tako-ember": "j3-ember",
+          "tako-iris": "j3-iris",
         };
-        const storedTheme = window.localStorage.getItem("t3code:theme");
-        if (storedTheme === null) {
-          window.localStorage.setItem("t3code:theme", "j3-ink");
-        } else {
-          const nextTheme = rename(storedTheme);
-          if (nextTheme !== storedTheme) window.localStorage.setItem("t3code:theme", nextTheme);
-        }
-        const halvesRaw = window.localStorage.getItem("t3code:theme-halves:v1");
-        if (halvesRaw) {
-          const halves = JSON.parse(halvesRaw);
-          if (halves && typeof halves === "object") {
-            let changed = false;
-            for (const appearance of ["light", "dark"]) {
-              if (typeof halves[appearance] === "string") {
-                const nextHalf = rename(halves[appearance]);
-                if (nextHalf !== halves[appearance]) {
-                  halves[appearance] = nextHalf;
-                  changed = true;
-                }
-              }
-            }
-            if (changed) {
-              window.localStorage.setItem("t3code:theme-halves:v1", JSON.stringify(halves));
-            }
-          }
+        const theme = window.localStorage.getItem("t3code:theme") ?? "j3-ink";
+        window.localStorage.setItem("t3code:theme", RENAMED[theme] ?? theme);
+        const halves = window.localStorage.getItem("t3code:theme-halves:v1");
+        if (halves?.includes('"tako-')) {
+          window.localStorage.setItem(
+            "t3code:theme-halves:v1",
+            JSON.stringify(JSON.parse(halves, (_key, value) => RENAMED[value] ?? value)),
+          );
         }
       } catch {}
     </script>
@@ -179,7 +165,7 @@
           dark: {
             background: "oklch(0.20717 0.025167 204.47)",
             foreground: "oklch(0.953254 0.025284 202.81)",
-            accent: "oklch(0.626566 0.065512 203.524)",
+            accent: "oklch(0.667925 0.066099 202.103)",
             chrome: "oklch(0.20717 0.025167 204.47)",
           },
           light: {
@@ -193,7 +179,7 @@
           dark: {
             background: "oklch(0.22813 0.020366 307.469)",
             foreground: "oklch(0.952583 0.020009 308.227)",
-            accent: "oklch(0.668049 0.184703 4.222)",
+            accent: "oklch(0.716364 0.186523 3.972)",
             chrome: "oklch(0.22813 0.020366 307.469)",
           },
           light: {
@@ -249,7 +235,7 @@
           dark: {
             background: "oklch(0.225975 0.031062 293.741)",
             foreground: "oklch(0.951768 0.025689 295.559)",
-            accent: "oklch(0.671712 0.169136 293.929)",
+            accent: "oklch(0.70371 0.169032 294.122)",
             chrome: "oklch(0.225975 0.031062 293.741)",
           },
           light: {

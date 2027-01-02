@@ -30,7 +30,6 @@ const J3_DARK_OVERRIDES: Partial<Record<ThemeColorRole, string>> = {
   terminalBackground: "#191919",
   accentForeground: "#191919",
   messageActionForeground: "#191919",
-  updateForeground: "#191919",
   sidebar: "#202121",
   surface: "#252425",
   messageSurface: "#252425",
@@ -82,7 +81,6 @@ const J3_LIGHT_OVERRIDES: Partial<Record<ThemeColorRole, string>> = {
   terminalBackground: "#fbfbfa",
   accentForeground: "#fbfbfa",
   messageActionForeground: "#fbfbfa",
-  updateForeground: "#fbfbfa",
   sidebar: "#f4f4f3",
   surface: "#f1f1f0",
   messageSurface: "#f1f1f0",
@@ -210,10 +208,9 @@ const CANVAS_ROLES: ReadonlySet<ThemeColorRole> = new Set([
   "terminalBackground",
   "accentForeground",
   "messageActionForeground",
-  "updateForeground",
 ]);
 
-/** These keep J3's lightness, so text stands out the same on every canvas. */
+/** These keep J3's lightness. Muted text moves with the surfaces, or it would fade into them. */
 const TEXT_ROLES: ReadonlySet<ThemeColorRole> = new Set([
   "text",
   "toolbarForeground",
@@ -226,12 +223,6 @@ const TEXT_ROLES: ReadonlySet<ThemeColorRole> = new Set([
   "accentSurfaceForeground",
   "messageAction",
   "messageActionHover",
-  "textMuted",
-  "mutedForeground",
-  "placeholder",
-  "secondaryLabel",
-  "iconMuted",
-  "sidebarMutedForeground",
 ]);
 
 function parseColor(value: string) {
@@ -258,7 +249,11 @@ function createJ3ThemeColors(
       : themeRgbToHexColor(themeOklchToRgb({ ...tint, L: Math.min(1, Math.max(0, L)) }));
   }
   // J3 also writes in its accent, which some palettes only meant for filled buttons.
-  const readableAccent = readableThemeColorOn(accent, colors.surface, 4.5);
+  const readableAccent = readableThemeColorOn(
+    accent,
+    isDark ? colors.surfaceRaised : colors.surface,
+    4.5,
+  );
   for (const role of ["accent", "focus", "update", "terminalCursor"] as const) {
     colors[role] = readableAccent;
   }
