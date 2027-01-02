@@ -5,8 +5,7 @@ type Tasks = ReadonlyMap<string, Omit<OrchestrationV2PlanStep, "id">>;
 /**
  * Claude keeps every task for the life of a thread, so a later turn would count finished work
  * again ("3/5" for two new tasks). Picks the tasks of the current work: unfinished work carries on
- * into the next turn, and once all of it is done the next turn starts over. Building a plan
- * starts a new list with its first new task, leaving behind whatever an earlier build left.
+ * into the next turn, and once all of it is done the next turn starts over.
  */
 export function makeCurrentClaudeTasks() {
   const threads = new Map<
@@ -16,7 +15,6 @@ export function makeCurrentClaudeTasks() {
       /** Tasks of earlier work, with the status each had when it was hidden. */
       readonly hidden: Map<string, OrchestrationV2PlanStep["status"] | undefined>;
       shown: boolean;
-      builtListStarted: boolean;
     }
   >();
 
@@ -26,7 +24,6 @@ export function makeCurrentClaudeTasks() {
     readonly turnId: string;
     readonly toolName: string;
     readonly createdId: string | undefined;
-    readonly buildsPlan?: boolean | undefined;
     readonly tasks: Tasks;
   }): Tasks | null => {
     // Claude can create several tasks at once, and a list read back from disk already has them
@@ -49,18 +46,8 @@ export function makeCurrentClaudeTasks() {
         turnId: input.turnId,
         hidden: startsOver ? new Map(earlier.map(withStatus)) : (hidden ?? new Map()),
         shown: false,
-        builtListStarted: false,
       };
       threads.set(input.threadId, current);
-    }
-    if (
-      input.buildsPlan &&
-      !current.builtListStarted &&
-      input.toolName === "TaskCreate" &&
-      firstNew !== -1
-    ) {
-      current.builtListStarted = true;
-      for (const id of earlier) current.hidden.set(...withStatus(id));
     }
 
     const { hidden } = current;

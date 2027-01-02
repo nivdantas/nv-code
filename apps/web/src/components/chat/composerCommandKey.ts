@@ -52,8 +52,6 @@ export function composerCommandKeyHandler(input: {
   readonly isSoftwareKeyboardOpen: boolean;
   readonly hasSoftwareKeyboard: boolean;
   readonly isLiteralPendingAnswer: boolean;
-  /** Null when the provider cannot plan; Shift+Tab then moves focus as usual. */
-  readonly togglePlanMode: (() => void) | null;
   readonly readPromptHistory: ChatComposerProps["readPromptHistory"];
   readonly canRecallPromptHistory: (targetKey: string, edge: "start" | "end") => boolean;
   readonly pendingPromptHistoryRef: RefObject<{ targetKey: string } | null>;
@@ -113,7 +111,6 @@ export function composerCommandKeyHandler(input: {
     isSoftwareKeyboardOpen,
     hasSoftwareKeyboard,
     isLiteralPendingAnswer,
-    togglePlanMode,
     readPromptHistory,
     canRecallPromptHistory,
     pendingPromptHistoryRef,
@@ -260,10 +257,7 @@ export function composerCommandKeyHandler(input: {
       return false;
     }
     if (key === "Tab" && event.shiftKey && submissionIntent === null) {
-      if (applyListEdit(event, listOutdentForTab)) return true;
-      if (togglePlanMode === null || isLiteralPendingAnswer || event.isComposing) return false;
-      togglePlanMode();
-      return true;
+      return applyListEdit(event, listOutdentForTab);
     }
     // Only menu-navigation keys need the pre-edit trigger; ordinary typing updates suggestions post-edit.
     const trigger =

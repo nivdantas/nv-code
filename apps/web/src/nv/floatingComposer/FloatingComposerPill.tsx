@@ -16,7 +16,6 @@ import {
 import { cn } from "~/lib/utils";
 import { TimeLeftText } from "~/nv/eta/TimeEstimate";
 import { useAgentActivity } from "~/nv/plan/agentActivity";
-import { selectReadyPlan } from "~/nv/plan/planBuild";
 import { selectLiveTaskProgress } from "~/nv/plan/taskProgress";
 import { useQuietThreadShell, useThreadStructureValue } from "~/state/entities";
 import { textDirection } from "~/textDirection";
@@ -76,7 +75,6 @@ export function FloatingComposerPill({
   const shell = useQuietThreadShell(threadRef);
   const planning = shell !== null && shell.captain == null ? threadRef : null;
   const progress = useThreadStructureValue(planning, selectLiveTaskProgress);
-  const plan = useThreadStructureValue(planning, selectReadyPlan);
   const activity = useAgentActivity(working ? threadRef : null, workspaceRoot);
   const draft = useComposerDraftStore((store) => {
     const state = store.getComposerDraft(draftTarget);
@@ -96,7 +94,6 @@ export function FloatingComposerPill({
     }
     if (working) return [activity ?? gt`Working`];
     if (failed) return [gt`Stopped by an error`];
-    if (plan?.fromLatestRun) return [gt`Plan ready`];
     if (draft !== null) return draft ? [gt`Draft`, draft] : [gt`Draft`];
     return [worked ? gt`Done` : gt`Chat`];
   })();

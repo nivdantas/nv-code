@@ -1,7 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { proposedPlanTitle, stripDisplayedPlanMarkdown } from "@t3tools/shared/proposedPlanText";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
-import { memo, useState, useId, type ComponentProps, type ReactNode } from "react";
+import { memo, useState, useId, type ComponentProps } from "react";
 import { AssistantCitationSource } from "./AssistantCitationSource";
 import { findRevealRef } from "./markdownFindContext";
 import {
@@ -48,8 +48,6 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
   workspaceRoot,
   findActive = false,
   citationSource,
-  status,
-  footer,
 }: {
   planMarkdown: string;
   environmentId: EnvironmentId;
@@ -58,9 +56,6 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
   workspaceRoot: string | undefined;
   findActive?: boolean;
   citationSource?: Omit<ComponentProps<typeof AssistantCitationSource>, "children">;
-  /** Beside the title. */
-  status?: ReactNode;
-  footer?: ReactNode;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -201,7 +196,6 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
             {title}
           </h3>
         </div>
-        {status}
         <Menu>
           <MenuTrigger
             render={<Button aria-label={gt`Plan actions`} size="icon-xs" variant="outline" />}
@@ -278,7 +272,6 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
           </div>
         ) : null}
       </div>
-      {footer}
 
       <Dialog
         open={isSaveDialogOpen}

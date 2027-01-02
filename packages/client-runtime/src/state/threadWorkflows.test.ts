@@ -262,27 +262,6 @@ describe("thread workflows", () => {
     ]);
   });
 
-  it("keeps a queued message out of a turn in another mode", () => {
-    const state = deriveThreadQueueWorkflowState({
-      thread: { id: "thread", activeProviderThreadId: null },
-      turnItems: [],
-      runs: [
-        { id: "active", status: "running", ordinal: 1, interactionMode: "default" },
-        { id: "same", status: "queued", ordinal: 2, interactionMode: "default" },
-        { id: "other", status: "queued", ordinal: 3, interactionMode: "plan" },
-      ],
-      messages: [],
-      providerThreads: [],
-      providerTurns: [],
-      providerSessions: [],
-    } as never);
-
-    expect(state.queuedRuns.map(({ run, startsOwnTurn }) => [run.id, startsOwnTurn])).toEqual([
-      ["same", false],
-      ["other", true],
-    ]);
-  });
-
   it.each(["completed"])(
     "allows sending a held message after a %s turn without a live session",
     (status) => {

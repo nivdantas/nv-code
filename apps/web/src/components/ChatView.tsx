@@ -386,7 +386,6 @@ import {
 } from "~/nv/floatingComposer/FloatingComposer";
 import { floatingComposerPlacement } from "~/nv/floatingComposer/placement";
 import { HideThreadList } from "~/nv/floatingComposer/HideThreadList";
-import { useBuildPlan } from "~/nv/plan/useBuildPlan";
 import {
   buildComposerPromptHistoryEntries,
   type ComposerPromptHistory,
@@ -3915,29 +3914,6 @@ export default function ChatView(props: ChatViewProps) {
     persistThreadSettingsForNextTurn,
     linkCheckoutPullRequest,
   });
-  const buildPlan = useBuildPlan({
-    environmentId,
-    routeThreadKey,
-    activeThread,
-    activeThreadBranch,
-    unavailable:
-      !isServerThread ||
-      threadDetailLoading ||
-      activeEnvironmentUnavailable ||
-      missingWorkspace !== null ||
-      isRevertingCheckpoint,
-    isSendBusy,
-    runtimeMode,
-    localCheckoutBranchMismatch,
-    composerRef,
-    beginLocalDispatch,
-    resetLocalDispatch,
-    setOptimisticUserMessages,
-    setThreadError,
-    anchorNewTurn,
-    persistThreadSettingsForNextTurn,
-  });
-
   const onWorktreeSetupWorkLocally = () => {
     if (!worktreeSetup || worktreeSetup.phase !== "running" || !draftId) {
       return;
@@ -4644,7 +4620,6 @@ export default function ChatView(props: ChatViewProps) {
                   onRevertToTurnCount={onRevertTimelineTurnStable}
                   onUseArtifactTemplate={insertArtifactTemplateStable}
                   onSendAppMessage={sendAppMessageStable}
-                  onBuildPlan={activeCaptain === null ? buildPlan : undefined}
                   isRevertingCheckpoint={isRevertingCheckpoint}
                   onImageExpand={onExpandTimelineImageStable}
                   onFileOpen={openFileAttachmentStable}
@@ -4978,10 +4953,6 @@ export default function ChatView(props: ChatViewProps) {
                                 threadOwesWork={threadOwesWorkStable}
                                 captureDetachedSend={captureDetachedSend}
                                 onResume={onComposerResumeStable}
-                                // A captain hands all work to other threads, so it has nothing to plan.
-                                onBuildPlan={
-                                  activeCaptain !== null || startsAsCaptain ? undefined : buildPlan
-                                }
                                 onInterrupt={onInterruptStable}
                                 onSelectActivePendingUserInputOption={
                                   onSelectActivePendingUserInputOptionStable

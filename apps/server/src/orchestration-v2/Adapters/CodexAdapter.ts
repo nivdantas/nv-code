@@ -209,7 +209,6 @@ import {
   MCP_APP_RESOURCE_SCHEME,
 } from "@t3tools/shared/mcpApp";
 import { snapshotMcpApp } from "../../mcpApps/McpAppSnapshot.ts";
-import { planningContext, planningTurnDefaults } from "../../nv/plan/codexPlanning.ts";
 import {
   ProviderAdapterDriverCreateError,
   type ProviderAdapterDriverCreateInput,
@@ -935,10 +934,7 @@ const codexTurnPermissions = Effect.fnUntraced(function* (
       sandboxPolicy: { type: "readOnly" as const },
     };
   }
-  const runtimeModeDefaults = planningTurnDefaults(
-    runtimePolicy.interactionMode,
-    codexRuntimeModeTurnDefaults(runtimePolicy.runtimeMode),
-  );
+  const runtimeModeDefaults = codexRuntimeModeTurnDefaults(runtimePolicy.runtimeMode);
   const approvalPolicy =
     runtimePolicy.approvalPolicy === undefined
       ? runtimeModeDefaults.approvalPolicy
@@ -1109,12 +1105,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
       workspaceContext === undefined &&
       Object.keys(appContext).length === 0
         ? undefined
-        : {
-            ...t3Context,
-            ...(input.captain === true ? {} : planningContext(input.runtimePolicy.interactionMode)),
-            ...workspaceContext,
-            ...appContext,
-          };
+        : { ...t3Context, ...workspaceContext, ...appContext };
     return yield* decodeCodexTurnStartParams({
       threadId: input.nativeThreadId,
       input: input.codexInput,

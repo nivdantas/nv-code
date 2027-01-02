@@ -21,9 +21,11 @@ import {
   OrchestrationV2AppThreadJson,
   OrchestrationV2CheckpointScopeJson,
   OrchestrationV2ProviderCapabilities,
+  OrchestrationV2PlanArtifact,
   OrchestrationV2ProviderThread,
   OrchestrationV2ProviderThreadJson,
   OrchestrationV2RpcSchemas,
+  OrchestrationV2RunJson,
   OrchestrationV2ShellStreamItem,
   OrchestrationV2SubscribeThreadInput,
   OrchestrationV2ThreadHistoryPage,
@@ -820,6 +822,56 @@ describe("thread stream text-delta contract", () => {
     for (const item of items) {
       const wire = JSON.parse(JSON.stringify(encodeItem(item)));
       expect(decodeItem(wire)).toEqual(item);
+    }
+  });
+
+  it("decodes a persisted plan-mode run and a step list that still carries planSteps", () => {
+    const decodeRun = Schema.decodeUnknownSync(OrchestrationV2RunJson);
+    const decodePlan = Schema.decodeUnknownSync(OrchestrationV2PlanArtifact);
+    const run = decodeRun({
+      id: "run-1",
+      threadId: "thread-1",
+      ordinal: 1,
+      providerInstanceId: "codex",
+      modelSelection: { instanceId: "codex", model: "gpt-5.4" },
+      providerThreadId: null,
+      userMessageId: "message-1",
+      rootNodeId: null,
+      activeAttemptId: null,
+      status: "completed",
+      requestedAt: DateTime.formatIso(now),
+      startedAt: DateTime.formatIso(now),
+      completedAt: DateTime.formatIso(now),
+      checkpointId: null,
+      contextHandoffId: null,
+      interactionMode: "plan",
+      sourcePlanRef: { threadId: "thread-1", planId: "plan-1" },
+    });
+    expect(run.sourcePlanRef).toEqual({
+      threadId: ThreadId.make("thread-1"),
+      planId: PlanId.make("plan-1"),
+    });
+    expect(run).not.toHaveProperty("interactionMode");
+
+    const list = decodePlan({
+      id: "plan-1",
+      threadId: "thread-1",
+      runId: "run-1",
+      nodeId: "node-1",
+      status: "completed",
+      kind: "todo_list",
+      steps: [{ id: "1", text: "Ship it", status: "completed" }],
+      eta: {
+        since: DateTime.formatIso(now),
+        steps: [{}],
+        estimates: [],
+        planSteps: 3,
+      },
+    });
+    expect(list.kind).toBe("todo_list");
+    if (list.kind === "todo_list") {
+      expect(list.steps).toEqual([{ id: "1", text: "Ship it", status: "completed" }]);
+      expect(list.eta?.planSteps).toBe(3);
     }
   });
 

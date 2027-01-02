@@ -196,7 +196,6 @@ import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from 
 import { useClientSettings } from "../../hooks/useSettings";
 import { useAtomValue } from "@effect/atom-react";
 import { serverEnvironment } from "../../state/server";
-import type { BuildPlan } from "~/nv/plan/useBuildPlan";
 
 function timelineListStateFor(identity: string): {
   readonly identity: string;
@@ -372,7 +371,6 @@ interface MessagesTimelineProps {
   onRevertToTurnCount: (targetTurnCount: number, messageId: MessageId) => void;
   onUseArtifactTemplate?: (template: CodexArtifactTemplate) => void;
   onSendAppMessage?: (text: string) => Promise<void>;
-  onBuildPlan?: BuildPlan | undefined;
   onRunShellCommand?: (command: string) => void;
   isRevertingCheckpoint: boolean;
   onImageExpand: (preview: ExpandedImagePreview) => void;
@@ -535,7 +533,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
   onRevertToTurnCount,
   onUseArtifactTemplate = NOOP_USE_ARTIFACT_TEMPLATE,
   onSendAppMessage,
-  onBuildPlan,
   onRunShellCommand,
   isRevertingCheckpoint,
   onImageExpand,
@@ -1657,7 +1654,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onFileOpen,
     onUseArtifactTemplate,
     onSendAppMessage,
-    onBuildPlan,
     onAppFullscreenChange,
     onFileDownload,
     openPullRequest,
