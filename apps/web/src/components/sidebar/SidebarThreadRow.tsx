@@ -2078,7 +2078,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const outline = variant === "outline";
     const multiline = variant === "folder-multiline" || outline;
     const inFolder = variant === "folder" || multiline;
-    // Outside folders, threads still in play get the one-line row with the default row layout.
+    // Outside folders, compact rows put threads still in play on one line too.
     const inboxRow =
       variant === "slim" && props.section !== "settled" && props.section !== "snoozed";
     const hasDiscardControl = inboxRow && hasUnsentDraft;

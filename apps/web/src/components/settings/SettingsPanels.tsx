@@ -521,6 +521,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.nvShowWindowControls !== DEFAULT_UNIFIED_SETTINGS.nvShowWindowControls
       ? [gt`Show window controls`]
       : []),
+    ...(settings.nvCompactSidebar !== DEFAULT_UNIFIED_SETTINGS.nvCompactSidebar
+      ? [gt`Compact sidebar`]
+      : []),
     ...(settings.htmlPreviewWidth !== DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth
       ? [gt`HTML preview width`]
       : []),
@@ -756,6 +759,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       nvPet: DEFAULT_UNIFIED_SETTINGS.nvPet,
       nvTraceDensity: DEFAULT_UNIFIED_SETTINGS.nvTraceDensity,
       nvShowWindowControls: DEFAULT_UNIFIED_SETTINGS.nvShowWindowControls,
+      nvCompactSidebar: DEFAULT_UNIFIED_SETTINGS.nvCompactSidebar,
       htmlPreviewWidth: DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth,
       effortDisplay: DEFAULT_UNIFIED_SETTINGS.effortDisplay,
       mathRenderingEnabled: DEFAULT_UNIFIED_SETTINGS.mathRenderingEnabled,

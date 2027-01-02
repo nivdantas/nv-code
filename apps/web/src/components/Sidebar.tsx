@@ -201,7 +201,7 @@ import {
   resolveThreadRouteTarget,
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
-import { isDefaultSidebarRowLayout, resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
+import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { ArchiveSettled } from "~/nv/sidebar/ArchiveSettled";
 import { cn } from "~/lib/utils";
 import {
@@ -1424,7 +1424,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
   const rowLayout = resolveSidebarRowLayout(storedRowLayout);
-  const compactInboxRows = isDefaultSidebarRowLayout(rowLayout);
+  const compactInboxRows = useClientSettings((settings) => settings.nvCompactSidebar);
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const searchEnvironmentLabels =
     environmentLabelById.size > 1

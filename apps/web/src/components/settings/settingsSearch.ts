@@ -473,6 +473,13 @@ const SETTINGS_ROWS = [
     ],
   },
   {
+    // NV-CODE: src/nv/sidebar/CompactSidebarSettingsRow.tsx.
+    id: "nv-compact-sidebar",
+    title: msg("Compact sidebar"),
+    to: "/settings/appearance",
+    searchTerms: [msg("one line per thread rows cards dense spacing sidebar")],
+  },
+  {
     id: "sidebar-row-layout",
     title: msg("Sidebar thread rows"),
     to: "/settings/appearance",

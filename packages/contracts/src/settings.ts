@@ -485,6 +485,8 @@ export const ClientSettingsSchema = Schema.Struct({
   nvPet: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("all"))),
   // NV-CODE: show macOS traffic-light window controls; hidden by default.
   nvShowWindowControls: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // NV-CODE: one line per thread in the sidebar. Off, threads in play get cards.
+  nvCompactSidebar: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // NV-CODE: web's agent trace; apps/web/src/nv/trace/stepPolicy.ts applies it.
   nvTraceDensity: TraceDensity.pipe(
     Schema.withDecodingDefault(Effect.succeed("balanced" as const)),

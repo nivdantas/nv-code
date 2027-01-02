@@ -1281,9 +1281,16 @@ describe("sidebar thread card layout", () => {
   const RUNNING_TERMINALS = ["term-1"];
   // Heights per thread state, in the order above, including the li's py-0.5.
   it.each([
+    { name: "default", layout: {}, heights: [82, 82, 82, 82, 82] },
+    // Heights are measured back at the 16px default, so the card must scale with its contents.
+    {
+      name: "default, 20px interface font",
+      layout: {},
+      fontSize: 20,
+      heights: [82, 82, 82, 82, 82],
+    },
     {
       name: "everything on one line",
-      fontSize: 16,
       layout: {
         top: [
           "projectIcon",
@@ -1471,7 +1478,11 @@ describe("sidebar thread card layout", () => {
     stack.defer(() => style.remove());
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarRowLayout: layout });
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      nvCompactSidebar: false,
+      sidebarRowLayout: layout,
+    });
     const shortProject = project("web");
     const longName = "a-project-name-long-enough-to-crowd-any-line-it-is-placed-on";
     const remoteId = EnvironmentId.make("remote");
@@ -1656,7 +1667,7 @@ describe("sidebar thread card layout", () => {
     }
   });
 
-  it("uses one-line inbox rows for the default layout and says when one needs approval", async () => {
+  it("keeps compact rows on one line with a customised layout and says when one needs approval", async () => {
     await using _viewport = await useDesktopViewport();
     using stack = new DisposableStack();
     const style = document.createElement("style");
@@ -1665,7 +1676,10 @@ describe("sidebar thread card layout", () => {
     stack.defer(() => style.remove());
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarRowLayout: { middle: ["title:wrap"] },
+    });
     const activeProject = project("web");
     vi.mocked(useProjects).mockReturnValue([activeProject]);
     vi.mocked(useQuietThreadShells).mockReturnValue([
