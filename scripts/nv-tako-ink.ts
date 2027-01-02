@@ -1169,16 +1169,10 @@ const USAGE_ROWS = `:is([data-thread-details-section="thread-details-context-hea
 const NORMAL_FILL = `[data-usage-fill="normal"]`;
 const PICKER = (driver: string) =>
   `body:has([data-chat-provider-model-picker] [data-provider-driver="${driver}"]) ${USAGE}`;
-const PROVIDERS: ReadonlyArray<{
-  readonly driver: string;
-  readonly label: string;
-  readonly color: string;
-  readonly lightText?: string;
-}> = [
-  // Light mode darkens Claude's orange label so it passes contrast on the pale canvas.
-  { driver: "claudeAgent", label: "Claude", color: "#d97757", lightText: "#b4532f" },
-  { driver: "codex", label: "Codex", color: "var(--foreground)" },
-  { driver: "antigravity", label: "Antigravity", color: "#5b87bf", lightText: "#3d6ba6" },
+const PROVIDERS = [
+  { driver: "claudeAgent", color: "#d97757" },
+  { driver: "codex", color: "var(--foreground)" },
+  { driver: "antigravity", color: "#5b87bf" },
 ];
 const GRAIN = `repeating-conic-gradient(rgb(0 0 0 / 28%) 0% 25%, transparent 0% 50%)`;
 const SHELF = `[data-sidebar-row^="shelf:"]`;
@@ -1326,35 +1320,12 @@ ${USAGE_ROWS} ${NORMAL_FILL} {
   box-shadow: none;
 }
 
-/* Which provider the Session and Weekly limits belong to, read from the composer's model
-   picker. Their bars take the provider's colour. */
-${USAGE}::before {
-  display: none;
-  align-items: center;
-  margin: 0 10px 4px;
-  padding-left: 12px;
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--tako-provider-text, var(--tako-provider));
-  background: linear-gradient(var(--tako-provider), var(--tako-provider)) left center / 6px 6px no-repeat;
-}
+/* The bars of the Session and Weekly limits take the colour of their provider, read from the
+   composer's model picker. */
 ${PROVIDERS.map(
   (p) => `${PICKER(p.driver)} {
   --tako-provider: ${p.color};
-}
-${PICKER(p.driver)}::before {
-  display: flex;
-  content: "${p.label}";
-}${
-    p.lightText
-      ? `
-:root:not(.dark) ${PICKER(p.driver)} {
-  --tako-provider-text: ${p.lightText};
-}`
-      : ""
-  }`,
+}`,
 ).join("\n")}
 ${USAGE} ${NORMAL_FILL} {
   background: var(--tako-provider, ${PHTHALO.light});
