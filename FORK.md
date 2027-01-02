@@ -39,7 +39,7 @@ NV-CODE is T3 Code Nightly with sidebar profiles, usage widgets, the J3 themes, 
 | `apps/web/src/nv/plan/`                | Step-list progress above the composer (`TaskProgressBar`) and the floating-composer activity pill                                                                   |
 | `apps/web/src/nv/floatingComposer/`    | The chat box over a maximized right panel: its pill, what opens and closes it, and keeping the thread list hidden                                                   |
 | `apps/server/src/nv/plan/`             | Which of Claude’s tasks belong to the current step list (`makeCurrentClaudeTasks`)                                                                                  |
-| `apps/web/src/nv/eta/`                 | One time-left readout per step list with hover range, counted down on the client                                                                                    |
+| `apps/web/src/nv/eta/`                 | One time-left readout per step list: a guess and a limit, with the range on hover, counted down on the client                                                       |
 | `apps/server/src/nv/eta/`              | Model-aware timing from finished lists, `eta` on stored step lists, and stripping step tags agents add                                                              |
 | `apps/server/src/nv/keybindings/`      | Retired keybinding commands dropped from saved configs                                                                                                              |
 | `apps/web/src/nv/update/`              | The button for an update built on this Mac, its restart question, the thread that finishes a merge, and “Go back” in Settings                                       |

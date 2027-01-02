@@ -8,7 +8,7 @@ import * as Layer from "effect/Layer";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import * as ProjectionStore from "../../orchestration-v2/ProjectionStore.ts";
-import { readLatestListId, readStepLists } from "./stepLists.ts";
+import { readLatestListId, readStepLists, shareTimes } from "./stepLists.ts";
 import { learnStepTimes, type StepTime, type StepTimes } from "./stepTimes.ts";
 
 type TodoList = Extract<OrchestrationV2PlanArtifact, { readonly kind: "todo_list" }>;
@@ -133,7 +133,10 @@ const make = Effect.gen(function* () {
       workedMs === undefined ? [] : [{ tag, workedMs }],
     );
     const done = timed.length - left.length;
-    const estimate = (yield* learn())(known, left, { driver, model: run?.modelSelection.model });
+    const estimate = (yield* learn())(shareTimes(known), left, {
+      driver,
+      model: run?.modelSelection.model,
+    });
     // The next estimate learns from this list, once it is stored.
     if (left.length === 0) learned = undefined;
 

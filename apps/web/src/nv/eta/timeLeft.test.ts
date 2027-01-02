@@ -65,17 +65,28 @@ describe("time left", () => {
     expect(later.lowMs / later.leftMs).toBeCloseTo(4 / 7);
   });
 
-  it("shows one time without seconds, with its range for the hover", () => {
+  it("shows a guess and a limit without seconds, with the range for the hover", () => {
     const timeLeft = listTimeLeft(listWith(eta), [])!;
-    expect(timeLeftTexts(timeLeft, sinceMs, "en-US")).toEqual({
+    const texts = (leftMs: number, highMs: number) => {
+      const range = { lowMs: leftMs / 2, highMs };
+      return timeLeftTexts({ ...timeLeft, leftMs, range }, sinceMs, "en-US");
+    };
+    expect(texts(8 * MINUTE, 15.2 * MINUTE)).toEqual({
       isUnderAMinute: false,
-      left: "7 min",
-      // Rounded outward, to fives past ten minutes.
-      range: "4–15 min",
+      left: "8 min",
+      // Rounded up, and to fives past twenty minutes.
+      limit: "16",
+      range: "4–16 min",
     });
-    expect(timeLeftTexts({ ...timeLeft, leftMs: 50_000, stepsLeft: 1 }, sinceMs, "en-US")).toEqual(
-      expect.objectContaining({ isUnderAMinute: true, left: "1 min" }),
-    );
+    expect(texts(12 * MINUTE, 26 * MINUTE)).toMatchObject({ left: "12 min", limit: "30" });
+    expect(texts(50 * MINUTE, 110 * MINUTE)).toMatchObject({ left: "50 min", limit: "2 hr" });
+    expect(texts(50_000, 2 * MINUTE)).toMatchObject({
+      isUnderAMinute: true,
+      left: "1 min",
+      limit: "2",
+    });
+    expect(texts(8 * MINUTE, 7 * MINUTE).limit).toBeNull();
+    expect(texts(20_000, 40_000).limit).toBeNull();
   });
 
   it("still reads a list stored with the plan's step count and no step medians", () => {

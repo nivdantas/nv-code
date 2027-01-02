@@ -59,6 +59,11 @@ describe("step times", () => {
     assert.isAtMost(held / 200, 0.7);
   });
 
+  it("expects the median of a step when only that step is left", () => {
+    const { leftMs, stepMs } = learnStepTimes(simulate(60))([], ["edit M"], MODELS[0]!)!;
+    assert.closeTo(leftMs / stepMs[0]!, 1, 1e-9);
+  });
+
   it("learns that one model is slower than another", () => {
     const times = learnStepTimes(simulate(120));
     const [opus, neon] = MODELS.map((agent) => times([], ["edit M", "test M"], agent)!.leftMs) as [

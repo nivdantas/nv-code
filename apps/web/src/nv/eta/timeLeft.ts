@@ -147,11 +147,14 @@ export function countDown(
   };
 }
 
-function minutesOrHours(inHours: boolean, locale: string | undefined) {
+/** No seconds, and fives past twenty minutes: estimates are nowhere near that good. */
+function minutesOrHours(longestMs: number, locale: string | undefined) {
+  const inHours = longestMs > LONGEST_IN_MINUTES * MINUTE_MS;
   return {
+    inHours,
     round: (ms: number, round: (steps: number) => number) => {
       const amount = ms / (inHours ? 60 * MINUTE_MS : MINUTE_MS);
-      const step = inHours ? 0.5 : amount > 10 ? 5 : 1;
+      const step = inHours ? 0.5 : amount > 20 ? 5 : 1;
       return Math.max(step, round(amount / step) * step);
     },
     format: new Intl.NumberFormat(locale, {
@@ -162,26 +165,36 @@ function minutesOrHours(inHours: boolean, locale: string | undefined) {
   };
 }
 
-/** "7 min" in the reader's language. No seconds: estimates are nowhere near that good. */
-function formatTime(ms: number, locale: string | undefined): string {
-  const { round, format } = minutesOrHours(ms > LONGEST_IN_MINUTES * MINUTE_MS, locale);
-  return format.format(round(ms, Math.round));
-}
-
-/** What is shown: one time, and the range it likely falls in for a hover. */
+/**
+ * What is shown, in the reader's language: the best guess ("8 min"), the time eight in ten lists
+ * stay below ("16", or "2 hr" in another unit), and the range for a hover.
+ */
 export function timeLeftTexts(timeLeft: TimeLeft, nowMs: number, locale: string | undefined) {
   const now = countDown(timeLeft, nowMs);
   const isUnderAMinute = now.leftMs < MINUTE_MS;
+  const leftMs = Math.max(now.leftMs, MINUTE_MS);
+  const guess = minutesOrHours(leftMs, locale);
+  const most = minutesOrHours(now.highMs, locale);
+  const guessed = guess.round(leftMs, Math.round);
+  const limit = most.round(now.highMs, Math.ceil);
+  const sameUnit = guess.inHours === most.inHours;
   return {
     isUnderAMinute,
-    left: formatTime(isUnderAMinute ? MINUTE_MS : now.leftMs, locale),
+    left: guess.format.format(guessed),
+    // A limit no higher than the guess says nothing.
+    limit:
+      now.highMs <= leftMs || (sameUnit && limit <= guessed)
+        ? null
+        : sameUnit
+          ? new Intl.NumberFormat(locale).format(limit)
+          : most.format.format(limit),
     range: formatTimeRange(now, locale),
   };
 }
 
-/** "5–15 min" in the reader's language, rounded outward and more coarsely the longer it is. */
+/** "5–16 min" in the reader's language, rounded outward and more coarsely the longer it is. */
 function formatTimeRange(range: NvTimeRange, locale: string | undefined): string {
-  const { round, format } = minutesOrHours(range.highMs > LONGEST_IN_MINUTES * MINUTE_MS, locale);
+  const { round, format } = minutesOrHours(range.highMs, locale);
   const low = round(range.lowMs, Math.floor);
   const high = round(range.highMs, Math.ceil);
   return low === high ? format.format(high) : format.formatRange(low, high);

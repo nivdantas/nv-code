@@ -22,7 +22,7 @@ const StoredList = Schema.fromJsonString(
 const decodeStoredList = Schema.decodeEffect(StoredList);
 
 /** Steps ticked off together share their time, which the first of them was given. */
-function shareTimes(steps: ReadonlyArray<StepTime>): ReadonlyArray<StepTime> {
+export function shareTimes(steps: ReadonlyArray<StepTime>): ReadonlyArray<StepTime> {
   const groups: StepTime[][] = [];
   for (const step of steps) {
     const group = groups.at(-1);

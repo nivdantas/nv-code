@@ -10,10 +10,11 @@ When an agent works through a list of steps, a line above the message box on web
 
 ## See how long it will take
 
-The same line shows one time left for the rest of the work, such as **~7 min left**. Hover or focus it to see the likely range. The estimate learns from how long finished steps took on your agents, split by provider and model, without counting time they waited for your answers.
+The same line shows the time left for the rest of the work: a best guess and a limit, such as **~8 min, up to 16**. Hover or focus it to see the likely range. The estimate learns from how long finished steps took on your agents, split by provider and model, without counting time they waited for your answers.
 
 - It appears after your environment has finished at least six step lists. A new model borrows other agents' history until enough of its own lists finish.
-- After enough past estimates, about six in ten land inside the range. The number counts down as steps finish and grows when a step runs long.
+- About eight in ten lists finish within the limit, and six in ten inside the range. Both times count down as steps finish and grow when a step runs long.
+- The last step shows **Last step** instead of a time, because it can take seconds or half an hour.
 
 ## Proposed plans from providers
 

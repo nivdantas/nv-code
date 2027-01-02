@@ -207,6 +207,27 @@ describe("time left", () => {
     }).pipe(Effect.provide(layer)),
   );
 
+  it.effect("does not take steps ticked off in a burst for a fast agent", () =>
+    Effect.gen(function* () {
+      yield* createThread;
+      yield* finishLists(2);
+      yield* report("together", 0);
+      yield* TestClock.adjust("6 minutes");
+      const together = (yield* report("together", 3)).eta?.estimates.at(-1);
+
+      const texts = STEPS.map((text) => `${text} again`);
+      yield* report("burst", 0, { texts });
+      yield* TestClock.adjust("6 minutes");
+      yield* report("burst", 1, { texts });
+      yield* TestClock.adjust("100 millis");
+      yield* report("burst", 2, { texts });
+      yield* TestClock.adjust("100 millis");
+      const burst = (yield* report("burst", 3, { texts })).eta?.estimates.at(-1);
+      assert(together !== undefined && burst !== undefined);
+      assert.closeTo(burst.leftMs / together.leftMs, 1, 0.01);
+    }).pipe(Effect.provide(layer)),
+  );
+
   it.effect("learns each list's model from the run that reported it", () =>
     Effect.gen(function* () {
       yield* createThread;

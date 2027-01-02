@@ -160,15 +160,14 @@ function fit(lists: ReadonlyArray<StepList>) {
     const stepMs = left.map((tag) => Math.exp(median(agent, tag) + pace));
     const means = stepMs.map((ms) => ms * Math.exp(variance / 2));
     const meanMs = sum(means);
-    // Steps stray on their own, and the pace moves them all together.
-    const totalVariance =
-      sum(means.map((ms) => ms ** 2)) * (Math.exp(variance) - 1) +
-      meanMs ** 2 * (Math.exp(variance / (done.length + PACE_WEIGHT)) - 1);
     // The sum of the steps, taken to be log-normal like each of them.
-    const spread = Math.sqrt(Math.log1p(totalVariance / meanMs ** 2));
+    const sumVariance = Math.log1p(
+      (sum(means.map((ms) => ms ** 2)) * Math.expm1(variance)) / meanMs ** 2,
+    );
     return {
-      leftMs: meanMs * Math.exp(-(spread ** 2) / 2),
-      spread,
+      leftMs: meanMs * Math.exp(-sumVariance / 2),
+      // Not knowing the pace widens the range. The median stays where it is.
+      spread: Math.sqrt(sumVariance + variance / (done.length + PACE_WEIGHT)),
       stepMs,
       stepSpread: Math.sqrt(variance),
     };
