@@ -27,6 +27,7 @@ import { type EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state
 import {
   formatWorkingDurationLabel,
   resolveThreadProviderStack,
+  threadRuntimeCanArchive,
   workingDurationShownMs,
 } from "@t3tools/client-runtime/state/models";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -188,6 +189,7 @@ import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
 import { useRowMachineIndicator } from "../../nv/sidebar/machineColors";
 import { RowMachineIcon, RowMachineName } from "../../nv/sidebar/MachineIndicator";
+import { SettledRowArchiveButton } from "../../nv/sidebar/SettledRowArchiveButton";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -2286,7 +2288,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               <span
                 data-sidebar-trailing=""
                 className={cn(
-                  "relative flex h-6 shrink-0 items-center justify-end",
+                  "group/sidebar-action-slot relative flex h-6 shrink-0 items-center justify-end",
                   outline
                     ? "-ml-2.5 *:not-empty:ml-2.5"
                     : // The time and the hover controls share this room, so the title never moves.
@@ -2300,10 +2302,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
                     // Hidden, it must not take the clicks of the controls in its place.
                     hoverControlRenders &&
-                      "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:opacity-0",
+                      "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:opacity-0 group-has-[:focus-visible]/sidebar-action-slot:pointer-events-none group-has-[:focus-visible]/sidebar-action-slot:opacity-0",
                     hoverControlRenders &&
                       outline &&
-                      "group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0",
+                      "group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-has-[:focus-visible]/sidebar-action-slot:absolute group-has-[:focus-visible]/sidebar-action-slot:right-0",
                     // The open menu takes the row's hover, so it holds the label where hover put it.
                     snoozeMenuOpen && "pointer-events-none opacity-0",
                     snoozeMenuOpen && outline && "absolute right-0",
@@ -2360,28 +2362,40 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     <AlarmClockOffIcon className="mb-px size-3" />
                   </button>
                 ) : variantAction === "unsettle" ? (
-                  <SharedTooltipTrigger
-                    side="right"
-                    render={
-                      <button
-                        type="button"
-                        aria-label={gt`Un-settle thread`}
-                        onClick={handleUnsettleClick}
-                        onPointerDown={handleActionPointerDown}
-                        className={cn(
-                          "pointer-events-none absolute inset-y-0 right-0 -mr-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
-                          controlsTakeRoom,
-                        )}
-                      />
-                    }
-                    label={
-                      <>
-                        <T>Un-settle thread</T>
-                      </>
-                    }
+                  <span
+                    className={cn(
+                      "pointer-events-none absolute inset-y-0 right-0 -mr-1 flex items-center opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
+                      controlsTakeRoom,
+                      outline && "has-[:focus-visible]:static",
+                    )}
                   >
-                    <Undo2Icon className="mb-px size-3.5" />
-                  </SharedTooltipTrigger>
+                    <SharedTooltipTrigger
+                      side="top"
+                      render={
+                        <button
+                          type="button"
+                          aria-label={gt`Un-settle thread`}
+                          onClick={handleUnsettleClick}
+                          onPointerDown={handleActionPointerDown}
+                          className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md bg-transparent text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                        />
+                      }
+                      label={
+                        <>
+                          <T>Un-settle thread</T>
+                        </>
+                      }
+                    >
+                      <Undo2Icon aria-hidden className="size-3.5" />
+                    </SharedTooltipTrigger>
+                    {canOperateThread ? (
+                      <SettledRowArchiveButton
+                        threadRef={threadRef}
+                        threadTitle={thread.title}
+                        disabled={!threadRuntimeCanArchive(thread.runtime)}
+                      />
+                    ) : null}
+                  </span>
                 ) : (
                   <span
                     className={cn(
