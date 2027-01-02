@@ -23,7 +23,7 @@ export function resolveComposerMenuActiveItemId(input: {
   highlightedItemId: string | null;
   currentSearchKey: string | null;
   highlightedSearchKey: string | null;
-  /** False for `/`: nothing is picked until the arrows or the pointer pick it. */
+  /** False for a bare `/`: no row is picked until something is typed or pointed at. */
   selectsFirst: boolean;
 }): string | null {
   if (
@@ -34,7 +34,8 @@ export function resolveComposerMenuActiveItemId(input: {
     return input.highlightedItemId;
   }
 
-  return input.selectsFirst ? (input.items[0]?.id ?? null) : null;
+  if (!input.selectsFirst) return null;
+  return input.items.find((item) => item.id !== SLASH_BACK_ID)?.id ?? null;
 }
 
 /** The row an arrow moves to. The first arrow into an open section skips its back row. */

@@ -9,7 +9,6 @@ import {
 } from "~/components/chat/composerMenuHighlight";
 import {
   arrangeSlashMenu,
-  findExactSlashItem,
   recordSlashUse,
   type SlashMenuGroup,
   type SlashMenuSection,
@@ -171,10 +170,10 @@ describe("slash menu selection", () => {
       selectsFirst,
     });
 
-  it("picks nothing ahead of the arrows or the pointer", () => {
+  it("picks the first match only once something is typed, never the back row", () => {
     expect(selected(false)).toBeNull();
     expect(selected(false, "b")).toBe("b");
-    expect(selected(true)).toBe("menu:back");
+    expect(selected(true)).toBe("a");
   });
 
   it("starts at the first entry past the back row, then wraps", () => {
@@ -182,13 +181,5 @@ describe("slash menu selection", () => {
     expect(nextComposerMenuIndex(rows.slice(1), null, "ArrowDown")).toBe(0);
     expect(nextComposerMenuIndex(rows, null, "ArrowUp")).toBe(2);
     expect(nextComposerMenuIndex(rows, "b", "ArrowDown")).toBe(0);
-  });
-
-  it("lets Enter pick only a name typed in full", () => {
-    const items = [skill("ship-it"), skill("ship"), skill("anthropic-skills:docx")];
-    expect(findExactSlashItem(items, "ship")?.id).toBe("skill:ship");
-    expect(findExactSlashItem(items, "docx")?.id).toBe("skill:anthropic-skills:docx");
-    expect(findExactSlashItem(items, "shi")).toBeNull();
-    expect(findExactSlashItem(items, "")).toBeNull();
   });
 });

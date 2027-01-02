@@ -29,6 +29,7 @@ function Composer() {
           emptyStateText={UNAVAILABLE}
           highlight={highlight}
           searchKey="#"
+          selectsFirst
           onSelect={() => {}}
           onDismiss={() => setOpen(false)}
         />

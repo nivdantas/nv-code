@@ -1670,8 +1670,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const linkedEnvironments = useLinkedEnvironments(environmentId);
   const [slashSection, setSlashSection] = useState<SlashMenuSection | null>(null);
   if (slashSection !== null && composerTriggerKind !== "slash-command") setSlashSection(null);
-  // Only the `/` menu waits for the arrows or the pointer before it picks a row.
-  const composerMenuSelectsFirst = composerTriggerKind !== "slash-command";
+  // A bare `/` only shows what there is; typing picks the first match.
+  const composerMenuSelectsFirst =
+    composerTrigger?.kind !== "slash-command" || composerTrigger.query.trim() !== "";
   const {
     items: composerMenuItems,
     slashGroups,
@@ -5536,6 +5537,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   emptyStateText={composerMenuEmptyState}
                   highlight={composerMenuHighlight}
                   searchKey={composerMenuSearchKey}
+                  selectsFirst={composerMenuSelectsFirst}
                   onSelect={onSelectComposerItemStable}
                   onDismiss={onDismissComposerMenuStable}
                 />

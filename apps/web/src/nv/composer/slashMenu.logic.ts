@@ -55,20 +55,6 @@ const normalizeQuery = (query: string) =>
     .toLowerCase()
     .replace(/^skill:/u, "");
 
-/** The row whose name is what was typed, if any: the only one Enter picks unasked. */
-export function findExactSlashItem(
-  items: ReadonlyArray<ComposerCommandItem>,
-  typed: string,
-): ComposerCommandItem | null {
-  const query = normalizeQuery(typed);
-  if (!query) return null;
-  return (
-    items.find((item) => nameOf(item).toLowerCase() === query) ??
-    items.find((item) => nameOf(item) !== "" && rank(item, query) === 0) ??
-    null
-  );
-}
-
 export interface SlashMenuGroup {
   readonly title: string | null;
   readonly items: ReadonlyArray<ComposerCommandItem>;
@@ -160,7 +146,7 @@ export function arrangeSlashMenu(input: {
       ],
     },
   ];
-  // Tab takes the first row, so a better named command goes ahead of the skills.
+  // Enter takes the first row, so a better named command goes ahead of the skills.
   const [skill, command] = [skills[0], commands[0]];
   if (query && skill && command && byRank(command, skill) < 0) groups.reverse();
   return groups.filter((group) => group.items.length > 0);

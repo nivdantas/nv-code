@@ -167,15 +167,15 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   emptyStateText?: string;
   highlight: ComposerMenuHighlight;
   searchKey: string | null;
+  selectsFirst: boolean;
   onSelect: (item: ComposerCommandItem) => void;
   onDismiss: () => void;
 }) {
   const gt = useGT();
   const m = useMessages();
-  const { highlight, searchKey } = props;
-  // The `/` menu is a small card at the "/", and picks no row by itself.
+  const { highlight, searchKey, selectsFirst } = props;
+  // The `/` menu is a small card at the "/".
   const floating = props.triggerKind === "slash-command";
-  const selectsFirst = !floating;
   const activeItemId = useComposerMenuActiveItemId(highlight, props.items, searchKey, selectsFirst);
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);

@@ -201,9 +201,9 @@ describe("composer menu arrows", () => {
 
   it.each([
     ["/", "", { taken: true, picked: false, sent: false }],
-    ["/mod", "mod", { taken: true, picked: false, sent: true }],
-    ["/model", "model", { taken: true, picked: true, sent: false }],
-  ])("Enter on %s with no row picked never guesses", (prompt, query, expected) => {
+    ["/mod", "mod", { taken: true, picked: true, sent: false }],
+    ["look at /", "", { taken: true, picked: false, sent: true }],
+  ])("Enter on %s takes a match only once something is typed", (prompt, query, expected) => {
     const { onKey, onSelectComposerItem, submitComposer } = setupOpenMenu({
       promptRef: { current: prompt },
       resolveActiveComposerTrigger: () => ({
