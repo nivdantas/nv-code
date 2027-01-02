@@ -190,6 +190,7 @@ import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
 import { useRowMachineIndicator } from "../../nv/sidebar/machineColors";
 import { RowMachineIcon, RowMachineName } from "../../nv/sidebar/MachineIndicator";
 import { SettledRowArchiveButton } from "../../nv/sidebar/SettledRowArchiveButton";
+import { RowDictationBadge } from "../../nv/speech/RowDictationBadge";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -2259,6 +2260,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             )}
             {outline && shows("projectIcon") ? projectFavicon : null}
+            <RowDictationBadge threadKey={threadKey} />
             {draftIndicator}
             {rowMachineIcon}
             {title}
@@ -2550,6 +2552,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 LINE_BADGE_ROOM_CLASS_NAME,
               )}
             >
+              <RowDictationBadge threadKey={threadKey} />
               {draftIndicator}
               {renderLine("top", topTokens.slice(0, leadingTopTokens))}
               {/* Left of the status slot, the pin would slide when hover swaps the
