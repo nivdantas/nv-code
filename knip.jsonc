@@ -120,14 +120,15 @@
         "src/components/wrapped/mobileWrappedUtilsShim.ts!",
         "scripts/warm-dep-cache.ts",
         "test/fixtures/**/*.mjs",
+        // vite/nvInterfaceIcons.ts sends "lucide-react" imports to this generated file.
+        "src/nv/icons/interfaceIcons.ts!",
       ],
       // UI component modules are copied and adapted as cohesive sets. Keep their
       // named subcomponents even before they have callers; the file audit still
       // reports an entire component module when nothing imports it.
       "ignoreIssues": {
         "src/components/ui/*.tsx": ["exports", "nsExports", "duplicates"],
-        // vite/nvInterfaceIcons.ts sends "lucide-react" imports to this generated file.
-        "src/nv/icons/interfaceIcons.ts": ["exports", "duplicates"],
+        "src/nv/icons/interfaceIcons.ts": ["duplicates"],
       },
     },
     "apps/docs": {
