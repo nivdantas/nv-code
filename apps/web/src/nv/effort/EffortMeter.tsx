@@ -13,7 +13,12 @@ import { shortcutLabelForCommand } from "~/keybindings";
 import { cn } from "~/lib/utils";
 
 import { EffortBar } from "./EffortBar";
-import { type EffortRunningTurn, type EffortScale, resolveEffortTiming } from "./effortScale";
+import {
+  type EffortRunningTurn,
+  type EffortScale,
+  filledBars,
+  resolveEffortTiming,
+} from "./effortScale";
 
 const LEVEL_STEPS: Readonly<Record<string, number>> = {
   ArrowRight: 1,
@@ -40,9 +45,12 @@ export function EffortMeter(props: {
   // A preview ends once the level changes, even while the pointer rests on the clicked bar.
   const [hover, setHover] = useState<{ index: number; from: string | null } | null>(null);
   if (hover && hover.from !== scale.value) setHover(null);
-  const hovered = hover?.index ?? null;
   const disabled = props.disabled || scale.locked;
-  const shown = hovered === null || disabled ? scale.filled - 1 : hovered;
+  const hovered = disabled || hover === null ? null : hover.index;
+  const shown = hovered === null ? scale.filled : filledBars(levels, hovered);
+  const shownLabel = hovered === null ? scale.label : levels[hovered]?.label;
+  const labels = new Set(levels.map((level) => level.label));
+  if (scale.label !== null) labels.add(scale.label);
   const lower = shortcutLabelForCommand(props.keybindings, "composer.decreaseEffort");
   const raise = shortcutLabelForCommand(props.keybindings, "composer.increaseEffort");
 
@@ -74,7 +82,7 @@ export function EffortMeter(props: {
           aria-label={control.label}
           data-nv-effort-meter
           className={cn(
-            "flex h-7 shrink-0 items-center px-1 text-foreground/80 hover:text-foreground",
+            "flex h-7 shrink-0 items-center px-1.5 text-muted-foreground hover:text-foreground",
             disabled && "opacity-64",
           )}
           onPointerLeave={() => setHover(null)}
@@ -116,7 +124,7 @@ export function EffortMeter(props: {
                 aria-label={level.label}
                 disabled={disabled}
                 tabIndex={index === Math.max(0, scale.index) ? 0 : -1}
-                className="flex h-7 w-2 cursor-pointer items-end justify-center rounded-sm pb-1.75 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none pointer-coarse:w-7"
+                className="flex h-7 w-1.75 cursor-pointer items-end justify-center rounded-sm pb-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none pointer-coarse:w-7"
                 // Typing continues in the message after a click.
                 onMouseDown={(event) => event.preventDefault()}
                 onPointerEnter={() => setHover({ index, from: scale.value })}
@@ -125,10 +133,30 @@ export function EffortMeter(props: {
               />
             }
           >
-            <EffortBar index={index} count={levels.length} filled={index <= shown} />
+            <EffortBar
+              index={index}
+              count={levels.length}
+              filled={index < shown}
+              preview={index < shown && index >= scale.filled}
+            />
           </SharedTooltipTrigger>
         );
       })}
+      {/* Every name shares one cell, so the controls beside it stay put while the level changes. */}
+      <span
+        aria-hidden="true"
+        data-composer-control-label
+        className="ms-1.5 grid font-medium text-base sm:text-sm"
+      >
+        {[...labels].map((label) => (
+          <span
+            key={label}
+            className={cn("col-start-1 row-start-1", label !== shownLabel && "invisible")}
+          >
+            {label}
+          </span>
+        ))}
+      </span>
     </SharedTooltipTrigger>
   );
 }

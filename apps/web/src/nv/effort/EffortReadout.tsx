@@ -81,7 +81,7 @@ export function EffortReadout({
           {problem ?? (
             <div className="flex items-center gap-2">
               {fitsEffortMeter(scale) ? (
-                <span className="flex items-end gap-0.75">
+                <span className="flex h-3.75 items-end gap-0.75">
                   {scale.levels.map((level, index) => (
                     <EffortBar
                       key={level.id}

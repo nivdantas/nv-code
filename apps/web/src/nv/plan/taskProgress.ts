@@ -9,7 +9,7 @@ import {
 import { listTimeLeft, type TimeLeft } from "~/nv/eta/timeLeft";
 import { findLatestTaskList } from "~/session-logic";
 
-export interface TaskProgress {
+interface TaskProgress {
   readonly planId: PlanId;
   readonly steps: ReadonlyArray<OrchestrationV2PlanStep>;
   readonly done: number;
@@ -17,12 +17,8 @@ export interface TaskProgress {
   readonly current: OrchestrationV2PlanStep | null;
 }
 
-const openStatuses = new Set<OrchestrationV2RunStatus>(OPEN_RUN_STATUSES);
-
 /** Queued, starting or at work: anything the thread has not finished with. */
-export function isOpenRun(run: { readonly status: OrchestrationV2RunStatus }): boolean {
-  return openStatuses.has(run.status);
-}
+const openStatuses = new Set<OrchestrationV2RunStatus>(OPEN_RUN_STATUSES);
 
 export function taskProgress(
   planId: PlanId,
@@ -52,7 +48,7 @@ export function selectLiveTaskProgress(structure: ThreadStructure | null): LiveT
   if (list === null) return null;
   const reporterId = list.reportedByRunId ?? list.runId;
   const reporter = structure.runs.find((run) => run.id === reporterId);
-  if (reporter === undefined || !isOpenRun(reporter)) return null;
+  if (reporter === undefined || !openStatuses.has(reporter.status)) return null;
   return {
     ...taskProgress(list.id, list.steps),
     timeLeft: listTimeLeft(list, structure.runtimeRequests),

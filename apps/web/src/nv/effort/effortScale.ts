@@ -5,6 +5,7 @@ import {
 import {
   findReasoningControl,
   isAgentChosenLevel,
+  isOffLevel,
   orderReasoningLevels,
   reasoningLevelAppliesToRunningTurn,
 } from "@t3tools/client-runtime/nv/reasoning-levels";
@@ -34,6 +35,12 @@ export interface EffortScale {
   readonly locked: boolean;
 }
 
+/** Bars filled at a level. Off fills none. */
+export function filledBars(levels: EffortScale["levels"], index: number): number {
+  const level = levels[index];
+  return level === undefined || isOffLevel(level.id) ? 0 : index + 1;
+}
+
 export function resolveEffortScale(
   input: TraitsSelectionInput | null,
   resolve: MessageResolver,
@@ -49,7 +56,15 @@ export function resolveEffortScale(
     ];
     const index = control.currentValue === true ? 1 : 0;
     const { id: value, label } = levels[index]!;
-    return { control, levels, index, filled: index + 1, value, label, locked: false };
+    return {
+      control,
+      levels,
+      index,
+      filled: filledBars(levels, index),
+      value,
+      label,
+      locked: false,
+    };
   }
   const choices = selectableProviderOptionChoices(control);
   if (choices.length < 2) return null;
@@ -74,7 +89,7 @@ export function resolveEffortScale(
     control,
     levels,
     index,
-    filled: promptOwnsLevel ? levels.length : index + 1,
+    filled: promptOwnsLevel ? levels.length : filledBars(levels, index),
     value,
     label: control.options.find((option) => option.id === value)?.label ?? value,
     locked: promptOwnsLevel && traits.ultrathinkInBodyText,
