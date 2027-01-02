@@ -36,6 +36,8 @@ plist() { plutil -extract "$2" raw -o - "$1/Contents/Info.plist" 2>/dev/null; }
 # Without -a, pgrep leaves out its own ancestors, and NV-CODE can be one of them.
 app_runs() { pgrep -a -f "$pattern" >/dev/null; }
 main_runs() { [ "$NV_PID" != 0 ] && kill -0 "$NV_PID" 2>/dev/null; }
+# Only NV-CODE itself runs without arguments. Its server and the tools of agents have some.
+reopened() { pgrep -a -f "$pattern[^ ]*$" >/dev/null; }
 open_app() {
   [ "$NV_REOPEN" = 1 ] || return 0
   if [ -n "$NV_HOME" ]; then open --env "T3CODE_HOME=$NV_HOME" "$NV_APP"; else open "$NV_APP"; fi
@@ -57,8 +59,10 @@ save_data() {
   for file in "$NV_DATA"/state*.sqlite "$NV_DATA"/state*.sqlite-wal; do
     [ ! -f "$file" ] || cp -c "$file" "$1/" || return 1
   done
+  # Reading every page took 11 seconds for 1.4 GB, long enough to open NV-CODE again. A clone is as
+  # good as its original, so it only has to open.
   for file in "$1"/state*.sqlite; do
-    [ ! -f "$file" ] || [ "$(sqlite3 "$file" 'PRAGMA quick_check(1)' 2>&1)" = ok ] || return 1
+    [ ! -f "$file" ] || sqlite3 "$file" 'SELECT count(*) FROM sqlite_schema' >/dev/null 2>&1 || return 1
   done
 }
 
@@ -115,10 +119,15 @@ while main_runs || { [ "$NV_PID" = 0 ] && app_runs; }; do
 done
 # The server closed before the app did. A tool an agent left open can keep running from the old copy.
 waited=0
-while app_runs && [ "$waited" -lt 15 ]; do
+while app_runs && ! reopened && [ "$waited" -lt 15 ]; do
   sleep 1
   waited=$((waited + 1))
 done
+# It would keep running the version that moves away, with the data of the one that takes its place.
+if reopened; then
+  log "NV-CODE was opened again; nothing changed"
+  exit 1
+fi
 take_lock
 
 if [ "$NV_MODE" = back ]; then

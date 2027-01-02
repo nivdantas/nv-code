@@ -160,6 +160,23 @@ describe.skipIf(!NodeFS.existsSync("/usr/bin/plutil"))("app swap", () => {
     expect(install.version()).toBe(OLD);
   });
 
+  it("changes nothing when NV-CODE was opened again after it closed", () => {
+    const install = makeInstall();
+    install.sqlite(install.database, "CREATE TABLE work(name);");
+    const closed = NodeChildProcess.spawnSync("/usr/bin/true").pid;
+    const reopened = NodeChildProcess.spawn("/bin/cat", {
+      argv0: NodePath.join(install.app, "Contents/MacOS/NV-CODE"),
+      stdio: ["pipe", "ignore", "ignore"],
+    });
+    onTestFinished(() => void reopened.kill());
+
+    install.swap({ NV_MODE: "install", NV_PID: String(closed) }, `touch "$NV_BASE/update/started"`);
+
+    expect(install.version()).toBe(OLD);
+    expect(NodeFS.readdirSync(install.backups)).toEqual([]);
+    expect(NodeFS.existsSync(install.ready)).toBe(true);
+  });
+
   it("changes nothing when the database cannot be saved", () => {
     const install = makeInstall();
     NodeFS.writeFileSync(install.database, "damaged");
