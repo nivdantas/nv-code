@@ -27,6 +27,7 @@ import {
   type ThreadDetailsUsageInput,
 } from "./ThreadDetailsUsage";
 import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
+import { ThreadDetailsStatusMap } from "../../nv/statusMap/ThreadDetailsStatusMap";
 import type { TaskListPlan } from "../../session-logic";
 import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
 import {
@@ -339,8 +340,16 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 showSideChats={visible.sideChats}
               />
             ) : null,
+          statusMap:
+            visible.statusMap && !props.draftId ? (
+              <ThreadDetailsStatusMap
+                threadRef={activeThreadRef}
+                density={density}
+                onComposerFocusRequest={props.onComposerFocusRequest}
+              />
+            ) : null,
           tasks:
-            visible.tasks && props.taskList ? (
+            visible.tasks && !visible.statusMap && props.taskList ? (
               <ThreadDetailsTasks plan={props.taskList} compact={density !== "full"} />
             ) : null,
           usage: visible.usage ? (

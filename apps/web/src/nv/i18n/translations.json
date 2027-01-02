@@ -1,5 +1,77 @@
 {
   "de": {
+    "Status map": "Statuskarte",
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " Shell-Befehl freigeben"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " Dateiänderung freigeben"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " Dateizugriff freigeben"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " Berechtigung freigeben"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " Tool-Anfrage freigeben"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " Frage des Agenten beantworten"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " vorgeschlagenen Plan prüfen"
+    ],
+    "Usage limit reached": "Nutzungslimit erreicht",
+    "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
+      "Nutzungslimit erreicht · Reset ",
+      { "i": 1, "v": "v" }
+    ],
+    "Run failed": "Ausführung fehlgeschlagen",
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Ausführung fehlgeschlagen: ",
+      { "i": 1, "v": "v" }
+    ],
+    "Subagent failed": "Subagent fehlgeschlagen",
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Subagent fehlgeschlagen: ",
+      { "i": 1, "v": "v" }
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": Prüfungen fehlgeschlagen"
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": Merge-Konflikte"
+    ],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Rollback fehlgeschlagen: ",
+      { "i": 1, "v": "v" }
+    ],
+    "Done [0617eac733148ea2]": "Erledigt",
+    "In progress [c3e4862f4e64aab9]": "In Arbeit",
+    "Waiting for you [051e1521192913bd]": "Wartet auf dich",
+    "Stopped [26559414c0a45884]": "Angehalten",
+    "Not started [63cdeb893ce08d9a]": "Nicht begonnen",
+    "Steps": "Schritte",
+    "Step {number}, {state}: {text}": "Schritt {number}, {state}: {text}",
+    "Collapse status map, {done} of {total} steps done": "Statuskarte einklappen, {done} von {total} Schritten erledigt",
+    "Expand status map, {done} of {total} steps done": "Statuskarte ausklappen, {done} von {total} Schritten erledigt",
+    "Outside the plan": "Außerhalb des Plans",
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": [
+      "Angehalten bei Schritt ",
+      { "i": 1, "v": "v" }
+    ],
     "(earlier output left out)": "(frühere Ausgabe ausgelassen)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE sichert eine Kopie deiner Daten und öffnet sich wieder als ",
@@ -338,6 +410,66 @@
     "Your nv-code branch did not move to this update": "Dein Branch nv-code wurde nicht auf dieses Update gesetzt"
   },
   "es": {
+    "Status map": "Mapa de estado",
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
+      { "t": "strong", "i": 1, "c": "Tú:" },
+      " aprobar un comando de shell"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
+      { "t": "strong", "i": 1, "c": "Tú:" },
+      " aprobar un cambio de archivo"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
+      { "t": "strong", "i": 1, "c": "Tú:" },
+      " aprobar la lectura de un archivo"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
+      { "t": "strong", "i": 1, "c": "Tú:" },
+      " aprobar un permiso"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
+      { "t": "strong", "i": 1, "c": "Tú:" },
+      " aprobar una solicitud de herramienta"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
+      { "t": "strong", "i": 1, "c": "Tú:" },
+      " responder la pregunta del agente"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
+      { "t": "strong", "i": 1, "c": "Tú:" },
+      " revisar el plan propuesto"
+    ],
+    "Usage limit reached": "Límite de uso alcanzado",
+    "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
+      "Límite de uso alcanzado · se restablece ",
+      { "i": 1, "v": "v" }
+    ],
+    "Run failed": "La ejecución falló",
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["La ejecución falló: ", { "i": 1, "v": "v" }],
+    "Subagent failed": "Un subagente falló",
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["Subagente fallido: ", { "i": 1, "v": "v" }],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": comprobaciones fallidas"
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": conflictos de fusión"
+    ],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["La reversión falló: ", { "i": 1, "v": "v" }],
+    "Done [0617eac733148ea2]": "Hecho",
+    "In progress [c3e4862f4e64aab9]": "En curso",
+    "Waiting for you [051e1521192913bd]": "Esperándote",
+    "Stopped [26559414c0a45884]": "Detenido",
+    "Not started [63cdeb893ce08d9a]": "Sin empezar",
+    "Steps": "Pasos",
+    "Step {number}, {state}: {text}": "Paso {number}, {state}: {text}",
+    "Collapse status map, {done} of {total} steps done": "Contraer el mapa de estado, {done} de {total} pasos hechos",
+    "Expand status map, {done} of {total} steps done": "Expandir el mapa de estado, {done} de {total} pasos hechos",
+    "Outside the plan": "Fuera del plan",
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Detenido en el paso ", { "i": 1, "v": "v" }],
     "(earlier output left out)": "(salida anterior omitida)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE guarda una copia de tus datos y se vuelve a abrir como ",
@@ -677,6 +809,72 @@
     "Your nv-code branch did not move to this update": "Tu rama nv-code no pasó a esta actualización"
   },
   "fr": {
+    "Status map": "Carte d’état",
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
+      { "t": "strong", "i": 1, "c": "Vous :" },
+      " approuver une commande shell"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
+      { "t": "strong", "i": 1, "c": "Vous :" },
+      " approuver une modification de fichier"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
+      { "t": "strong", "i": 1, "c": "Vous :" },
+      " approuver la lecture d’un fichier"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
+      { "t": "strong", "i": 1, "c": "Vous :" },
+      " accorder une autorisation"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
+      { "t": "strong", "i": 1, "c": "Vous :" },
+      " approuver une demande d’outil"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
+      { "t": "strong", "i": 1, "c": "Vous :" },
+      " répondre à la question de l’agent"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
+      { "t": "strong", "i": 1, "c": "Vous :" },
+      " relire le plan proposé"
+    ],
+    "Usage limit reached": "Limite d’utilisation atteinte",
+    "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
+      "Limite d’utilisation atteinte · réinitialisation ",
+      { "i": 1, "v": "v" }
+    ],
+    "Run failed": "Échec de l’exécution",
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["Échec de l’exécution : ", { "i": 1, "v": "v" }],
+    "Subagent failed": "Échec d’un sous-agent",
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Échec du sous-agent : ",
+      { "i": 1, "v": "v" }
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      " : vérifications en échec"
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      " : conflits de fusion"
+    ],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Échec du retour en arrière : ",
+      { "i": 1, "v": "v" }
+    ],
+    "Done [0617eac733148ea2]": "Terminée",
+    "In progress [c3e4862f4e64aab9]": "En cours",
+    "Waiting for you [051e1521192913bd]": "Vous attend",
+    "Stopped [26559414c0a45884]": "Interrompue",
+    "Not started [63cdeb893ce08d9a]": "Non commencée",
+    "Steps": "Étapes",
+    "Step {number}, {state}: {text}": "Étape {number}, {state} : {text}",
+    "Collapse status map, {done} of {total} steps done": "Réduire la carte d’état, {done} étapes sur {total} terminées",
+    "Expand status map, {done} of {total} steps done": "Développer la carte d’état, {done} étapes sur {total} terminées",
+    "Outside the plan": "Hors du plan",
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Arrêté à l’étape ", { "i": 1, "v": "v" }],
     "(earlier output left out)": "(sortie précédente omise)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE enregistre une copie de vos données et se rouvre en version ",
@@ -1016,6 +1214,69 @@
     "Your nv-code branch did not move to this update": "Votre branche nv-code n’est pas passée à cette mise à jour"
   },
   "ja": {
+    "Status map": "ステータスマップ",
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
+      { "t": "strong", "i": 1, "c": "あなた：" },
+      "シェルコマンドを承認"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
+      { "t": "strong", "i": 1, "c": "あなた：" },
+      "ファイルの変更を承認"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
+      { "t": "strong", "i": 1, "c": "あなた：" },
+      "ファイルの読み取りを承認"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
+      { "t": "strong", "i": 1, "c": "あなた：" },
+      "権限を承認"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
+      { "t": "strong", "i": 1, "c": "あなた：" },
+      "ツールのリクエストを承認"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
+      { "t": "strong", "i": 1, "c": "あなた：" },
+      "エージェントの質問に回答"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
+      { "t": "strong", "i": 1, "c": "あなた：" },
+      "提案されたプランを確認"
+    ],
+    "Usage limit reached": "使用量の上限に到達",
+    "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
+      "使用量の上限に到達 · リセット ",
+      { "i": 1, "v": "v" }
+    ],
+    "Run failed": "実行に失敗しました",
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["実行に失敗：", { "i": 1, "v": "v" }],
+    "Subagent failed": "サブエージェントが失敗しました",
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "サブエージェントが失敗：",
+      { "i": 1, "v": "v" }
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      "：チェックに失敗"
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      "：マージコンフリクト"
+    ],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["ロールバックに失敗：", { "i": 1, "v": "v" }],
+    "Done [0617eac733148ea2]": "完了",
+    "In progress [c3e4862f4e64aab9]": "進行中",
+    "Waiting for you [051e1521192913bd]": "あなたを待っています",
+    "Stopped [26559414c0a45884]": "停止",
+    "Not started [63cdeb893ce08d9a]": "未着手",
+    "Steps": "ステップ",
+    "Step {number}, {state}: {text}": "ステップ {number}、{state}：{text}",
+    "Collapse status map, {done} of {total} steps done": "ステータスマップを閉じる、{total} 件中 {done} 件完了",
+    "Expand status map, {done} of {total} steps done": "ステータスマップを開く、{total} 件中 {done} 件完了",
+    "Outside the plan": "プラン外",
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["停止したステップ：", { "i": 1, "v": "v" }],
     "(earlier output left out)": "（以前の出力は省略）",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE はデータのコピーを保存し、",
@@ -1345,6 +1606,66 @@
     "Your nv-code branch did not move to this update": "nv-code ブランチはこの更新に移動しませんでした"
   },
   "ko": {
+    "Status map": "상태 맵",
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
+      { "t": "strong", "i": 1, "c": "내 차례:" },
+      " 셸 명령 승인"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
+      { "t": "strong", "i": 1, "c": "내 차례:" },
+      " 파일 변경 승인"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
+      { "t": "strong", "i": 1, "c": "내 차례:" },
+      " 파일 읽기 승인"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
+      { "t": "strong", "i": 1, "c": "내 차례:" },
+      " 권한 승인"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
+      { "t": "strong", "i": 1, "c": "내 차례:" },
+      " 도구 요청 승인"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
+      { "t": "strong", "i": 1, "c": "내 차례:" },
+      " 에이전트의 질문에 답하기"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
+      { "t": "strong", "i": 1, "c": "내 차례:" },
+      " 제안된 계획 검토"
+    ],
+    "Usage limit reached": "사용 한도에 도달함",
+    "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
+      "사용 한도에 도달함 · 초기화 ",
+      { "i": 1, "v": "v" }
+    ],
+    "Run failed": "실행 실패",
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["실행 실패: ", { "i": 1, "v": "v" }],
+    "Subagent failed": "서브에이전트 실패",
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["서브에이전트 실패: ", { "i": 1, "v": "v" }],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": 검사 실패"
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": 병합 충돌"
+    ],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["롤백 실패: ", { "i": 1, "v": "v" }],
+    "Done [0617eac733148ea2]": "완료",
+    "In progress [c3e4862f4e64aab9]": "진행 중",
+    "Waiting for you [051e1521192913bd]": "응답 대기 중",
+    "Stopped [26559414c0a45884]": "중단됨",
+    "Not started [63cdeb893ce08d9a]": "시작 전",
+    "Steps": "단계",
+    "Step {number}, {state}: {text}": "{number}단계, {state}: {text}",
+    "Collapse status map, {done} of {total} steps done": "상태 맵 접기, {total}단계 중 {done}단계 완료",
+    "Expand status map, {done} of {total} steps done": "상태 맵 펼치기, {total}단계 중 {done}단계 완료",
+    "Outside the plan": "계획 외",
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["중단된 단계: ", { "i": 1, "v": "v" }],
     "(earlier output left out)": "(이전 출력 생략)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE가 데이터 사본을 저장하고 ",
@@ -1674,6 +1995,66 @@
     "Your nv-code branch did not move to this update": "nv-code 브랜치가 이 업데이트로 이동하지 않았습니다"
   },
   "pl": {
+    "Status map": "Mapa statusu",
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
+      { "t": "strong", "i": 1, "c": "Ty:" },
+      " zatwierdź polecenie powłoki"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
+      { "t": "strong", "i": 1, "c": "Ty:" },
+      " zatwierdź zmianę pliku"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
+      { "t": "strong", "i": 1, "c": "Ty:" },
+      " zatwierdź odczyt pliku"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
+      { "t": "strong", "i": 1, "c": "Ty:" },
+      " przyznaj uprawnienie"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
+      { "t": "strong", "i": 1, "c": "Ty:" },
+      " zatwierdź prośbę narzędzia"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
+      { "t": "strong", "i": 1, "c": "Ty:" },
+      " odpowiedz na pytanie agenta"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
+      { "t": "strong", "i": 1, "c": "Ty:" },
+      " sprawdź proponowany plan"
+    ],
+    "Usage limit reached": "Osiągnięto limit użycia",
+    "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
+      "Osiągnięto limit użycia · reset ",
+      { "i": 1, "v": "v" }
+    ],
+    "Run failed": "Uruchomienie nieudane",
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["Uruchomienie nieudane: ", { "i": 1, "v": "v" }],
+    "Subagent failed": "Błąd subagenta",
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["Błąd subagenta: ", { "i": 1, "v": "v" }],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": testy nie przechodzą"
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": konflikty scalania"
+    ],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["Cofnięcie nieudane: ", { "i": 1, "v": "v" }],
+    "Done [0617eac733148ea2]": "Zrobione",
+    "In progress [c3e4862f4e64aab9]": "W toku",
+    "Waiting for you [051e1521192913bd]": "Czeka na Ciebie",
+    "Stopped [26559414c0a45884]": "Zatrzymane",
+    "Not started [63cdeb893ce08d9a]": "Nierozpoczęte",
+    "Steps": "Kroki",
+    "Step {number}, {state}: {text}": "Krok {number}, {state}: {text}",
+    "Collapse status map, {done} of {total} steps done": "Zwiń mapę statusu, zrobione kroki: {done} z {total}",
+    "Expand status map, {done} of {total} steps done": "Rozwiń mapę statusu, zrobione kroki: {done} z {total}",
+    "Outside the plan": "Poza planem",
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Zatrzymano na kroku ", { "i": 1, "v": "v" }],
     "(earlier output left out)": "(pominięto wcześniejsze wyjście)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE zapisze kopię Twoich danych i otworzy się ponownie jako ",
@@ -1991,6 +2372,66 @@
     "Your nv-code branch did not move to this update": "Gałąź nv-code nie przeszła na tę aktualizację"
   },
   "pt-BR": {
+    "Status map": "Mapa de status",
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
+      { "t": "strong", "i": 1, "c": "Você:" },
+      " aprovar comando de shell"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
+      { "t": "strong", "i": 1, "c": "Você:" },
+      " aprovar alteração de arquivo"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
+      { "t": "strong", "i": 1, "c": "Você:" },
+      " aprovar leitura de arquivo"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
+      { "t": "strong", "i": 1, "c": "Você:" },
+      " aprovar permissão"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
+      { "t": "strong", "i": 1, "c": "Você:" },
+      " aprovar pedido de ferramenta"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
+      { "t": "strong", "i": 1, "c": "Você:" },
+      " responder à pergunta do agente"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
+      { "t": "strong", "i": 1, "c": "Você:" },
+      " revisar o plano proposto"
+    ],
+    "Usage limit reached": "Limite de uso atingido",
+    "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
+      "Limite de uso atingido · renova ",
+      { "i": 1, "v": "v" }
+    ],
+    "Run failed": "A execução falhou",
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["A execução falhou: ", { "i": 1, "v": "v" }],
+    "Subagent failed": "Um subagente falhou",
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["Subagente falhou: ", { "i": 1, "v": "v" }],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": verificações falhando"
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": conflitos de merge"
+    ],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["A reversão falhou: ", { "i": 1, "v": "v" }],
+    "Done [0617eac733148ea2]": "Feito",
+    "In progress [c3e4862f4e64aab9]": "Em andamento",
+    "Waiting for you [051e1521192913bd]": "Esperando você",
+    "Stopped [26559414c0a45884]": "Parado",
+    "Not started [63cdeb893ce08d9a]": "Não iniciado",
+    "Steps": "Passos",
+    "Step {number}, {state}: {text}": "Passo {number}, {state}: {text}",
+    "Collapse status map, {done} of {total} steps done": "Recolher mapa de status, {done} de {total} passos feitos",
+    "Expand status map, {done} of {total} steps done": "Expandir mapa de status, {done} de {total} passos feitos",
+    "Outside the plan": "Fora do plano",
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Parou no passo ", { "i": 1, "v": "v" }],
     "(earlier output left out)": "(saída anterior omitida)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "O NV-CODE salva uma cópia dos seus dados e abre de novo como ",
@@ -2332,6 +2773,66 @@
     "Your nv-code branch did not move to this update": "Sua branch nv-code não avançou para esta atualização"
   },
   "ru": {
+    "Status map": "Карта состояния",
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
+      { "t": "strong", "i": 1, "c": "Вы:" },
+      " разрешите команду оболочки"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
+      { "t": "strong", "i": 1, "c": "Вы:" },
+      " разрешите изменение файла"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
+      { "t": "strong", "i": 1, "c": "Вы:" },
+      " разрешите чтение файла"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
+      { "t": "strong", "i": 1, "c": "Вы:" },
+      " выдайте разрешение"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
+      { "t": "strong", "i": 1, "c": "Вы:" },
+      " разрешите запрос инструмента"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
+      { "t": "strong", "i": 1, "c": "Вы:" },
+      " ответьте на вопрос агента"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
+      { "t": "strong", "i": 1, "c": "Вы:" },
+      " проверьте предложенный план"
+    ],
+    "Usage limit reached": "Достигнут лимит использования",
+    "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
+      "Достигнут лимит использования · сброс ",
+      { "i": 1, "v": "v" }
+    ],
+    "Run failed": "Запуск завершился ошибкой",
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["Ошибка запуска: ", { "i": 1, "v": "v" }],
+    "Subagent failed": "Ошибка субагента",
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["Ошибка субагента: ", { "i": 1, "v": "v" }],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": проверки не проходят"
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": конфликты слияния"
+    ],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["Ошибка отката: ", { "i": 1, "v": "v" }],
+    "Done [0617eac733148ea2]": "Готово",
+    "In progress [c3e4862f4e64aab9]": "В работе",
+    "Waiting for you [051e1521192913bd]": "Ждёт вас",
+    "Stopped [26559414c0a45884]": "Остановлено",
+    "Not started [63cdeb893ce08d9a]": "Не начато",
+    "Steps": "Шаги",
+    "Step {number}, {state}: {text}": "Шаг {number}, {state}: {text}",
+    "Collapse status map, {done} of {total} steps done": "Свернуть карту состояния, выполнено шагов: {done} из {total}",
+    "Expand status map, {done} of {total} steps done": "Развернуть карту состояния, выполнено шагов: {done} из {total}",
+    "Outside the plan": "Вне плана",
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Остановлено на шаге ", { "i": 1, "v": "v" }],
     "(earlier output left out)": "(предыдущий вывод опущен)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE сохранит копию ваших данных и откроется снова как ",
@@ -2703,6 +3204,72 @@
     "Your nv-code branch did not move to this update": "Ветка nv-code не перешла на это обновление"
   },
   "sv": {
+    "Status map": "Statuskarta",
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " godkänn skalkommando"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " godkänn filändring"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " godkänn filläsning"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " godkänn behörighet"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " godkänn verktygsbegäran"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " svara på agentens fråga"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
+      { "t": "strong", "i": 1, "c": "Du:" },
+      " granska den föreslagna planen"
+    ],
+    "Usage limit reached": "Användningsgränsen är nådd",
+    "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
+      "Användningsgränsen är nådd · återställs ",
+      { "i": 1, "v": "v" }
+    ],
+    "Run failed": "Körningen misslyckades",
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["Körningen misslyckades: ", { "i": 1, "v": "v" }],
+    "Subagent failed": "En underagent misslyckades",
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Underagenten misslyckades: ",
+      { "i": 1, "v": "v" }
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": kontroller misslyckas"
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      ": sammanslagningskonflikter"
+    ],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Återställningen misslyckades: ",
+      { "i": 1, "v": "v" }
+    ],
+    "Done [0617eac733148ea2]": "Klart",
+    "In progress [c3e4862f4e64aab9]": "Pågår",
+    "Waiting for you [051e1521192913bd]": "Väntar på dig",
+    "Stopped [26559414c0a45884]": "Stoppat",
+    "Not started [63cdeb893ce08d9a]": "Inte påbörjat",
+    "Steps": "Steg",
+    "Step {number}, {state}: {text}": "Steg {number}, {state}: {text}",
+    "Collapse status map, {done} of {total} steps done": "Fäll ihop statuskartan, {done} av {total} steg klara",
+    "Expand status map, {done} of {total} steps done": "Fäll ut statuskartan, {done} av {total} steg klara",
+    "Outside the plan": "Utanför planen",
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Stoppad vid steg ", { "i": 1, "v": "v" }],
     "(earlier output left out)": "(tidigare utdata utelämnad)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE sparar en kopia av dina data och öppnas igen som ",
@@ -3042,6 +3609,66 @@
     "Your nv-code branch did not move to this update": "Din gren nv-code flyttades inte till den här uppdateringen"
   },
   "zh": {
+    "Status map": "状态图",
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
+      { "t": "strong", "i": 1, "c": "你：" },
+      "批准 shell 命令"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
+      { "t": "strong", "i": 1, "c": "你：" },
+      "批准文件修改"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
+      { "t": "strong", "i": 1, "c": "你：" },
+      "批准读取文件"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
+      { "t": "strong", "i": 1, "c": "你：" },
+      "批准权限"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
+      { "t": "strong", "i": 1, "c": "你：" },
+      "批准工具请求"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
+      { "t": "strong", "i": 1, "c": "你：" },
+      "回答智能体的问题"
+    ],
+    "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
+      { "t": "strong", "i": 1, "c": "你：" },
+      "审阅拟定的计划"
+    ],
+    "Usage limit reached": "已达用量上限",
+    "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
+      "已达用量上限 · 重置时间 ",
+      { "i": 1, "v": "v" }
+    ],
+    "Run failed": "运行失败",
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["运行失败：", { "i": 1, "v": "v" }],
+    "Subagent failed": "子智能体失败",
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["子智能体失败：", { "i": 1, "v": "v" }],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      "：检查未通过"
+    ],
+    "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
+      "PR #",
+      { "i": 1, "v": "v" },
+      "：合并冲突"
+    ],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["回滚失败：", { "i": 1, "v": "v" }],
+    "Done [0617eac733148ea2]": "已完成",
+    "In progress [c3e4862f4e64aab9]": "进行中",
+    "Waiting for you [051e1521192913bd]": "等待你处理",
+    "Stopped [26559414c0a45884]": "已停止",
+    "Not started [63cdeb893ce08d9a]": "未开始",
+    "Steps": "步骤",
+    "Step {number}, {state}: {text}": "步骤 {number}，{state}：{text}",
+    "Collapse status map, {done} of {total} steps done": "收起状态图，已完成 {done}/{total} 步",
+    "Expand status map, {done} of {total} steps done": "展开状态图，已完成 {done}/{total} 步",
+    "Outside the plan": "计划之外",
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["停在步骤 ", { "i": 1, "v": "v" }],
     "(earlier output left out)": "（更早的输出已省略）",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE 会保存一份数据副本，并以 ",

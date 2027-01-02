@@ -1,0 +1,149 @@
+import type { ThreadOutline } from "@t3tools/client-runtime/state/shell";
+import type { ThreadRuntimeSummary } from "@t3tools/client-runtime/state/shell";
+import { deriveThreadTurnSubagents } from "@t3tools/client-runtime/state/thread-subagents";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { workClock } from "@t3tools/contracts/nv/eta";
+import type { ProviderRequestKind } from "@t3tools/contracts/providerPolicy";
+
+import { findLatestTaskList } from "~/session-logic";
+
+export type StatusMapStepState = "done" | "running" | "waiting" | "stopped" | "pending";
+
+export interface StatusMapStep {
+  readonly id: string;
+  readonly text: string;
+  readonly state: StatusMapStepState;
+}
+
+/** A thread-level fact no step owns, in the order the map lists them. */
+export type StatusMapOutsideItem =
+  | { readonly kind: "approval"; readonly id: string; readonly request: ProviderRequestKind }
+  | { readonly kind: "question"; readonly id: string }
+  | { readonly kind: "plan"; readonly id: string }
+  | { readonly kind: "usageLimit"; readonly id: string; readonly resetAt: string | null }
+  | { readonly kind: "runFailed"; readonly id: string; readonly message: string | null }
+  | {
+      readonly kind: "subagentFailed";
+      readonly id: string;
+      readonly title: string | null;
+      readonly childThreadId: ThreadId | null;
+    }
+  | {
+      readonly kind: "pullRequest";
+      readonly id: string;
+      readonly number: number;
+      readonly url: string;
+      readonly problem: "checks" | "conflicts";
+    }
+  | { readonly kind: "rollbackFailed"; readonly id: string; readonly message: string };
+
+export interface StatusMapModel {
+  readonly steps: ReadonlyArray<StatusMapStep>;
+  readonly done: number;
+  /** The step being worked on, waiting or stopped at; null when none is. */
+  readonly current: StatusMapStep | null;
+  readonly outside: ReadonlyArray<StatusMapOutsideItem>;
+}
+
+export interface StatusMapInput {
+  readonly projection: Pick<
+    ThreadOutline,
+    "runs" | "plans" | "runtimeRequests" | "subagents" | "thread"
+  >;
+  readonly runtime: Pick<
+    ThreadRuntimeSummary,
+    "status" | "lastError" | "lastErrorClass" | "usageLimitResetAt"
+  > | null;
+  readonly hasActionableProposedPlan: boolean;
+}
+
+/** Null while the thread has no step list: the map has nothing of its own to show then. */
+export function deriveStatusMap(input: StatusMapInput): StatusMapModel | null {
+  const { projection } = input;
+  // A draft can hold only the steps an update changes. The whole list follows at once.
+  const plans = projection.plans.filter((plan) => plan.status !== "draft");
+  const shown = findLatestTaskList({ runs: projection.runs, plans });
+  if (shown === null) return null;
+  // The list as stored: `findLatestTaskList` copies it, with running steps turned back to
+  // pending, once its run has ended.
+  const raw = plans.find((plan) => plan.id === shown.id);
+  const list = raw?.kind === "todo_list" ? raw : shown;
+  const ended = list !== shown;
+  const waiting = workClock(projection.runtimeRequests, 0).stoppedAtMs !== null;
+  const steps = list.steps.map((step): StatusMapStep => ({
+    id: step.id,
+    text: step.text,
+    state:
+      step.status === "completed"
+        ? "done"
+        : step.status === "pending"
+          ? "pending"
+          : ended
+            ? "stopped"
+            : waiting
+              ? "waiting"
+              : "running",
+  }));
+  return {
+    steps,
+    done: steps.filter((step) => step.state === "done").length,
+    current: steps.find((step) => step.state !== "done" && step.state !== "pending") ?? null,
+    outside: outsideItems(input),
+  };
+}
+
+function outsideItems({
+  projection,
+  runtime,
+  hasActionableProposedPlan,
+}: StatusMapInput): ReadonlyArray<StatusMapOutsideItem> {
+  const approvals: StatusMapOutsideItem[] = [];
+  const questions: StatusMapOutsideItem[] = [];
+  for (const { id, kind, status } of projection.runtimeRequests) {
+    // The app answers the other two itself.
+    if (status !== "pending" || kind === "dynamic_tool_call" || kind === "auth_refresh") continue;
+    if (kind === "user_input") questions.push({ kind: "question", id });
+    else approvals.push({ kind: "approval", id, request: kind });
+  }
+  const items = [...approvals, ...questions];
+  if (hasActionableProposedPlan) items.push({ kind: "plan", id: "plan" });
+  if (runtime?.status === "failed") {
+    items.push(
+      runtime.lastErrorClass === "usage_limit"
+        ? { kind: "usageLimit", id: "usage", resetAt: runtime.usageLimitResetAt ?? null }
+        : { kind: "runFailed", id: "run", message: runtime.lastError },
+    );
+  }
+  for (const subagent of deriveThreadTurnSubagents(projection)?.subagents ?? []) {
+    if (subagent.status !== "failed") continue;
+    items.push({
+      kind: "subagentFailed",
+      id: subagent.id,
+      title: subagent.title,
+      childThreadId: subagent.childThreadId,
+    });
+  }
+  for (const link of projection.thread.pullRequests ?? []) {
+    const { snapshot, watch } = link;
+    // Without a snapshot nothing says the pull request is still open.
+    if (link.source === "stack-dismissed" || snapshot?.state !== "open") continue;
+    const live = watch?.stoppedAt === undefined ? watch : undefined;
+    const problem =
+      snapshot.checksState === "failing" || (live?.failedChecks.length ?? 0) > 0
+        ? "checks"
+        : snapshot.mergeability === "conflicting" || live?.conflicting === true
+          ? "conflicts"
+          : null;
+    if (problem === null) continue;
+    items.push({
+      kind: "pullRequest",
+      id: `${link.host}/${link.repository}#${link.number}`,
+      number: link.number,
+      url: link.url,
+      problem,
+    });
+  }
+  const rollback = projection.thread.rollbackFailure;
+  if (rollback) items.push({ kind: "rollbackFailed", id: "rollback", message: rollback.message });
+  return items;
+}
