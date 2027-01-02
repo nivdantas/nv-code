@@ -1,5 +1,4 @@
 /** Jumping between the edits and failed steps of the open thread: keys, targets, and who answers. */
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { KeybindingShortcut } from "@t3tools/contracts/keybindings";
 import { resolveEventKeys } from "@t3tools/shared/keybindings";
 import { msg } from "gt-react";
@@ -120,7 +119,6 @@ function jumpForKey(event: KeyboardEvent): TraceJump | null {
 
 interface TraceTimeline {
   readonly root: () => HTMLElement | null;
-  readonly threadRef: () => ScopedThreadRef | null;
   readonly jump: (jump: TraceJump) => void;
 }
 
@@ -150,11 +148,6 @@ function focusedTimeline(): TraceTimeline | undefined {
 
 export function hasTraceTimeline(): boolean {
   return focusedTimeline() !== undefined;
-}
-
-/** The thread of the pane a jump would act on. */
-export function focusedTraceThread(): ScopedThreadRef | null {
-  return focusedTimeline()?.threadRef() ?? null;
 }
 
 export function runTraceJump(jump: TraceJump): void {

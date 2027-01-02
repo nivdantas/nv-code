@@ -1055,7 +1055,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
   );
   const [timelineScrollNode, setTimelineScrollNode] = useState<HTMLElement | null>(null);
   useTraceJumps({
-    threadRef: citationThreadRef,
     timelineEntries,
     toolCallVisibility,
     revealedMessageId,

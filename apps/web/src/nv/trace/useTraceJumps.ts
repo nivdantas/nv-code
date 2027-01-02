@@ -7,7 +7,6 @@ import type {
   RunId,
   RuntimeRequestId,
 } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import { useGT, useMessages } from "gt-react";
 import { useEffect, type Dispatch, type RefObject, type SetStateAction } from "react";
@@ -45,7 +44,6 @@ const SETTLED_FRAMES = 30;
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 export function useTraceJumps(options: {
-  threadRef: ScopedThreadRef | null;
   timelineEntries: ReadonlyArray<TimelineEntry>;
   toolCallVisibility: ToolCallVisibility;
   revealedMessageId: MessageId | null;
@@ -255,13 +253,10 @@ export function useTraceJumps(options: {
     void show(next.entry.entry.id, run.signal).finally(() => run.abort());
   });
 
-  const threadRef = useStableCallback(() => options.threadRef);
-
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- joins the module's window key listener for as long as the timeline is mounted
   useEffect(
-    () =>
-      scrollNode ? registerTraceTimeline({ root: () => scrollNode, threadRef, jump }) : undefined,
-    [scrollNode, threadRef, jump],
+    () => (scrollNode ? registerTraceTimeline({ root: () => scrollNode, jump }) : undefined),
+    [scrollNode, jump],
   );
 }
 
