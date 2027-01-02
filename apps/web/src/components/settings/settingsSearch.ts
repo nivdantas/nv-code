@@ -432,13 +432,6 @@ const SETTINGS_ROWS = [
     searchTerms: [msg("wide full width column layout messages composer monitor")],
   },
   {
-    // NV-CODE: src/nv/tako/PetSettingsRow.tsx.
-    id: "nv-pet",
-    title: msg("Pet"),
-    to: "/settings/appearance",
-    searchTerms: [msg("pets tako hachiware companion octopus cat animation mascot")],
-  },
-  {
     // NV-CODE: src/nv/trace/TraceDensitySettingsRow.tsx.
     id: "nv-trace-density",
     title: msg("Activity density"),
