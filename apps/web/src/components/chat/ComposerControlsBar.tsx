@@ -21,9 +21,9 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
 import type { Ref } from "react";
 import { cn } from "~/lib/utils";
-import { EffortMeter } from "~/nv/effort/EffortMeter";
+import { EffortMenu } from "~/nv/effort/EffortMenu";
 import { EffortReadout, type EffortReadoutHandle } from "~/nv/effort/EffortReadout";
-import { fitsEffortMeter, resolveEffortScale } from "~/nv/effort/effortScale";
+import { resolveEffortScale } from "~/nv/effort/effortScale";
 import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -173,10 +173,9 @@ export function ComposerControlsBar(props: {
         picked: { instanceId: selectedInstanceId, model: selectedModel },
       }
     : null;
-  const showsEffortBars = props.effortDisplay === "bars";
-  const hasEffortMeter =
-    showsEffortBars && !composerControlsCollapsed && fitsEffortMeter(effortScale);
-  const effortMeterHidden = hasEffortMeter && measuredHiddenBlockCount > 0;
+  const hasEffortMenu = !composerControlsCollapsed && effortScale !== null;
+  const effortMenuHidden = hasEffortMenu && measuredHiddenBlockCount > 0;
+  const effortMenuShown = hasEffortMenu && !effortMenuHidden;
   const {
     accessDisplay,
     showModeBlock,
@@ -187,8 +186,8 @@ export function ComposerControlsBar(props: {
   } = resolveComposerControlsOwnership({
     matchesDefault: (accessMatchesDefault && !props.inTray) || props.permissionsShownInStrip,
     collapsed: composerControlsCollapsed,
-    // The effort meter is the first block, so it is the first to go.
-    measuredHiddenBlockCount: measuredHiddenBlockCount - (effortMeterHidden ? 1 : 0),
+    // The effort word is the first block, so it is the first to go.
+    measuredHiddenBlockCount: measuredHiddenBlockCount - (effortMenuHidden ? 1 : 0),
   });
   const controlSize = composerControlsCollapsed || props.inTray ? "xs" : "sm";
   const effort = describeComposerEffort(
@@ -196,7 +195,7 @@ export function ComposerControlsBar(props: {
     props.effortDisplay,
     controlSize,
     m,
-    hasEffortMeter && !effortMeterHidden,
+    effortMenuShown,
   );
   const modeBlockDefs = showModeBlock
     ? [
@@ -217,17 +216,20 @@ export function ComposerControlsBar(props: {
       ]
     : [];
   const restingBlockDefs =
-    hasEffortMeter && traitsInput
+    hasEffortMenu && traitsInput
       ? [
           {
             id: "effort",
             content: (
-              <EffortMeter
+              <EffortMenu
                 traits={traitsInput}
                 scale={effortScale}
                 turn={effortTurn}
+                oneMessage={null}
+                display={props.effortDisplay}
                 size={controlSize}
                 disabled={providerCatalogPending || isSendBusy}
+                hidden={composerControlsHidden || effortMenuHidden}
                 keybindings={keybindings}
               />
             ),
@@ -273,9 +275,13 @@ export function ComposerControlsBar(props: {
       )}
       triggerSuffix={effort.suffix}
       triggerDetail={effort.detail}
-      triggerShortcuts={
-        pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
-      }
+      // The effort word answers composer.effort while it shows; else the picker's column does.
+      triggerShortcuts={[
+        effortMenuShown ? null : "composer.effort",
+        pickerOwnsModeShortcut ? "composer.mode" : null,
+      ]
+        .filter(Boolean)
+        .join(" ")}
       effortColumn={<ComposerEffortColumn traits={traitsInput} />}
       footer={
         <ComposerPickerFooter
@@ -325,7 +331,6 @@ export function ComposerControlsBar(props: {
         ref={effortReadoutRef}
         scale={effortScale}
         turn={effortTurn}
-        bars={showsEffortBars}
       />
 
       <>

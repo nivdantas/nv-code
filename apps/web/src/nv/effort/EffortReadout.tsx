@@ -1,16 +1,11 @@
+import { isAgentChosenLevel } from "@t3tools/client-runtime/nv/reasoning-levels";
 import { useGT, useMessages } from "gt-react";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 import { type ReasoningTraitStep, ULTRATHINK_IN_BODY_NOTE } from "~/components/chat/TraitsPicker";
 import { Tooltip, TooltipPopup } from "~/components/ui/tooltip";
 
-import { EffortBar } from "./EffortBar";
-import {
-  type EffortRunningTurn,
-  type EffortScale,
-  fitsEffortMeter,
-  resolveEffortTiming,
-} from "./effortScale";
+import { type EffortRunningTurn, type EffortScale, resolveEffortTiming } from "./effortScale";
 
 const READOUT_MS = 1600;
 
@@ -23,12 +18,10 @@ export function EffortReadout({
   ref,
   scale,
   turn,
-  bars,
 }: {
   ref: Ref<EffortReadoutHandle>;
   scale: EffortScale | null;
   turn: EffortRunningTurn | null;
-  bars: boolean;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -55,15 +48,17 @@ export function EffortReadout({
         : null;
   const timing =
     scale && status === "changed" ? resolveEffortTiming(turn, scale, scale.value) : null;
+  // A level the agent picks itself is not a step on the scale.
+  const ranked = scale?.levels.filter((level) => !isAgentChosenLevel(level.id)) ?? [];
   const detail =
     timing === "now"
       ? gt`Applies now`
       : timing === "next-turn"
         ? gt`Applies next turn`
         : status === "limit" && scale?.control.type === "select"
-          ? scale.filled === scale.levels.length
+          ? scale.value === ranked.at(-1)?.id || scale.value === "ultrathink"
             ? gt`Highest level`
-            : scale.index === 0
+            : scale.value === ranked[0]?.id
               ? gt`Lowest level`
               : null
           : null;
@@ -82,18 +77,6 @@ export function EffortReadout({
         >
           {problem ?? (
             <div className="flex items-center gap-2">
-              {bars && fitsEffortMeter(scale) ? (
-                <span className="flex h-3.75 items-end gap-0.75">
-                  {scale.levels.map((level, index) => (
-                    <EffortBar
-                      key={level.id}
-                      index={index}
-                      count={scale.levels.length}
-                      filled={index < scale.filled}
-                    />
-                  ))}
-                </span>
-              ) : null}
               <span className="font-medium">{scale?.label}</span>
               {detail ? <span className="text-muted-foreground">{detail}</span> : null}
             </div>

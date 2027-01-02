@@ -16,7 +16,7 @@ In the command palette on web and desktop, `mod+c` copies the highlighted thread
 
 Set **Settings → Chat → Send shortcut** for Enter. Shift+Enter inserts a newline. See [queueing and steering](./composer.md#send-while-the-agent-is-working).
 
-`mod+alt+down` and `mod+alt+up` lower and raise effort without opening the picker. So do `ctrl+shift+,` and `ctrl+shift+.`, including on macOS. `mod+shift+e` opens it. On NV-CODE, set **Settings → Appearance → Effort display** to **Bars** to also change the level by clicking bars beside the model name.
+`mod+alt+down` and `mod+alt+up` lower and raise effort without opening the picker. So do `ctrl+shift+,` and `ctrl+shift+.`, including on macOS. `mod+shift+e` opens it. On NV-CODE, the effort word beside the model name opens a list of the levels: press it, slide to a level and let go, or click it and then a level. `mod+shift+e` opens that list, or the picker when the row has no room for the word.
 
 ## Agent trace jumps (web and desktop)
 

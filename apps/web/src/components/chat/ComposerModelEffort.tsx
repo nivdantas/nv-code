@@ -91,7 +91,7 @@ export function describeComposerEffort(
   effortDisplay: EffortDisplay,
   size: ComposerControlSize,
   resolve: MessageResolver = mSource,
-  /** The effort meter beside the trigger already names the level and draws its bars. */
+  /** The effort menu's button beside the trigger already shows the level. */
   effortShownBeside = false,
 ): { suffix: ReactNode; detail: string | null } {
   if (!traits) return { suffix: null, detail: null };
