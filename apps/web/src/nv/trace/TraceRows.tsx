@@ -92,7 +92,8 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
     handover: ctx.workGroupViewState,
     labelKey: status ?? (working ? "working" : "thinking"),
     value: { status, working },
-    urgent: !live,
+    // The preview is the answer being written, so it keeps up with the words.
+    urgent: !live || (status !== null && status === liveAnswerPreview),
   }).value;
   if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
   const specialLabel = shown.status;

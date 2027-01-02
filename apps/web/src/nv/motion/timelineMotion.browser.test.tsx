@@ -11,6 +11,7 @@ import { ScrollToEndButton } from "~/components/chat/TimelineOverlays";
 import { useTimelineFollow } from "~/components/chat/useTimelineFollow";
 import { render, type Screen } from "../../../test/render";
 import { createRowGlide } from "./rowGlide";
+import { createTimelineMotion } from "./timelineMotion";
 import { publishTimelineStatus } from "./timelineStatus";
 
 type TimelineProps = ComponentProps<typeof MessagesTimeline>;
@@ -36,6 +37,14 @@ function message(id: string, text: string, role: "user" | "assistant" = "user"):
       streaming: role === "assistant",
     },
   };
+}
+
+/** A row as the virtual list places it. */
+function row(id: string, top: number) {
+  const box = document.createElement("div");
+  box.style.cssText = `position:absolute;contain:paint;top:${top}px`;
+  box.innerHTML = `<div data-timeline-row-id="${id}" style="height:30px">${id}</div>`;
+  return box;
 }
 
 const conversation = (id: string, reply: string, turns = 0): Entry[] => [
@@ -251,12 +260,6 @@ describe("timeline motion", () => {
   it("glides a row another one pushes, and fades in the new one", () => {
     const scroller = document.createElement("div");
     scroller.style.cssText = "position:relative;height:300px;width:300px;overflow:auto";
-    const row = (id: string, top: number) => {
-      const box = document.createElement("div");
-      box.style.cssText = `position:absolute;contain:paint;top:${top}px`;
-      box.innerHTML = `<div data-timeline-row-id="${id}" style="height:30px">${id}</div>`;
-      return box;
-    };
     const [first, second] = [row("a", 0), row("b", 30)];
     scroller.append(first, second);
     document.body.append(scroller);
@@ -282,6 +285,41 @@ describe("timeline motion", () => {
     expect(
       Math.round(second.getBoundingClientRect().top - scroller.getBoundingClientRect().top),
     ).toBe(30);
+  });
+
+  it("knows an old row from a new one in a window that opened later", async () => {
+    using _clock = vi.spyOn(performance, "now").mockReturnValue(100_000);
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    using _frame = { [Symbol.dispose]: () => frame.remove() };
+    const scroller = document.createElement("div");
+    scroller.style.cssText = "position:relative;height:100px;overflow:auto";
+    scroller.append(row("first", 0));
+    frame.contentDocument!.body.append(scroller);
+
+    const arrivals = new Map([
+      ["old", 97_500],
+      ["new", 100_000],
+    ]);
+    const motion = createTimelineMotion(
+      scroller,
+      {
+        scrollNode: scroller,
+        subscribe: () => () => {},
+        navigate: () => {},
+        holdProgrammaticScroll: () => () => {},
+        followReleased: () => {},
+        onFollowReleased: () => () => {},
+      },
+      () => ({ following: false, suspended: false, arrivedAt: (id) => arrivals.get(id) }),
+    );
+    using _motion = { [Symbol.dispose]: () => motion.dispose() };
+    motion.setBusy(true);
+    const [old, fresh] = [row("old", 30), row("new", 60)];
+    scroller.append(old, fresh);
+
+    await vi.waitFor(() => expect(fresh.getAnimations().map(({ id }) => id)).toEqual(["nv-enter"]));
+    expect(old.getAnimations()).toEqual([]);
   });
 
   it("shows the agent at work and the queue on the round button of its own column", async () => {

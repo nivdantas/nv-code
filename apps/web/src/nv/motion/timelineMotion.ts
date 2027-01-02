@@ -34,7 +34,8 @@ export function createTimelineMotion(
   function observe() {
     const isNew = (rowId: string) => {
       const at = readState().arrivedAt(rowId);
-      return !doc.hidden && at !== undefined && view.performance.now() - at < NEW_ROW_MS;
+      // Not the view's clock: a popped-out window's starts when it opens.
+      return !doc.hidden && at !== undefined && performance.now() - at < NEW_ROW_MS;
     };
     const glide = createRowGlide(scroller, { allowed: () => !readState().suspended, isNew });
     const follow = createSmoothFollow(
