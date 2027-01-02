@@ -2,346 +2,100 @@ import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type { VcsRef } from "@t3tools/contracts/git";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  findAgentWorktree,
-  parseWorktreeOperations,
-  selectHasPendingBackgroundTurnItems,
-  selectTurnWorktreeCommands,
-} from "./agentWorktree.logic";
+import { findAgentWorktree, selectWorktreeAdds } from "./agentWorktree.logic";
 
-const PROJECT_CWD = "/code/nv-code";
+const PROJECT = "/code/nv-code";
 
-const makeRef = (name: string, worktreePath: string | null, isRemote = false): VcsRef => ({
+const ref = (name: string, worktreePath: string | null): VcsRef => ({
   name,
   worktreePath,
-  isRemote,
-  current: worktreePath === PROJECT_CWD,
+  current: worktreePath === PROJECT,
   isDefault: name === "main",
 });
 
-const DEFAULT_REFS: ReadonlyArray<VcsRef> = [
-  makeRef("main", PROJECT_CWD),
-  makeRef("feature/sms", `${PROJECT_CWD}/.wt/sms`),
-  makeRef("feature/quoted", "/code/my worktree"),
+const SMS = { branch: "feature/sms", worktreePath: `${PROJECT}/.wt/sms` };
+const QUOTED = { branch: "feature/quoted", worktreePath: "/code/my worktree" };
+const REFS = [
+  ref("main", PROJECT),
+  ref(SMS.branch, SMS.worktreePath),
+  ref(QUOTED.branch, QUOTED.worktreePath),
 ];
 
-interface CommandSpec {
+interface Command {
   readonly input: string;
-  readonly runId?: string;
-  readonly ordinal?: number;
+  readonly turn?: number;
   readonly status?: string;
   readonly exitCode?: number;
-  readonly outputIndicatesFailure?: boolean;
-  readonly parentItemId?: string | null;
-  readonly nodeId?: string | null;
-  readonly providerThreadId?: string | null;
+  readonly parentItemId?: string;
+  readonly providerThreadId?: string;
 }
 
-function makeStructure(input: {
-  readonly runs?: ReadonlyArray<{
-    readonly id: string;
-    readonly ordinal: number;
-    readonly status: string;
-  }>;
-  readonly commands?: ReadonlyArray<CommandSpec>;
-  readonly nodes?: ReadonlyArray<{
-    readonly id: string;
-    readonly parentNodeId: string | null;
-    readonly kind: string;
-  }>;
-  readonly subagents?: ReadonlyArray<{ readonly providerThreadId: string | null }>;
-  readonly activeProviderThreadId?: string | null;
-}): ThreadStructure {
-  const runs = input.runs ?? [{ id: "run-1", ordinal: 1, status: "completed" }];
-  const turnItems = (input.commands ?? []).map((command, index) => ({
-    id: `item-${index}`,
-    type: "command_execution",
-    runId: command.runId ?? runs.at(-1)?.id ?? "run-1",
-    ordinal: command.ordinal ?? index,
-    status: command.status ?? "completed",
-    input: command.input,
-    parentItemId: command.parentItemId ?? null,
-    nodeId: command.nodeId ?? null,
-    providerThreadId: command.providerThreadId ?? null,
-    ...(command.exitCode !== undefined ? { exitCode: command.exitCode } : {}),
-    ...(command.outputIndicatesFailure !== undefined
-      ? { outputIndicatesFailure: command.outputIndicatesFailure }
-      : {}),
-  }));
-  return {
-    thread: { activeProviderThreadId: input.activeProviderThreadId ?? "pt-main" },
-    runs,
-    nodes: input.nodes ?? [],
-    subagents: input.subagents ?? [],
-    turnItems,
+function find(
+  commands: ReadonlyArray<string | Command>,
+  options: { readonly turns?: number; readonly dismissed?: string } = {},
+) {
+  const structure = {
+    thread: { activeProviderThreadId: "main" },
+    runs: Array.from({ length: options.turns ?? 1 }, (_, index) => ({
+      id: `run-${index + 1}`,
+      ordinal: index + 1,
+      status: "completed",
+    })),
+    subagents: [{ providerThreadId: "subagent" }],
+    turnItems: commands
+      .map((command) => (typeof command === "string" ? { input: command } : command))
+      .map(({ turn = 1, ...command }: Command) => ({
+        type: "command_execution",
+        status: "completed",
+        runId: `run-${turn}`,
+        parentItemId: null,
+        providerThreadId: "main",
+        ...command,
+      })),
   } as unknown as ThreadStructure;
+  return findAgentWorktree({
+    adds: selectWorktreeAdds(structure),
+    refs: REFS,
+    projectCwd: PROJECT,
+    isDismissed: (worktreePath) => worktreePath === options.dismissed,
+  });
 }
 
-const find = (
-  commands: ReadonlyArray<string | CommandSpec>,
-  options?: {
-    refs?: ReadonlyArray<VcsRef>;
-    dismissed?: ReadonlyArray<string>;
-    projectCwd?: string;
-    projectCheckoutRoot?: string;
-  },
-) => {
-  const structure = makeStructure({
-    commands: commands.map((entry) => (typeof entry === "string" ? { input: entry } : entry)),
-  });
-  return findAgentWorktree({
-    turnCommands: selectTurnWorktreeCommands(structure),
-    refs: options?.refs ?? DEFAULT_REFS,
-    projectCwd: options?.projectCwd ?? PROJECT_CWD,
-    projectCheckoutRoot: options?.projectCheckoutRoot,
-    isDismissed: (worktreePath) => options?.dismissed?.includes(worktreePath) ?? false,
-  });
-};
-
-describe("parseWorktreeOperations", () => {
-  it("parses -b, quoting, redirections, and line continuations", () => {
-    expect(
-      parseWorktreeOperations(
-        `git worktree add --no-track -b feature/quoted "../my worktree" origin/main 2>&1`,
-        PROJECT_CWD,
-      ),
-    ).toEqual([
-      {
-        kind: "add",
-        gitCwd: PROJECT_CWD,
-        resolvedPath: "/code/my worktree",
-        pathSuffix: null,
-        branch: "feature/quoted",
-      },
-    ]);
-
-    expect(
-      parseWorktreeOperations(
-        `git worktree add \\\n  -b feature/sms '.wt/sms' main && git status`,
-        PROJECT_CWD,
-      ),
-    ).toEqual([
-      {
-        kind: "add",
-        gitCwd: PROJECT_CWD,
-        resolvedPath: `${PROJECT_CWD}/.wt/sms`,
-        pathSuffix: null,
-        branch: "feature/sms",
-      },
-    ]);
+describe("the worktree an agent makes in its shell", () => {
+  it.each([
+    ["git worktree add .wt/sms -b feature/sms", SMS],
+    ["cd apps/web && git worktree add ../../.wt/sms -b feature/sms 2>&1", SMS],
+    ["git -C /code/nv-code worktree add \\\n  /code/nv-code/.wt/sms feature/sms", SMS],
+    ['git worktree add "$REPO/.wt/sms" feature/sms', SMS],
+    ['git worktree add -b feature/sms "$DIR"', SMS],
+    ['git worktree add --no-track -b feature/quoted "../my worktree" origin/main', QUOTED],
+  ])("is found from %s", (command, worktree) => {
+    expect(find([command])).toEqual(worktree);
   });
 
-  it("tracks cd x && git worktree add and relative paths", () => {
-    expect(
-      parseWorktreeOperations(
-        `cd apps/web && git worktree add ../../.wt/sms -b feature/sms`,
-        PROJECT_CWD,
-      ),
-    ).toEqual([
-      {
-        kind: "add",
-        gitCwd: `${PROJECT_CWD}/apps/web`,
-        resolvedPath: `${PROJECT_CWD}/.wt/sms`,
-        pathSuffix: null,
-        branch: "feature/sms",
-      },
-    ]);
+  it.each([
+    ["a failed command", { input: "git worktree add .wt/sms", status: "failed" }],
+    ["a refused command", { input: "git worktree add .wt/sms", exitCode: 128 }],
+    ["a subagent", { input: "git worktree add .wt/sms", providerThreadId: "subagent" }],
+    ["a nested command", { input: "git worktree add .wt/sms", parentItemId: "agent" }],
+    ["a folder Git no longer lists", { input: "git worktree add .wt/gone -b gone" }],
+    ["another repository", { input: "git -C /other worktree add ../wt -b feature/sms" }],
+  ])("is not taken from %s", (_case, command) => {
+    expect(find([command])).toBeNull();
   });
 
-  it("resolves git -C relative and absolute paths", () => {
-    expect(
-      parseWorktreeOperations(
-        `git -C apps/web worktree add ../../.wt/sms feature/sms`,
-        PROJECT_CWD,
-      ),
-    ).toEqual([
-      {
-        kind: "add",
-        gitCwd: `${PROJECT_CWD}/apps/web`,
-        resolvedPath: `${PROJECT_CWD}/.wt/sms`,
-        pathSuffix: null,
-        branch: "feature/sms",
-      },
-    ]);
-
-    expect(
-      parseWorktreeOperations(`git -C /other/repo worktree add ../wt-other -b feat`, PROJECT_CWD),
-    ).toEqual([
-      {
-        kind: "add",
-        gitCwd: "/other/repo",
-        resolvedPath: "/other/wt-other",
-        pathSuffix: null,
-        branch: "feat",
-      },
-    ]);
+  it("is none when the turn leaves several, or when the user left it", () => {
+    const sms = "git worktree add .wt/sms -b feature/sms";
+    expect(find([sms, 'git worktree add "../my worktree"'])).toBeNull();
+    expect(find([sms], { dismissed: SMS.worktreePath })).toBeNull();
   });
 
-  it("handles shell variables as dynamic suffix fallback", () => {
+  it("holds over the next few turns, and the latest turn that made one wins", () => {
+    const first = { input: "git worktree add .wt/sms", turn: 1 };
+    expect(find([first], { turns: 3 })).toEqual(SMS);
+    expect(find([first], { turns: 9 })).toBeNull();
     expect(
-      parseWorktreeOperations(
-        `git -C "$REPO" worktree add "$REPO/.wt/sms" feature/sms`,
-        PROJECT_CWD,
-      ),
-    ).toEqual([
-      {
-        kind: "add",
-        gitCwd: null,
-        resolvedPath: null,
-        pathSuffix: ".wt/sms",
-        branch: "feature/sms",
-      },
-    ]);
-  });
-});
-
-describe("selectTurnWorktreeCommands", () => {
-  it("ignores failed commands, non-zero exit codes, and earlier turns", () => {
-    const structure = makeStructure({
-      runs: [
-        { id: "run-1", ordinal: 1, status: "completed" },
-        { id: "run-2", ordinal: 2, status: "completed" },
-      ],
-      commands: [
-        { runId: "run-1", input: "git worktree add .wt/old -b old" },
-        { runId: "run-2", input: "git worktree add .wt/failed-status -b a", status: "failed" },
-        { runId: "run-2", input: "git worktree add .wt/nonzero -b b", exitCode: 128 },
-        {
-          runId: "run-2",
-          input: "git worktree add .wt/bad-output -b c",
-          outputIndicatesFailure: true,
-        },
-        { runId: "run-2", input: "git worktree add .wt/sms -b feature/sms", exitCode: 0 },
-      ],
-    });
-    expect(
-      findAgentWorktree({
-        turnCommands: selectTurnWorktreeCommands(structure),
-        refs: [...DEFAULT_REFS, makeRef("old", `${PROJECT_CWD}/.wt/old`)],
-        projectCwd: PROJECT_CWD,
-        isDismissed: () => false,
-      }),
-    ).toEqual({ branch: "feature/sms", worktreePath: `${PROJECT_CWD}/.wt/sms` });
-  });
-
-  it("ignores commands executed by subagents", () => {
-    const structure = makeStructure({
-      nodes: [
-        { id: "root", parentNodeId: null, kind: "root_turn" },
-        { id: "sub-node", parentNodeId: "root", kind: "subagent" },
-        { id: "sub-tool", parentNodeId: "sub-node", kind: "tool_call" },
-      ],
-      subagents: [{ providerThreadId: "pt-subagent" }],
-      commands: [
-        { input: "git worktree add .wt/sms -b feature/sms", parentItemId: "parent-subagent-item" },
-        { input: "git worktree add .wt/sms -b feature/sms", nodeId: "sub-tool" },
-        { input: "git worktree add .wt/sms -b feature/sms", providerThreadId: "pt-subagent" },
-      ],
-    });
-    expect(selectTurnWorktreeCommands(structure)).toBe("");
-  });
-});
-
-describe("findAgentWorktree", () => {
-  it("matches a worktree created via quoting, -b, cd x &&, git -C, and relative paths", () => {
-    expect(find([`git worktree add -b feature/quoted "../my worktree" origin/main`])).toEqual({
-      branch: "feature/quoted",
-      worktreePath: "/code/my worktree",
-    });
-    expect(find([`cd packages && git worktree add ../.wt/sms -b feature/sms`])).toEqual({
-      branch: "feature/sms",
-      worktreePath: `${PROJECT_CWD}/.wt/sms`,
-    });
-    expect(find([`git -C apps/web worktree add ../../.wt/sms -b feature/sms`])).toEqual({
-      branch: "feature/sms",
-      worktreePath: `${PROJECT_CWD}/.wt/sms`,
-    });
-  });
-
-  it("returns null when the command failed", () => {
-    expect(
-      find([{ input: "git worktree add .wt/sms -b feature/sms", status: "failed" }]),
-    ).toBeNull();
-    expect(find([{ input: "git worktree add .wt/sms -b feature/sms", exitCode: 1 }])).toBeNull();
-  });
-
-  it("returns null when the worktree was removed in the same turn", () => {
-    expect(
-      find(["git worktree add .wt/sms -b feature/sms", "git worktree remove --force .wt/sms"]),
-    ).toBeNull();
-
-    // Also returns null when removed inside the same chained command.
-    expect(
-      find(["git worktree add .wt/sms -b feature/sms && git worktree remove .wt/sms"]),
-    ).toBeNull();
-
-    // And returns null when Git no longer lists the worktree (e.g. rm -rf && git worktree prune).
-    expect(
-      find(["git worktree add .wt/gone -b gone"], {
-        refs: [makeRef("main", PROJECT_CWD)],
-      }),
-    ).toBeNull();
-  });
-
-  it("ignores worktrees created in another repository via cd or git -C", () => {
-    expect(find([`cd /other/repo && git worktree add ../wt -b feature/sms`])).toBeNull();
-    expect(find([`git -C /other/repo worktree add ../wt -b feature/sms`])).toBeNull();
-  });
-
-  it("requires exactly one surviving worktree made in the turn", () => {
-    expect(
-      find([
-        "git worktree add .wt/sms -b feature/sms",
-        'git worktree add "../my worktree" -b feature/quoted',
-      ]),
-    ).toBeNull();
-
-    // If one of the two was removed in the same turn, the sole survivor is matched.
-    expect(
-      find([
-        "git worktree add .wt/sms -b feature/sms",
-        'git worktree add "../my worktree" -b feature/quoted',
-        'git worktree remove "../my worktree"',
-      ]),
-    ).toEqual({ branch: "feature/sms", worktreePath: `${PROJECT_CWD}/.wt/sms` });
-  });
-
-  it("never re-attaches a dismissed worktree", () => {
-    expect(
-      find(["git worktree add .wt/sms -b feature/sms"], {
-        dismissed: [`${PROJECT_CWD}/.wt/sms`],
-      }),
-    ).toBeNull();
-  });
-
-  it("matches symlinked macOS checkout roots (e.g. /tmp vs /private/tmp)", () => {
-    expect(
-      find(["git worktree add .wt/sms -b feature/sms"], {
-        projectCwd: "/tmp/nv-code",
-        projectCheckoutRoot: "/private/tmp/nv-code",
-        refs: [
-          makeRef("main", "/private/tmp/nv-code"),
-          makeRef("feature/sms", "/private/tmp/nv-code/.wt/sms"),
-        ],
-      }),
-    ).toEqual({
-      branch: "feature/sms",
-      worktreePath: "/private/tmp/nv-code/.wt/sms",
-    });
-  });
-});
-
-describe("selectHasPendingBackgroundTurnItems", () => {
-  it("detects running background commands and ignores completed items", () => {
-    expect(
-      selectHasPendingBackgroundTurnItems(
-        makeStructure({ commands: [{ input: "npm run dev", status: "running" }] }),
-      ),
-    ).toBe(true);
-    expect(
-      selectHasPendingBackgroundTurnItems(
-        makeStructure({ commands: [{ input: "git worktree add .wt/sms", status: "completed" }] }),
-      ),
-    ).toBe(false);
+      find([first, { input: 'git worktree add "../my worktree"', turn: 2 }], { turns: 3 }),
+    ).toEqual(QUOTED);
   });
 });

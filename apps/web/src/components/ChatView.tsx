@@ -4157,11 +4157,9 @@ export default function ChatView(props: ChatViewProps) {
         : null,
     projectCwd: activeProjectCwd,
     runtime: activeRuntime,
-    hasBackgroundWork:
+    hasPendingWork:
       pendingBackgroundTasks.length > 0 ||
       hasQueuedTurns ||
-      activePendingApproval !== null ||
-      pendingUserInputs.length > 0 ||
       (activeThreadShell?.runningSubagentCount ?? 0) > 0 ||
       activeThreadShell?.blockedOnThreadWait === true,
   });

@@ -1,8 +1,5 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import {
-  threadRuntimeIsActive,
-  type ThreadStructureRuntime,
-} from "@t3tools/client-runtime/state/shell";
+import type { ThreadStructureRuntime } from "@t3tools/client-runtime/state/shell";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useEffect } from "react";
 import { create } from "zustand";
@@ -15,56 +12,25 @@ import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { vcsEnvironment } from "../../state/vcs";
-import {
-  findAgentWorktree,
-  selectHasPendingBackgroundTurnItems,
-  selectTurnWorktreeCommands,
-} from "./agentWorktree.logic";
+import { findAgentWorktree, selectWorktreeAdds } from "./agentWorktree.logic";
 
-const MAX_DISMISSED_ENTRIES = 100;
+const MAX_DISMISSED = 100;
 
-interface AgentWorktreeFollowState {
-  /** Worktree created by the agent, shown under the composer before attachment. */
+interface AgentWorktreeState {
+  /** The worktree the agent works in, by thread, until the thread itself is moved there. */
   readonly displayedByThread: Readonly<Record<string, string>>;
-  /** Persisted `threadKey|worktreePath` keys already attached or manually dismissed. */
+  /** Worktrees already attached, or left by picking another branch: going back must stick. */
   readonly dismissed: ReadonlyArray<string>;
-  /** Latest turn run id observed with worktree commands, per thread. */
-  readonly latestRunIdByThread: Readonly<Record<string, string>>;
-  /** Run ids during which the user picked a branch/folder before refs loaded. */
-  readonly dismissedRunsByThread: Readonly<Record<string, string>>;
-  /** Incremented whenever the user picks a branch/folder so in-flight reads do not override it. */
-  readonly userPickVersionByThread: Readonly<Record<string, number>>;
 }
 
-const useAgentWorktreeStore = create<AgentWorktreeFollowState>()(
-  persist(
-    (): AgentWorktreeFollowState => ({
-      displayedByThread: {},
-      dismissed: [],
-      latestRunIdByThread: {},
-      dismissedRunsByThread: {},
-      userPickVersionByThread: {},
-    }),
-    {
-      name: "nv:agent-worktree-follow",
-      partialize: ({ dismissed }) => ({ dismissed }),
-    },
-  ),
+const useAgentWorktreeStore = create<AgentWorktreeState>()(
+  persist((): AgentWorktreeState => ({ displayedByThread: {}, dismissed: [] }), {
+    name: "nv:agent-worktree-follow",
+    partialize: ({ dismissed }) => ({ dismissed }),
+  }),
 );
 
-function extractRunIdFromTurnCommands(turnCommands: string): string | null {
-  if (turnCommands === "") return null;
-  try {
-    const parsed: unknown = JSON.parse(turnCommands);
-    return Array.isArray(parsed) && typeof parsed[0] === "string" ? parsed[0] : null;
-  } catch {
-    return null;
-  }
-}
-
-const dismissedKey = (threadKey: string, worktreePath: string) => `${threadKey}|${worktreePath}`;
-
-function setDisplayedWorktree(threadKey: string, worktreePath: string | null) {
+function display(threadKey: string, worktreePath: string | null) {
   const { displayedByThread } = useAgentWorktreeStore.getState();
   if ((displayedByThread[threadKey] ?? null) === worktreePath) return;
   const { [threadKey]: _previous, ...rest } = displayedByThread;
@@ -73,40 +39,22 @@ function setDisplayedWorktree(threadKey: string, worktreePath: string | null) {
   });
 }
 
-function recordDismissedWorktree(threadKey: string, worktreePath: string) {
-  const key = dismissedKey(threadKey, worktreePath);
+const dismissedKey = (threadKey: string, worktreePath: string) => `${threadKey}|${worktreePath}`;
+
+function dismiss(threadKey: string, worktreePath: string) {
   const { dismissed } = useAgentWorktreeStore.getState();
-  if (dismissed.includes(key)) return;
   useAgentWorktreeStore.setState({
-    dismissed: [...dismissed, key].slice(-MAX_DISMISSED_ENTRIES),
+    dismissed: [...dismissed, dismissedKey(threadKey, worktreePath)].slice(-MAX_DISMISSED),
   });
 }
 
-/** A user-chosen branch or folder wins and prevents re-attaching the same agent worktree. */
+/** A branch picked by hand wins over the worktree being followed. */
 export function dismissAgentWorktree(threadRef: ScopedThreadRef) {
   const threadKey = scopedThreadKey(threadRef);
-  const state = useAgentWorktreeStore.getState();
-  const displayed = state.displayedByThread[threadKey];
-  if (displayed !== undefined) {
-    recordDismissedWorktree(threadKey, displayed);
-    setDisplayedWorktree(threadKey, null);
-  }
-  const latestRunId = state.latestRunIdByThread[threadKey];
-  const latest = useAgentWorktreeStore.getState();
-  useAgentWorktreeStore.setState({
-    ...(latestRunId !== undefined
-      ? {
-          dismissedRunsByThread: {
-            ...latest.dismissedRunsByThread,
-            [threadKey]: latestRunId,
-          },
-        }
-      : {}),
-    userPickVersionByThread: {
-      ...latest.userPickVersionByThread,
-      [threadKey]: (latest.userPickVersionByThread[threadKey] ?? 0) + 1,
-    },
-  });
+  const worktreePath = useAgentWorktreeStore.getState().displayedByThread[threadKey];
+  if (worktreePath === undefined) return;
+  dismiss(threadKey, worktreePath);
+  display(threadKey, null);
 }
 
 export function useDisplayedAgentWorktree(threadRef: ScopedThreadRef): string | null {
@@ -115,126 +63,63 @@ export function useDisplayedAgentWorktree(threadRef: ScopedThreadRef): string | 
 }
 
 /**
- * Follows a single worktree the main agent creates via `git worktree add` during a turn:
- * displays it in the branch toolbar while the turn runs, then attaches the thread through
- * `thread.metadata.update` once the turn and all background work have finished.
+ * Follows the worktree the agent makes in its shell: shown at once, then saved on the thread when
+ * the turn and its background work end, because moving a thread restarts its provider session.
  */
 export function useAgentWorktreeFollow(input: {
   readonly threadRef: ScopedThreadRef;
-  /** `null` when ineligible (draft, already in a worktree, captain, subagent, read-only, non-git). */
+  /** `null` when there is nothing to follow: a draft, a thread in a worktree, a captain. */
   readonly detailRef: ScopedThreadRef | null;
   readonly projectCwd: string | null;
-  readonly projectCheckoutRoot?: string | undefined;
   readonly runtime: ThreadStructureRuntime | null;
-  readonly hasBackgroundWork: boolean;
+  readonly hasPendingWork: boolean;
 }): void {
-  const { threadRef, detailRef, projectCwd, projectCheckoutRoot, runtime, hasBackgroundWork } =
-    input;
+  const { threadRef, detailRef, projectCwd, runtime, hasPendingWork } = input;
   const { environmentId, threadId } = threadRef;
   const threadKey = scopedThreadKey(threadRef);
-  const turnCommands = useThreadStructureValue(detailRef, selectTurnWorktreeCommands);
-  const hasPendingTurnItems = useThreadStructureValue(
-    detailRef,
-    selectHasPendingBackgroundTurnItems,
-  );
+  const adds = useThreadStructureValue(detailRef, selectWorktreeAdds);
   const readRefs = useAtomCommand(vcsEnvironment.readRefs, { reportFailure: false });
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
     reportFailure: false,
   });
-
-  const turnBlocked = isWorktreeChangeBlocked({
-    runtime,
-    currentWorktreePath: null,
-    nextWorktreePath: "",
-  });
   const canAttach =
-    !turnBlocked && !threadRuntimeIsActive(runtime) && !hasBackgroundWork && !hasPendingTurnItems;
+    !hasPendingWork &&
+    !isWorktreeChangeBlocked({ runtime, currentWorktreePath: null, nextWorktreePath: "" });
 
-  const sync = useStableCallback(async (shouldAttach: boolean, isStale: () => boolean) => {
+  const follow = useStableCallback(async (attach: boolean, isStale: () => boolean) => {
     if (projectCwd === null) return;
-    const runId = extractRunIdFromTurnCommands(turnCommands);
-    const initialStore = useAgentWorktreeStore.getState();
-    if (runId !== null && initialStore.latestRunIdByThread[threadKey] !== runId) {
-      useAgentWorktreeStore.setState({
-        latestRunIdByThread: { ...initialStore.latestRunIdByThread, [threadKey]: runId },
-      });
-    }
-    if (runId !== null && initialStore.dismissedRunsByThread[threadKey] === runId) {
-      setDisplayedWorktree(threadKey, null);
-      return;
-    }
-    const pickVersionAtStart = initialStore.userPickVersionByThread[threadKey] ?? 0;
-    const refsResult = await readRefs({
+    const read = await readRefs({
       environmentId,
       input: { cwd: projectCwd, refKind: "local", refresh: true, limit: 200 },
     });
-    if (isStale() || refsResult._tag !== "Success") return;
-    const storeState = useAgentWorktreeStore.getState();
-    if ((storeState.userPickVersionByThread[threadKey] ?? 0) !== pickVersionAtStart) return;
-
-    const latestShell = readThreadShell(threadRef);
-    if (
-      !latestShell ||
-      latestShell.worktreePath !== null ||
-      latestShell.captain != null ||
-      latestShell.lineage.relationshipToParent === "subagent"
-    ) {
-      setDisplayedWorktree(threadKey, null);
-      return;
-    }
-
-    const match = findAgentWorktree({
-      turnCommands,
-      refs: refsResult.value.refs,
+    if (isStale() || read._tag !== "Success") return;
+    const { dismissed } = useAgentWorktreeStore.getState();
+    const worktree = findAgentWorktree({
+      adds,
+      refs: read.value.refs,
       projectCwd,
-      projectCheckoutRoot,
-      isDismissed: (worktreePath) =>
-        storeState.dismissed.includes(dismissedKey(threadKey, worktreePath)),
+      isDismissed: (worktreePath) => dismissed.includes(dismissedKey(threadKey, worktreePath)),
     });
-    setDisplayedWorktree(threadKey, match?.worktreePath ?? null);
-    if (match === null || !shouldAttach) return;
-
-    // Re-check live blocking rules right before dispatching the metadata update.
-    if (
-      isWorktreeChangeBlocked({
-        runtime: latestShell.runtime,
-        currentWorktreePath: latestShell.worktreePath,
-        nextWorktreePath: match.worktreePath,
-      }) ||
-      threadRuntimeIsActive(latestShell.runtime) ||
-      latestShell.pendingBackgroundTasks.length > 0 ||
-      latestShell.hasPendingApprovals ||
-      latestShell.hasPendingUserInput ||
-      (latestShell.runningSubagentCount ?? 0) > 0 ||
-      latestShell.blockedOnThreadWait === true
-    ) {
-      return;
-    }
-
+    display(threadKey, worktree?.worktreePath ?? null);
+    if (worktree === null || !attach || readThreadShell(threadRef)?.worktreePath !== null) return;
+    // The server refuses while a turn or background work runs; the next turn's end tries again.
     const result = await updateThreadMetadata({
       environmentId,
-      input: {
-        threadId,
-        branch: match.branch,
-        worktreePath: match.worktreePath,
-      },
+      input: { threadId, branch: worktree.branch, worktreePath: worktree.worktreePath },
     });
-    if (result._tag === "Success") {
-      recordDismissedWorktree(threadKey, match.worktreePath);
-      setDisplayedWorktree(threadKey, null);
-    }
+    if (result._tag === "Success") dismiss(threadKey, worktree.worktreePath);
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- shell commands create and remove worktrees out-of-band, so re-read Git refs on worktree command updates and when the turn and background work finish
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the agent's shell makes and removes worktrees on its own, so Git is read again after each such command and at each turn's end
   useEffect(() => {
-    if (detailRef === null || turnCommands === "") {
-      setDisplayedWorktree(threadKey, null);
+    if (adds === "") {
+      display(threadKey, null);
       return;
     }
     let stale = false;
-    void sync(canAttach, () => stale);
+    void follow(canAttach, () => stale);
     return () => {
       stale = true;
     };
-  }, [canAttach, detailRef, sync, threadKey, turnCommands]);
+  }, [adds, canAttach, follow, threadKey]);
 }
