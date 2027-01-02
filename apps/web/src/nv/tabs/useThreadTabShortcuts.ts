@@ -7,7 +7,9 @@ import { TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR } from "~/components/chat/compose
 import { isSideChatShortcutTarget } from "~/components/chat/useChatShortcuts";
 import { isCommandPaletteOpen } from "~/commandPaletteBus";
 import { isRightPanelOpen } from "~/rightPanelStore";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { registerCommands } from "~/shortcuts/dispatcher";
+import { primaryServerKeybindingsAtom } from "~/state/server";
 import type { ThreadRouteTarget } from "~/threadRoutes";
 import {
   registerShowTabAfterClosing,
@@ -18,6 +20,9 @@ import {
 
 /** As in a browser, the ninth jump key always shows the last tab. */
 export const LAST_TAB_JUMP_INDEX = 8;
+
+// The thread details card is part of its thread, so it goes with the tab instead of blocking it.
+const OPEN_LAYER_OVER_TAB = `:is(${TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR}):not([data-slot="popover-popup"][data-workspace-area="details"])`;
 
 /** Tab shortcuts and the sidebar's settle action. */
 export function useThreadTabShortcuts({
@@ -71,7 +76,7 @@ export function useThreadTabShortcuts({
       !canClose ||
       isCommandPaletteOpen() ||
       isSideChatShortcutTarget(event.target) ||
-      document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null
+      document.querySelector(OPEN_LAYER_OVER_TAB) !== null
     )
       return false;
     closeTabs(new Set([secondaryFocused && secondaryKey !== null ? secondaryKey : shownKey]));
@@ -98,8 +103,17 @@ export function useThreadTabShortcuts({
     };
     const unregisterClose = registerCommands(
       { "threadTab.close": (event) => consume(event, () => closeActive(event)) },
-      // The chat takes the same key for its right panel while capturing.
-      { capture: true, context: () => shortcutContext() },
+      {
+        // The chat takes the same key for its right panel while capturing.
+        capture: true,
+        context: () => shortcutContext(),
+        // The last matching rule wins, and saved configs list the two in either order. A focused
+        // panel already keeps the key through the tab rule's own condition.
+        keybindings: () =>
+          appAtomRegistry
+            .get(primaryServerKeybindingsAtom)
+            .filter((rule) => rule.command !== "rightPanel.close"),
+      },
     );
     const unregister = registerCommands(
       {

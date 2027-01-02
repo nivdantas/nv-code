@@ -82,6 +82,12 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+w", command: "terminal.close", when: "terminalFocus" },
   { key: "ctrl+alt+[", command: "terminal.previous", when: "terminalFocus && !isMac" },
   { key: "ctrl+alt+]", command: "terminal.next", when: "terminalFocus && !isMac" },
+  // Before `rightPanel.close`, which then wins wherever no tab strip listens (side chats, pop-outs).
+  {
+    key: "mod+w",
+    command: "threadTab.close",
+    when: "isDesktop && !previewFocus && !terminalFocus",
+  },
   { key: "mod+w", command: "rightPanel.close", when: "!terminalFocus" },
   { key: "mod+shift+t", command: "view.reopenClosed" },
   { key: "mod+d", command: "diff.toggle", when: "!terminalFocus" },
@@ -102,11 +108,6 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+shift+\\", command: "splitView.swap", when: "!terminalFocus" },
   { key: "mod+alt+\\", command: "splitView.focusOther", when: "!terminalFocus" },
   { key: "mod+alt+w", command: "splitView.close", when: "!terminalFocus" },
-  {
-    key: "mod+w",
-    command: "threadTab.close",
-    when: "isDesktop && !previewFocus && !terminalFocus",
-  },
   { key: "mod+alt+arrowright", command: "threadTab.next", when: "!terminalFocus" },
   { key: "mod+alt+arrowleft", command: "threadTab.previous", when: "!terminalFocus" },
   { key: "mod+alt+a", command: "theme.select", when: "!terminalFocus" },

@@ -32,6 +32,9 @@ vi.mock(import("~/state/server"), async (original) => {
     { key: "mod+9", command: "thread.jump.9" },
     { key: "ctrl+e", command: "thread.next", when: "!terminalFocus" },
     { key: "ctrl+q", command: "thread.previous", when: "!terminalFocus" },
+    // In the order a config saved by an older version has them.
+    { key: "mod+y", command: "threadTab.close", when: "!previewFocus && !terminalFocus" },
+    { key: "mod+y", command: "rightPanel.close", when: "!terminalFocus" },
   ]);
   return { ...actual, primaryServerKeybindingsAtom: Atom.make(keybindings) };
 });
@@ -87,4 +90,10 @@ it("keeps custom thread shortcuts working after the composer takes focus", async
   input.focus();
   await userEvent.keyboard("{Meta>}1{/Meta}");
   expect(app.router.history.location.pathname).toBe(path(second.id));
+
+  // The right panel's rule has the same key and ranks above the tab's.
+  await userEvent.click(composer);
+  await userEvent.keyboard("{Meta>}y{/Meta}");
+  await vi.waitFor(() => expect(app.router.history.location.pathname).not.toBe(path(second.id)));
+  await expect.element(tabs.getByRole("button", { name: /^Close / })).toHaveLength(2);
 });
