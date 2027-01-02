@@ -190,6 +190,7 @@ import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
 import { useRowMachineIndicator } from "../../nv/sidebar/machineColors";
 import { RowMachineIcon, RowMachineName } from "../../nv/sidebar/MachineIndicator";
 import { SettledRowArchiveButton } from "../../nv/sidebar/SettledRowArchiveButton";
+import { useEffectiveRowVisitedAt } from "../../nv/sidebar/readNow";
 import { RowDictationBadge } from "../../nv/speech/RowDictationBadge";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
@@ -1234,9 +1235,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const captainNeeds = useAtomValue(
     isCaptain ? captainRequestThreadsAtom(threadRef) : NO_REQUEST_THREADS_ATOM,
   );
+  const effectiveVisitedAt = useEffectiveRowVisitedAt({
+    isRouteThread: props.isRouteThread,
+    lastVisitedAt,
+    completedAt: thread.latestRun?.completedAt,
+  });
   const resolvedStatus = resolveSidebarThreadStatus(
     withCaptainRequests(thread, captainNeeds),
-    lastVisitedAt,
+    effectiveVisitedAt,
     props.wokeAt,
     gt,
   );
