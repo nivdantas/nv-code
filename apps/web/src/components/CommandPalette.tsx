@@ -273,7 +273,7 @@ import {
   NEW_THREAD_NO_PROJECT_VALUE,
   buildProjectSearchItems,
 } from "./CommandPaletteProjectItems";
-import { useInitialPaletteSelection } from "~/nv/commandPalette/useInitialPaletteSelection";
+import { useStartOnSecondRow } from "~/nv/commandPalette/useStartOnSecondRow";
 import {
   CommandPaletteSubmitButton,
   NewProjectPublishHostPicker,
@@ -3166,23 +3166,16 @@ function OpenCommandPaletteDialog(props: {
   const autoHighlightsFirstRow =
     !isBrowsing && !isRemoteProjectCloneFlow && newProjectFlow === null;
   const isNewThreadProjectPicker = currentView?.groups[0]?.value === NEW_THREAD_IN_GROUP;
-  const currentThreadItemValue =
-    currentProjectEntry === undefined
-      ? null
-      : isScratchProject(
-            currentProjectEntry.targetProject,
-            scratchWorkspaceRootFor(currentProjectEntry.targetProject.environmentId),
-          )
-        ? NEW_THREAD_NO_PROJECT_VALUE
-        : `new-thread-in:${currentProjectEntry.targetProject.environmentId}:${currentProjectEntry.targetProject.id}`;
-  const initialItemIndex =
+  const currentThreadItemValue = currentProjectEntry
+    ? `new-thread-in:${currentProjectEntry.targetProject.environmentId}:${currentProjectEntry.targetProject.id}`
+    : null;
+  const startsOnSecondRow =
     isNewThreadProjectPicker &&
     query === "" &&
-    resultRows.itemValues.includes(NEW_THREAD_NO_PROJECT_VALUE)
-      ? resultRows.itemValues.findIndex((value) => value === currentThreadItemValue)
-      : -1;
-  const initialItemValue = resultRows.itemValues[initialItemIndex] ?? null;
-  useInitialPaletteSelection(initialItemValue === null ? null : initialItemIndex, () => {
+    resultRows.itemValues[0] === NEW_THREAD_NO_PROJECT_VALUE &&
+    resultRows.itemValues[1] === currentThreadItemValue;
+  const initialItemValue = startsOnSecondRow ? currentThreadItemValue : null;
+  useStartOnSecondRow(startsOnSecondRow, () => {
     highlightClearedRef.current = false;
     setHighlightedItemValue(resultRows.itemValues[0] ?? null);
   });

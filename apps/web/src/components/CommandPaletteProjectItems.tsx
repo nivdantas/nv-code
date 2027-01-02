@@ -108,7 +108,7 @@ export function buildProjectSearchItems(
   });
 }
 
-/** Projects to start a thread in or move one to, with the "No project" row in its place. */
+/** Projects to start a thread in or move one to, with the "No project" row above them. */
 export function buildNewThreadInProjectItems(
   input: ProjectItemsInput & {
     readonly searchScope: "group" | "project";
@@ -125,7 +125,6 @@ export function buildNewThreadInProjectItems(
   const entries = input.entries.map((entry) => ({
     ...entry,
     isScratch: input.isScratch(entry.targetProject),
-    pinned: entry.group.pinned,
   }));
   const items = buildProjectActionItems({
     projects: entries
@@ -158,6 +157,9 @@ export function buildNewThreadInProjectItems(
     runProject: input.runProject,
     ...(input.pin ? { pin: input.pin } : {}),
   });
+  // NV-CODE: "No project" first, then the open thread's project, which the list opens on.
+  const currentValue = `new-thread-in:${input.currentProjectKey}`;
+  items.sort((a, b) => Number(b.value === currentValue) - Number(a.value === currentValue));
   if (input.noProject === null) return items;
   return [
     {
