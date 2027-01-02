@@ -202,6 +202,7 @@ import {
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
 import { isDefaultSidebarRowLayout, resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
+import { ArchiveSettled } from "~/nv/sidebar/ArchiveSettled";
 import { cn } from "~/lib/utils";
 import {
   buildDraftActionMenuItems,
@@ -4718,6 +4719,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 expanded: settledShelfExpanded,
                                 onToggle: toggleSettledShelf,
                               }}
+                              action={<ArchiveSettled threads={settledThreads} />}
                             />,
                           );
                           break;
