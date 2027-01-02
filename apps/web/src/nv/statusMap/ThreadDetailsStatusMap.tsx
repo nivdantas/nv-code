@@ -271,7 +271,10 @@ export function StatusMap({
   const chevron = (
     <ChevronDownIcon
       aria-hidden
-      className={cn("size-3 shrink-0 transition-transform", !expanded && "-rotate-90")}
+      className={cn(
+        "size-3 shrink-0 transition-transform motion-reduce:transition-none",
+        !expanded && "-rotate-90",
+      )}
     />
   );
   const toggleLabel = expanded
@@ -290,9 +293,21 @@ export function StatusMap({
       <ThreadDetailsSection
         headingId="thread-details-status-map-heading"
         title={gt`Status map`}
-        showHeading={false}
         data-thread-details-compact-rows
         onKeyDown={onEscape}
+        actions={
+          <Button
+            variant="ghost-muted"
+            size="micro"
+            data-status-map-toggle
+            aria-expanded={expanded}
+            aria-label={toggleLabel}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {count}
+            {chevron}
+          </Button>
+        }
       >
         <div>
           <button
@@ -303,15 +318,12 @@ export function StatusMap({
             className={cn(STATUS_MAP_ROW_CLASS, STATUS_MAP_BUTTON_CLASS, "h-6")}
             onClick={() => setExpanded(!expanded)}
           >
-            <span className="shrink-0 text-muted-foreground">{gt`Status map`}</span>
             <span
               className="min-w-0 flex-1 truncate text-foreground/80"
               dir={first || stopped || text === undefined ? undefined : textDirection(text)}
             >
               {first ? <OutsideText item={first} /> : (stopped ?? text ?? gt`All done`)}
             </span>
-            {count}
-            {chevron}
           </button>
           {expanded ? (
             // Padding, not a margin: the card leaves this element's height out when it picks a density.

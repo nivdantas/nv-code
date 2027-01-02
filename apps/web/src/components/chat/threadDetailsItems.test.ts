@@ -9,6 +9,16 @@ import {
 } from "./threadDetailsItems";
 
 describe("thread details items", () => {
+  it("shows Usage and Context when the details items were never changed", () => {
+    const visibility = resolveThreadDetailsVisibility({
+      threadDetailsItems: {},
+      threadDetailsUsageEnabled: false,
+    });
+    expect(visibility.usage).toBe(true);
+    expect(visibility.context).toBe(true);
+    expect(visibility.machineLoad).toBe(false);
+  });
+
   it.each([
     {
       legacy: true,
@@ -24,19 +34,22 @@ describe("thread details items", () => {
       context: false,
       repositories: false,
     },
-  ])("resolves Usage and Context from overrides and the retired Labs flag: %o", (row) => {
-    const visibility = resolveThreadDetailsVisibility({
-      threadDetailsItems: row.items,
-      threadDetailsUsageEnabled: row.legacy,
-    });
-    expect(visibility.usage).toBe(row.usage);
-    expect(visibility.context).toBe(row.context);
-    expect(visibility.servers).toBe(true);
-    expect(visibility.gitActions).toBe(false);
-    expect(visibility.branch).toBe(true);
-    expect(visibility.changes).toBe(true);
-    expect(visibility.repositories).toBe(row.repositories);
-  });
+  ])(
+    "keeps a customised card's Usage and Context from overrides and the retired Labs flag: %o",
+    (row) => {
+      const visibility = resolveThreadDetailsVisibility({
+        threadDetailsItems: row.items,
+        threadDetailsUsageEnabled: row.legacy,
+      });
+      expect(visibility.usage).toBe(row.usage);
+      expect(visibility.context).toBe(row.context);
+      expect(visibility.servers).toBe(true);
+      expect(visibility.gitActions).toBe(false);
+      expect(visibility.branch).toBe(true);
+      expect(visibility.changes).toBe(true);
+      expect(visibility.repositories).toBe(row.repositories);
+    },
+  );
 
   it.each([{}, { gitActions: false }, { gitActions: true, repositories: false }])(
     "keeps Repositories where it was when Git actions changes: %o",
@@ -60,11 +73,7 @@ describe("thread details items", () => {
       }),
     ).toEqual([
       "relationships",
-      "statusMap",
       "tasks",
-      "usage",
-      "context",
-      "machineLoad",
       "environment",
       "workspace",
       "openIn",
@@ -72,6 +81,10 @@ describe("thread details items", () => {
       "branch",
       "git",
       "repositories",
+      "context",
+      "usage",
+      "machineLoad",
+      "statusMap",
       "servers",
       "automations",
     ]);
@@ -79,13 +92,13 @@ describe("thread details items", () => {
 
   it("saves an order equal to the default as empty", () => {
     const order = resolveThreadDetailsOrder({ threadDetailsOrder: [] });
-    const moved = moveThreadDetailsBlock(order, "usage", "environment");
-    expect(moved[0]).toBe("usage");
+    const moved = moveThreadDetailsBlock(order, "tasks", "environment");
+    expect(moved[0]).toBe("tasks");
     expect(
       moveThreadDetailsBlock(
         resolveThreadDetailsOrder({ threadDetailsOrder: moved }),
-        "usage",
         "tasks",
+        "relationships",
       ),
     ).toEqual([]);
     expect(moveThreadDetailsBlock(order, "environment", "workspace").slice(0, 2)).toEqual([

@@ -30,8 +30,8 @@ export const THREAD_DETAILS_ITEMS = [
   { id: "sideChats", label: msg("Side chats"), defaultVisible: true },
   { id: "statusMap", label: msg("Status map"), defaultVisible: true },
   { id: "tasks", label: msg("Agent tasks"), defaultVisible: false },
-  { id: "usage", label: msg("Usage limits"), defaultVisible: false },
-  { id: "context", label: msg("Context window"), defaultVisible: false },
+  { id: "usage", label: msg("Usage limits"), defaultVisible: true },
+  { id: "context", label: msg("Context window"), defaultVisible: true },
   {
     id: "machineLoad",
     label: msg({ context: "thread details item: CPU, memory and disk use" })`Machine load`,
@@ -51,9 +51,13 @@ type ThreadDetailsItemSettings = Pick<
 // Items split out of an older one start as that one was set, until changed here.
 const SPLIT_FROM = { repositories: "gitActions", workspace: "environment" } as const;
 
-// People who turned on the retired Labs toggle keep Usage and Context until they change them here.
+// People who never changed the details items see Usage and Context. A saved map keeps the
+// retired Labs flag as the default for those two, so a customised card does not grow new rows.
 function defaultVisible(item: ThreadDetailsItem, settings: ThreadDetailsItemSettings) {
-  if (item.id === "usage" || item.id === "context") return settings.threadDetailsUsageEnabled;
+  if (item.id === "usage" || item.id === "context") {
+    if (Object.keys(settings.threadDetailsItems).length === 0) return true;
+    return settings.threadDetailsUsageEnabled;
+  }
   if (item.id === "repositories" || item.id === "workspace")
     return settings.threadDetailsItems[SPLIT_FROM[item.id]] ?? true;
   return item.defaultVisible;
@@ -99,6 +103,14 @@ export const THREAD_DETAILS_BLOCKS = [
   { id: "branch", group: "versionControl", label: msg("Branch and pull request") },
   { id: "git", group: "versionControl", label: msg("Git actions") },
   { id: "repositories", group: "versionControl", label: msg("Repositories") },
+  { id: "context", group: null, label: msg("Context window") },
+  { id: "usage", group: null, label: msg("Usage limits") },
+  {
+    id: "machineLoad",
+    group: null,
+    label: msg({ context: "thread details item: CPU, memory and disk use" })`Machine load`,
+  },
+  { id: "statusMap", group: null, label: msg("Status map") },
   {
     id: "servers",
     group: null,
@@ -106,15 +118,7 @@ export const THREAD_DETAILS_BLOCKS = [
   },
   { id: "automations", group: null, label: msg("Automations") },
   { id: "relationships", group: null, label: msg("Lineage and side chats") },
-  { id: "statusMap", group: null, label: msg("Status map") },
   { id: "tasks", group: null, label: msg("Agent tasks") },
-  { id: "usage", group: null, label: msg("Usage limits") },
-  { id: "context", group: null, label: msg("Context window") },
-  {
-    id: "machineLoad",
-    group: null,
-    label: msg({ context: "thread details item: CPU, memory and disk use" })`Machine load`,
-  },
 ] as const;
 
 export type ThreadDetailsBlockId = (typeof THREAD_DETAILS_BLOCKS)[number]["id"];
@@ -154,7 +158,7 @@ export function isDefaultThreadDetailsOrder(order: ReadonlyArray<ThreadDetailsBl
   return order.join() === DEFAULT_BLOCK_ORDER.join();
 }
 
-/** Also clears the retired Labs flag, so Usage and Context return to off. */
+/** Clears saved item choices so Usage and Context follow the current default. */
 export const RESET_THREAD_DETAILS_ITEMS = {
   threadDetailsItems: {},
   threadDetailsOrder: [],

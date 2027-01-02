@@ -1,1 +1,8 @@
-/* Thread details and right-panel polish — populated in Wave 3D. */
+/* Thread details: keep section edges aligned and numbers tabular. */
+[data-thread-details-card] [data-thread-details-section] {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-thread-details-card] [data-usage-value] {
+  font-variant-numeric: tabular-nums;
+}
