@@ -5,6 +5,8 @@ import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
+import type { SubchatRow } from "../../nv/sidebar/subchat.logic";
+import { SubchatHiddenBadge, SubchatMarks, withSubchatProps } from "../../nv/sidebar/SubchatMarks";
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
@@ -966,6 +968,9 @@ type SidebarThreadRowProps = {
   activeGroup?: boolean | undefined;
   layout: SidebarRowLayout;
   navigationParent?: string | undefined;
+  /** NV-CODE: set on a row with sub-chats or nested under another. */
+  subchat?: SubchatRow | undefined;
+  onToggleSubchats?: ((threadKey: string) => void) | undefined;
   /** Read by the list motion, which fades a row that moves into or out of Working. */
   section?: SidebarSection | undefined;
   variantAction: SidebarSweepAction;
@@ -1496,7 +1501,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       "bg-sidebar bg-linear-to-b from-sidebar-row-active to-sidebar-row-active text-sidebar-foreground opacity-100 shadow-lg",
   );
   const sortable = props.sortable;
-  const sortableRootProps = sortable
+  const dragRootProps = sortable
     ? {
         ref: sortable.setNodeRef,
         style: {
@@ -1514,6 +1519,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         ...sortable.listeners,
       }
     : { style: undefined };
+  // NV-CODE: sub-chat tree (nv/sidebar). The marks and badge go in both row layouts.
+  const sortableRootProps = withSubchatProps(dragRootProps, props.subchat);
+  const subchatMarks = props.subchat ? (
+    <SubchatMarks
+      row={props.subchat}
+      threadKey={threadKey}
+      title={thread.title}
+      onToggle={props.onToggleSubchats}
+    />
+  ) : null;
+  const subchatBadge = <SubchatHiddenBadge row={props.subchat} />;
   const destinationVerb = sortable?.isDragging
     ? props.dropVerb
     : props.sweepAction === "unsnooze"
@@ -2166,6 +2182,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             />
           </span>
         ) : null}
+        {subchatMarks}
         <ThreadHoverCardTrigger
           card={detailsTooltip}
           disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging || props.preview}
@@ -2239,6 +2256,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : multiline ? (
               titleLineItems
             ) : null}
+            {subchatBadge}
             {pinIndicator}
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
@@ -2456,6 +2474,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           />
         </>
       ) : null}
+      {subchatMarks}
       <ThreadHoverCardTrigger
         card={detailsTooltip}
         disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging || props.preview}
@@ -2510,6 +2529,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {renderLine("top", topTokens.slice(0, leadingTopTokens))}
               {/* Left of the status slot, the pin would slide when hover swaps the
                   label for the wider row controls. */}
+              {subchatBadge}
               {pinIndicator}
               {hostPressureIcon}
               {renderLine("top", topTokens.slice(leadingTopTokens))}

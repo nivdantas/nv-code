@@ -40,6 +40,12 @@ export function installSidebarTree(root: HTMLElement) {
     row.focus({ preventScroll: true });
   };
 
+  // NV-CODE: a thread row opens its thread on click, so its sub-chats fold from their own button.
+  const subchatToggle = (row: HTMLElement, expanded: "true" | "false") =>
+    root.querySelector<HTMLElement>(
+      `[data-subchat-toggle][data-sidebar-action-for="${CSS.escape(row.dataset.sidebarRow ?? "")}"][aria-expanded="${expanded}"]`,
+    );
+
   // A row that moves shelves remounts and drops focus to the body; follow it.
   const restoreFocus = () => {
     if (!ownsFocus || focusedId === undefined) return;
@@ -123,14 +129,16 @@ export function installSidebarTree(root: HTMLElement) {
         target = rows.at(-1);
         break;
       case "ArrowRight":
-        if (row.getAttribute("aria-expanded") === "false") row.click();
+        if (subchatToggle(row, "false")) subchatToggle(row, "false")!.click();
+        else if (row.getAttribute("aria-expanded") === "false") row.click();
         else
           target = rows.find(
             (candidate) => candidate.dataset.sidebarParent === row.dataset.sidebarRow,
           );
         break;
       case "ArrowLeft":
-        if (row.getAttribute("aria-expanded") === "true") row.click();
+        if (subchatToggle(row, "true")) subchatToggle(row, "true")!.click();
+        else if (row.getAttribute("aria-expanded") === "true") row.click();
         else
           target = rows.find(
             (candidate) => candidate.dataset.sidebarRow === row.dataset.sidebarParent,
