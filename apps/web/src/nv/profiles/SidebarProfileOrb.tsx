@@ -22,8 +22,6 @@ type OrbCssVars = CSSProperties & {
   "--nv-orb-stagger"?: string;
 };
 
-const ROW_HEIGHT_PX = 32;
-
 function orbLayerStyle(color: SidebarColor | null): OrbCssVars | undefined {
   if (color === null) return undefined;
   const [light, mid, dark] = SIDEBAR_COLORS[color];
@@ -306,7 +304,8 @@ function SidebarProfileList({
           <div
             aria-hidden
             className="nv-profile-orb-highlight pointer-events-none absolute inset-x-0 top-0 h-8 rounded-md bg-accent"
-            style={{ transform: `translateY(${activeIndex * ROW_HEIGHT_PX}px)` }}
+            // As tall as a row, which grows with the interface text size.
+            style={{ transform: `translateY(${activeIndex * 100}%)` }}
           />
           {items.map((item, index) => {
             const selected = index === activeIndex;
