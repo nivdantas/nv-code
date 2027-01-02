@@ -1301,8 +1301,9 @@ function RightPanelTab(
       ref={setNodeRef}
       style={{ transform: translation, transition }}
       className={cn(
-        "cursor-pointer group/tab relative isolate flex h-6 max-w-36 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs",
+        "cursor-pointer group/tab relative isolate flex h-6 max-w-36 items-center gap-2 rounded-md px-1.5 text-xs",
         props.ownsDesktopTitleBar && "[-webkit-app-region:no-drag]",
+        props.active ? "min-w-24" : "min-w-16",
         props.active
           ? "bg-accent text-foreground"
           : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -1822,7 +1823,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           >
             <div
               className={cn(
-                "flex h-full w-max min-w-full items-center gap-1 in-data-dragging-selection:overflow-x-clip",
+                "flex h-full w-full items-center gap-1 in-data-dragging-selection:overflow-x-clip",
                 // Native horizontal panning cancels a finger drag even when there's nothing to scroll.
                 props.onMoveSurfaces &&
                   props.surfaces.length > 1 &&
