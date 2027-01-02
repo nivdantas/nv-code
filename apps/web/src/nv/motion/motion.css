@@ -1,1 +1,32 @@
-/* Motion and transition polish — populated in Wave 3M. */
+/* Motion of the chat: streamed words, the scroll-to-end dots and activity labels.
+   The follow spring and the row glide are scripted, in this folder. */
+
+/* Streamed words (textReveal.ts). As with the find highlights in index.css, each rule sits under a
+   marker set only while words are appearing. The mix names the text colour: in a highlight,
+   currentColor is the parent's highlight colour, so nested elements would fade over and over. */
+[data-nv-revealing]::highlight(nv-reveal-0),
+[data-nv-revealing] ::highlight(nv-reveal-0) {
+  color: transparent;
+}
+
+[data-nv-revealing]::highlight(nv-reveal-1),
+[data-nv-revealing] ::highlight(nv-reveal-1) {
+  color: color-mix(in srgb, var(--contrast-message-foreground) 20%, transparent);
+}
+
+[data-nv-revealing]::highlight(nv-reveal-2),
+[data-nv-revealing] ::highlight(nv-reveal-2) {
+  color: color-mix(in srgb, var(--contrast-message-foreground) 45%, transparent);
+}
+
+[data-nv-revealing]::highlight(nv-reveal-3),
+[data-nv-revealing] ::highlight(nv-reveal-3) {
+  color: color-mix(in srgb, var(--contrast-message-foreground) 72%, transparent);
+}
+
+/* Words fade in one by one, so the whole-block fade of index.css would hide them twice. */
+[data-nv-reveal] .chat-markdown[data-streaming] > *,
+[data-nv-reveal] .chat-markdown[data-streaming] .chat-markdown-shiki,
+[data-nv-reveal] .chat-markdown[data-streaming] .chat-markdown-mermaid {
+  transition: none;
+}
