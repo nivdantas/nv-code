@@ -1,6 +1,6 @@
 # NV-CODE
 
-NV-CODE is an unofficial source fork of [T3 Code Nightly](https://github.com/pingdotgg/t3code). It is independently maintained with no affiliation to T3 Tools, Inc. This source tree includes [Nightly v0.1.19-nightly.20270101.7146](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20270101.7146). The fork started from [Nightly v0.1.13-nightly.20261125.5245](https://github.com/pingdotgg/t3code/releases/tag/v0.1.13-nightly.20261125.5245).
+NV-CODE is an unofficial source fork of [T3 Code Nightly](https://github.com/pingdotgg/t3code). It is independently maintained with no affiliation to T3 Tools, Inc. This source tree includes [Nightly v0.1.19-nightly.20270102.7157](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20270102.7157). The fork started from [Nightly v0.1.13-nightly.20261125.5245](https://github.com/pingdotgg/t3code/releases/tag/v0.1.13-nightly.20261125.5245).
 
 ## Download
 

@@ -1649,9 +1649,10 @@ function deriveTurnFolds(input: {
           !completedWakeIds.has(entry.id) &&
           !timelineEntryIsCompaction(entry),
       );
-    if (!hidesNonCompactionWork(group.entries)) {
-      continue;
-    }
+    const firstSteer = group.steerSegments[0];
+    const firstSegment = firstSteer ? group.entries.slice(0, firstSteer.startIndex) : group.entries;
+    const foldFirstSegment = hidesNonCompactionWork(firstSegment);
+    if (!foldFirstSegment && !firstSteer) continue;
 
     const firstEntry = group.entries[0];
     const lastEntry = group.entries.at(-1);
@@ -1724,35 +1725,36 @@ function deriveTurnFolds(input: {
     // so each segment opens on its own.
     const segmentHiddenIds = (entries: ReadonlyArray<TimelineEntry>) =>
       new Set(entries.flatMap((entry) => (hiddenEntryIds.has(entry.id) ? [entry.id] : [])));
-    const firstSegment = group.entries.slice(0, group.steerSegments[0]?.startIndex);
     const beforeAnswer = (entries: ReadonlyArray<TimelineEntry>) => {
       const answer = terminalEntry ? entries.indexOf(terminalEntry) : -1;
       return (answer < 0 ? entries : entries.slice(0, answer)).map((entry) => entry.id);
     };
-    foldsByAnchorEntryId.set(group.anchorEntryId, {
-      runId,
-      anchorEntryId: group.anchorEntryId,
-      createdAt: group.startBoundary ?? firstEntry.createdAt,
-      hiddenEntryIds: segmentHiddenIds(firstSegment),
-      entryIds: new Set(firstSegment.map((entry) => entry.id)),
-      guideEntryIds: beforeAnswer(firstSegment),
-      label,
-      lead: isStoppedTurn ? "stopped" : "worked",
-      elapsedMs,
-      wholeRun: group.steerSegments.length === 0,
-      singleRun: group.wakeSegments.length === 0,
-      unknownStart: group.startBoundary === null,
-      runDurationMs:
-        input.latestRun?.runId === runId &&
-        input.latestRun.startedAt &&
-        input.latestRun.completedAt &&
-        group.wakeSegments.length === 0
-          ? computeElapsedMs(input.latestRun.startedAt, input.latestRun.completedAt)
-          : null,
-      plainLabel: isStoppedTurn
-        ? resolve(msg("You stopped this response"))
-        : resolve(msg("Worked")),
-    });
+    if (foldFirstSegment) {
+      foldsByAnchorEntryId.set(group.anchorEntryId, {
+        runId,
+        anchorEntryId: group.anchorEntryId,
+        createdAt: group.startBoundary ?? firstEntry.createdAt,
+        hiddenEntryIds: firstSteer ? segmentHiddenIds(firstSegment) : hiddenEntryIds,
+        entryIds: new Set(firstSegment.map((entry) => entry.id)),
+        guideEntryIds: beforeAnswer(firstSegment),
+        label,
+        lead: isStoppedTurn ? "stopped" : "worked",
+        elapsedMs,
+        wholeRun: group.steerSegments.length === 0,
+        singleRun: group.wakeSegments.length === 0,
+        unknownStart: group.startBoundary === null,
+        runDurationMs:
+          input.latestRun?.runId === runId &&
+          input.latestRun.startedAt &&
+          input.latestRun.completedAt &&
+          group.wakeSegments.length === 0
+            ? computeElapsedMs(input.latestRun.startedAt, input.latestRun.completedAt)
+            : null,
+        plainLabel: isStoppedTurn
+          ? resolve(msg("You stopped this response"))
+          : resolve(msg("Worked")),
+      });
+    }
     for (const [index, { startIndex, steer }] of group.steerSegments.entries()) {
       const entries = group.entries.slice(startIndex, group.steerSegments[index + 1]?.startIndex);
       const anchorEntry = entries[0];
@@ -2332,7 +2334,6 @@ export function deriveMessagesTimelineRows(
     : timelineEntries.length;
 
   const agentDisclosures = new Map<string, AgentDisclosure>();
-  const agentsByRun = new Map<RunId, TurnAgents>();
   let workingAgents: Extract<MessagesTimelineRow, { kind: "working" }>["agents"];
   for (const [runId, group] of turnGroups?.groupsByRunId ?? []) {
     const active =
@@ -2346,7 +2347,7 @@ export function deriveMessagesTimelineRows(
       if (entry.kind !== "event" || entry.projectedItem.item.type !== "subagent") continue;
       const item = entry.projectedItem.item;
       agentIds.push(entry.id);
-      items.push(item);
+      if (active) items.push(item);
       const isLive = isLiveSubagentTurnItem(item);
       if (
         item.status === "failed" ||
@@ -2364,9 +2365,13 @@ export function deriveMessagesTimelineRows(
     if (agentIds.length === 0) continue;
     const groupId = `collapsed-work:${runId}`;
     const collapsed = active && input.expandedWorkGroupIds?.has(groupId);
-    const agents = { running: countLiveSubagentTurnItems(items, input.workflowAgents) };
-    if (active) workingAgents = { ...agents, groupId, expanded: !collapsed };
-    else agentsByRun.set(runId, agents);
+    if (active) {
+      workingAgents = {
+        running: countLiveSubagentTurnItems(items, input.workflowAgents),
+        groupId,
+        expanded: !collapsed,
+      };
+    }
     const count = running.length + settled.length - INLINE_AGENT_LIMIT;
     const listId = `agents:${runId}`;
     const expanded = input.expandedWorkGroupIds?.has(listId) ?? false;
@@ -2644,14 +2649,21 @@ export function deriveMessagesTimelineRows(
     const turnFold = foldsByAnchorEntryId.get(timelineEntry.id);
     if (turnFold) {
       const expanded = input.expandedRunIds?.has(turnFold.runId) ?? false;
-      const deferredWorkItemIds = [...turnFold.entryIds].flatMap((entryId) => {
+      const agentItems: Array<OrchestrationV2ProjectedTurnItem["item"]> = [];
+      const deferredWorkItemIds: string[] = [];
+      for (const entryId of turnFold.entryIds) {
         const entry = timelineEntryById.get(entryId);
-        return entry?.kind === "work" &&
+        if (entry?.kind === "event" && entry.projectedItem.item.type === "subagent") {
+          agentItems.push(entry.projectedItem.item);
+        }
+        if (
+          entry?.kind === "work" &&
           entry.entry.projectedItem?.item.deferredWork &&
           !supersededWorkItemIds.has(String(entry.entry.projectedItem.sourceItemId))
-          ? [String(entry.entry.projectedItem.sourceItemId)]
-          : [];
-      });
+        ) {
+          deferredWorkItemIds.push(String(entry.entry.projectedItem.sourceItemId));
+        }
+      }
       nextRows.push({
         kind: "turn-fold",
         id: `turn-fold:${turnFold.runId}`,
@@ -2673,7 +2685,9 @@ export function deriveMessagesTimelineRows(
           summaries,
           turnDiffSummaries: input.turnDiffSummaries,
         }),
-        agents: agentsByRun.get(turnFold.runId),
+        agents: agentItems.length
+          ? { running: countLiveSubagentTurnItems(agentItems, input.workflowAgents) }
+          : undefined,
         expanded,
       });
       // A closed turn keeps the images it read on its summary; opened, its steps show them.
