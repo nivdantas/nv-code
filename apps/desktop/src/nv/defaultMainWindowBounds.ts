@@ -1,20 +1,7 @@
 import type { DesktopWindowBounds } from "../settings/DesktopAppSettings.ts";
-import { DEFAULT_MAIN_WINDOW_SIZE } from "../settings/DesktopAppSettings.ts";
 
-/** Whether saved bounds differ from the stock default, so the user chose a size. */
-export function isSavedMainWindowSizeChosen(
-  bounds: Pick<DesktopWindowBounds, "width" | "height">,
-): boolean {
-  return (
-    bounds.width !== DEFAULT_MAIN_WINDOW_SIZE.width ||
-    bounds.height !== DEFAULT_MAIN_WINDOW_SIZE.height
-  );
-}
-
-/** First launch: about 90% of the work area, centered; 36 px margins when the work area is under 1800 px wide. */
-export function initialMainWindowBoundsFromWorkArea(
-  workArea: DesktopWindowBounds,
-): DesktopWindowBounds {
+/** About 90% of the work area, centered; 36 px margins when the work area is under 1800 px wide. */
+export function largeWindowIn(workArea: DesktopWindowBounds): DesktopWindowBounds {
   const narrow = workArea.width < 1800;
   const width = narrow ? workArea.width - 72 : Math.round(workArea.width * 0.88);
   const height = narrow ? workArea.height - 72 : Math.round(workArea.height * 0.9);
@@ -24,4 +11,15 @@ export function initialMainWindowBoundsFromWorkArea(
     width,
     height,
   };
+}
+
+/** Where the window opens when no saved place can be used. Null when the display can't be read. */
+export function firstMainWindowBounds(screen: {
+  readonly getPrimaryDisplay: () => { readonly workArea: DesktopWindowBounds };
+}): DesktopWindowBounds | null {
+  try {
+    return largeWindowIn(screen.getPrimaryDisplay().workArea);
+  } catch {
+    return null;
+  }
 }
