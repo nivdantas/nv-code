@@ -11,6 +11,7 @@ import {
 } from "@t3tools/client-runtime/state/project-grouping";
 import { WS_METHODS } from "@t3tools/contracts/rpc";
 
+import { mayBorrowProjectIcon } from "../nv/sidebar/borrowedProjectIcon";
 import { environmentCatalog } from "../connection/catalog";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentShell, environmentSnapshotAtom, expectsPrimaryEnvironment } from "./shell";
@@ -47,7 +48,9 @@ export const projectIconFallbacksByKeyAtom = Atom.family((settings: ProjectGroup
       const members = group.members.map(({ project }) => project);
       for (const member of members) {
         const key = `${member.environmentId}:${member.id}`;
-        const next = memberIconFallbacks(members, group.representative, member);
+        const next = memberIconFallbacks(members, group.representative, member).filter((lender) =>
+          mayBorrowProjectIcon(member, lender),
+        );
         const prior = previous?.get(key);
         const fallbacks = prior !== undefined && sameProjects(prior, next) ? prior : next;
         if (fallbacks !== prior) unchanged = false;
