@@ -67,7 +67,10 @@ export function deriveStatusMap(input: StatusMapInput): StatusMapModel | null {
   // The list as stored: `findLatestTaskList` copies it, with running steps turned back to
   // pending, once its run has ended.
   const raw = plans.find((plan) => plan.id === shown.id);
-  const list = raw?.kind === "todo_list" ? raw : shown;
+  // A run can finish with a step left unticked: that step is not done, but nothing stopped it.
+  const reporterId = shown.reportedByRunId ?? shown.runId;
+  const finished = projection.runs.find((run) => run.id === reporterId)?.status === "completed";
+  const list = raw?.kind === "todo_list" && !finished ? raw : shown;
   const ended = list !== shown;
   const waiting = workClock(projection.runtimeRequests, 0).stoppedAtMs !== null;
   const steps = list.steps.map((step): StatusMapStep => ({

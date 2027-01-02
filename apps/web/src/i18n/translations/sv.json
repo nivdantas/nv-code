@@ -12570,7 +12570,7 @@
   "c3e4862f4e64aab9": "Pågår",
   "051e1521192913bd": "Väntar på dig",
   "26559414c0a45884": "Stoppat",
-  "63cdeb893ce08d9a": "Inte påbörjat",
+  "19bee957206bd894": "Inte klart",
   "e04f13145dc71ca0": "Steg",
   "2e405cf2ec50b1c2": ["Steg ", ["number"], ", ", ["state"], ": ", ["text"]],
   "32f62f10321e6e72": ["Fäll ihop statuskartan, ", ["done"], " av ", ["total"], " steg klara"],

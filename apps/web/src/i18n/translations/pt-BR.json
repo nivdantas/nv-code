@@ -12788,7 +12788,7 @@
   "c3e4862f4e64aab9": "Em andamento",
   "051e1521192913bd": "Esperando você",
   "26559414c0a45884": "Parado",
-  "63cdeb893ce08d9a": "Não iniciado",
+  "19bee957206bd894": "Não concluído",
   "e04f13145dc71ca0": "Passos",
   "2e405cf2ec50b1c2": ["Passo ", ["number"], ", ", ["state"], ": ", ["text"]],
   "32f62f10321e6e72": ["Recolher mapa de status, ", ["done"], " de ", ["total"], " passos feitos"],

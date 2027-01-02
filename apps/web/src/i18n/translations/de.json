@@ -13080,7 +13080,7 @@
   "c3e4862f4e64aab9": "In Arbeit",
   "051e1521192913bd": "Wartet auf dich",
   "26559414c0a45884": "Angehalten",
-  "63cdeb893ce08d9a": "Nicht begonnen",
+  "19bee957206bd894": "Nicht erledigt",
   "e04f13145dc71ca0": "Schritte",
   "2e405cf2ec50b1c2": ["Schritt ", ["number"], ", ", ["state"], ": ", ["text"]],
   "32f62f10321e6e72": ["Statuskarte einklappen, ", ["done"], " von ", ["total"], " Schritten erledigt"],

@@ -71,12 +71,18 @@ describe("deriveStatusMap", () => {
       state: "running",
     },
     { name: "an interrupted run", runs: [run("interrupted")], requests: [], state: "stopped" },
-    { name: "a completed run", runs: [run("completed")], requests: [], state: "stopped" },
+    { name: "a failed run", runs: [run("failed")], requests: [], state: "stopped" },
   ])("shows the running step of $name as $state", ({ runs, requests, state }) => {
     const model = derive({ runs, requests });
     expect(states(model)).toEqual(["done", state, "pending"]);
     expect(model?.done).toBe(1);
     expect(model?.current?.id).toBe("1");
+  });
+
+  it("shows a step left unticked by a finished run as not done", () => {
+    const model = derive({ runs: [run("completed")] });
+    expect(states(model)).toEqual(["done", "pending", "pending"]);
+    expect(model?.current).toBeNull();
   });
 
   it("changes no tile for a wait while no step is running", () => {

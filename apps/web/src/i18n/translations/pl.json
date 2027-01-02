@@ -13594,7 +13594,7 @@
   "c3e4862f4e64aab9": "W toku",
   "051e1521192913bd": "Czeka na Ciebie",
   "26559414c0a45884": "Zatrzymane",
-  "63cdeb893ce08d9a": "Nierozpoczęte",
+  "19bee957206bd894": "Niewykonane",
   "e04f13145dc71ca0": "Kroki",
   "2e405cf2ec50b1c2": ["Krok ", ["number"], ", ", ["state"], ": ", ["text"]],
   "32f62f10321e6e72": ["Zwiń mapę statusu, zrobione kroki: ", ["done"], " z ", ["total"]],

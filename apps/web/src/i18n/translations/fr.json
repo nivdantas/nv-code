@@ -12889,7 +12889,7 @@
   "c3e4862f4e64aab9": "En cours",
   "051e1521192913bd": "Vous attend",
   "26559414c0a45884": "Interrompue",
-  "63cdeb893ce08d9a": "Non commencée",
+  "19bee957206bd894": "Non terminée",
   "e04f13145dc71ca0": "Étapes",
   "2e405cf2ec50b1c2": ["Étape ", ["number"], ", ", ["state"], " : ", ["text"]],
   "32f62f10321e6e72": ["Réduire la carte d’état, ", ["done"], " étapes sur ", ["total"], " terminées"],

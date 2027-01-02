@@ -12826,7 +12826,7 @@
   "c3e4862f4e64aab9": "En curso",
   "051e1521192913bd": "Esperándote",
   "26559414c0a45884": "Detenido",
-  "63cdeb893ce08d9a": "Sin empezar",
+  "19bee957206bd894": "Sin hacer",
   "e04f13145dc71ca0": "Pasos",
   "2e405cf2ec50b1c2": ["Paso ", ["number"], ", ", ["state"], ": ", ["text"]],
   "32f62f10321e6e72": ["Contraer el mapa de estado, ", ["done"], " de ", ["total"], " pasos hechos"],

@@ -32,7 +32,7 @@ const STATE_LABEL = {
   running: msg({ context: "plan step state" })`In progress`,
   waiting: msg({ context: "plan step state" })`Waiting for you`,
   stopped: msg({ context: "plan step state" })`Stopped`,
-  pending: msg({ context: "plan step state" })`Not started`,
+  pending: msg({ context: "plan step state" })`Not done`,
 } satisfies Record<StatusMapStepState, string | Msg>;
 
 // Each state differs by shape as well as color, so the map reads in grayscale.
