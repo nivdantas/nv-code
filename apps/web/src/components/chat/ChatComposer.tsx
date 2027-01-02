@@ -5378,7 +5378,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               !isMobileViewport &&
               !activePendingProgress &&
               keys.length === 0 &&
-              props.resumeCompactionTokens === null &&
               !providerInputSubmissionError &&
               !composerSubmissionError
                 ? isComposerStacked

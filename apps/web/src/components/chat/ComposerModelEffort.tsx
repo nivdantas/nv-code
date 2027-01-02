@@ -91,8 +91,8 @@ export function describeComposerEffort(
   effortDisplay: EffortDisplay,
   size: ComposerControlSize,
   resolve: MessageResolver = mSource,
-  /** The effort meter beside the trigger already draws the bars. */
-  barsShownBeside = false,
+  /** The effort meter beside the trigger already names the level and draws its bars. */
+  effortShownBeside = false,
 ): { suffix: ReactNode; detail: string | null } {
   if (!traits) return { suffix: null, detail: null };
   const visibility = getTraitsSectionVisibility({ ...traits, resolve });
@@ -127,22 +127,24 @@ export function describeComposerEffort(
         )
       : null;
   // Workflow levels such as Ultracode always show their name; the setting names every level.
-  const word = glyph
-    ? (glyph.special ?? (effortDisplay === "label" ? glyph.label : null))
-    : !reasoning
-      ? null
-      : reasoning.type === "boolean"
-        ? reasoning.currentValue === true
-          ? resolve(msg`${{ option: reasoning.label }} On`)
-          : resolve(msg`${{ option: reasoning.label }} Off`)
-        : ultrathink
-          ? "Ultrathink"
-          : (getProviderOptionCurrentLabel(
-              reasoning,
-              modelSelection,
-              traits.reportedModelSelection,
-            ) ?? (reasoning.id === "thinking" ? reasoning.label : null));
-  const bars = word || barsShownBeside ? null : glyph;
+  const word = effortShownBeside
+    ? null
+    : glyph
+      ? (glyph.special ?? (effortDisplay === "label" ? glyph.label : null))
+      : !reasoning
+        ? null
+        : reasoning.type === "boolean"
+          ? reasoning.currentValue === true
+            ? resolve(msg`${{ option: reasoning.label }} On`)
+            : resolve(msg`${{ option: reasoning.label }} Off`)
+          : ultrathink
+            ? "Ultrathink"
+            : (getProviderOptionCurrentLabel(
+                reasoning,
+                modelSelection,
+                traits.reportedModelSelection,
+              ) ?? (reasoning.id === "thinking" ? reasoning.label : null));
+  const bars = word || effortShownBeside ? null : glyph;
   // Agent options such as modes live in the picker; the trigger adds only the context window.
   const contextWindow =
     visibility.contextWindowDescriptor &&

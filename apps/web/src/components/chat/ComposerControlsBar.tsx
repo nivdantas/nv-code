@@ -225,6 +225,7 @@ export function ComposerControlsBar(props: {
                 traits={traitsInput}
                 scale={effortScale}
                 turn={effortTurn}
+                size={controlSize}
                 disabled={providerCatalogPending || isSendBusy}
                 keybindings={keybindings}
               />

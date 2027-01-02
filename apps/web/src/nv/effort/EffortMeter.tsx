@@ -2,6 +2,7 @@ import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { useGT, useMessages } from "gt-react";
 import { type KeyboardEvent, useState } from "react";
 
+import type { ComposerControlSize } from "~/components/chat/ComposerControl";
 import {
   type TraitsSelectionInput,
   ULTRATHINK_IN_BODY_NOTE,
@@ -34,6 +35,7 @@ export function EffortMeter(props: {
   traits: TraitsSelectionInput;
   scale: EffortScale;
   turn: EffortRunningTurn | null;
+  size: ComposerControlSize;
   disabled: boolean;
   keybindings: ResolvedKeybindingsConfig;
 }) {
@@ -41,6 +43,7 @@ export function EffortMeter(props: {
   const m = useMessages();
   const { scale } = props;
   const { levels, control } = scale;
+  const small = props.size === "xs";
   const traits = useTraitsSelection(props.traits);
   // A preview ends once the level changes, even while the pointer rests on the clicked bar.
   const [hover, setHover] = useState<{ index: number; from: string | null } | null>(null);
@@ -83,6 +86,7 @@ export function EffortMeter(props: {
           data-nv-effort-meter
           className={cn(
             "flex h-7 shrink-0 items-center px-1.5 text-muted-foreground hover:text-foreground",
+            small && "sm:h-6",
             disabled && "opacity-64",
           )}
           onPointerLeave={() => setHover(null)}
@@ -124,7 +128,11 @@ export function EffortMeter(props: {
                 aria-label={level.label}
                 disabled={disabled}
                 tabIndex={index === Math.max(0, scale.index) ? 0 : -1}
-                className="flex h-7 w-1.75 cursor-pointer items-end justify-center rounded-sm pb-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none pointer-coarse:w-7"
+                className={cn(
+                  "flex h-full w-1.75 cursor-pointer items-end justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none pointer-coarse:w-7",
+                  // The bars stand on the baseline of the name beside them.
+                  small ? "pb-1.75" : "pb-1.5",
+                )}
                 // Typing continues in the message after a click.
                 onMouseDown={(event) => event.preventDefault()}
                 onPointerEnter={() => setHover({ index, from: scale.value })}
@@ -146,7 +154,10 @@ export function EffortMeter(props: {
       <span
         aria-hidden="true"
         data-composer-control-label
-        className="ms-1.5 grid font-medium text-base sm:text-sm"
+        className={cn(
+          "ms-1.5 grid",
+          small ? "text-sm sm:text-xs" : "font-medium text-base sm:text-sm",
+        )}
       >
         {[...labels].map((label) => (
           <span
