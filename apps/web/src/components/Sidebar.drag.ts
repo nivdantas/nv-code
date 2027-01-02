@@ -218,6 +218,8 @@ export function createSidebarSortingStrategy(input: {
   snoozedThreadCount?: number;
   cardHeight?: number;
   slimHeight?: number;
+  /** NV-CODE: threads in every section are equally high, so one measured row speaks for all. */
+  compactRows?: boolean;
 }): SortingStrategy {
   if (input.enabled === false) return () => stationary;
   const { items } = input;
@@ -279,6 +281,10 @@ export function createSidebarSortingStrategy(input: {
             other.section === item.section,
         );
       if (!block.includes(item) && !emptied) groups[item.section].push(item);
+    }
+    if (input.compactRows) {
+      cardHeight ??= slimHeight;
+      slimHeight ??= cardHeight;
     }
     const scale =
       slimHeight !== undefined ? slimHeight / 36 : (headerScale ?? (cardHeight ?? 82) / 82);

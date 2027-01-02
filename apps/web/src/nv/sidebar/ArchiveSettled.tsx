@@ -4,6 +4,7 @@ import { useGT, useMessages } from "gt-react";
 import { ArchiveIcon } from "lucide-react";
 import { useState } from "react";
 
+import { useStableCallback } from "../../hooks/useStableCallback";
 import { useThreadActions } from "../../hooks/useThreadActions";
 import { readLocalApi } from "../../localApi";
 import { Button } from "../../components/ui/button";
@@ -15,25 +16,35 @@ import {
   archiveThreadsOneByOne,
 } from "./archiveSettled.logic";
 
-/** Archives every thread in the Settled shelf after a confirmation. */
+/** Archives the loaded threads of the Settled shelf after a confirmation. */
 export function ArchiveSettled({
   threads,
+  total,
 }: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  /** Counts the older threads the sidebar has not loaded too. */
+  readonly total: number;
 }) {
   const gt = useGT();
   const m = useMessages();
   const { archiveThread } = useThreadActions();
   const [pending, setPending] = useState(false);
+  const isStillSettled = useStableCallback((thread: EnvironmentThreadShell) =>
+    threads.some(
+      (candidate) => candidate.id === thread.id && candidate.environmentId === thread.environmentId,
+    ),
+  );
   if (threads.length === 0) return null;
 
   const archiveAll = async () => {
     const confirmed = await readLocalApi()?.dialogs.confirm(
-      archiveSettledQuestion(threads.length, m),
+      archiveSettledQuestion(threads.length, Math.max(0, total - threads.length), m),
     );
     if (!confirmed) return;
     setPending(true);
     const failures = await archiveThreadsOneByOne(threads, async (thread) => {
+      // It may have gone back to work since the question.
+      if (!isStillSettled(thread)) return true;
       const result = await archiveThread(scopeThreadRef(thread.environmentId, thread.id));
       return result._tag !== "Failure";
     }).finally(() => setPending(false));

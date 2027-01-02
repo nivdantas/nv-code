@@ -417,6 +417,7 @@ function SidebarSortableContext({
   settledVisibleCount,
   routeThreadKey,
   snoozedThreadCount,
+  compactRows,
 }: Required<
   Omit<Parameters<typeof createSidebarSortingStrategy>[0], "cardHeight" | "slimHeight">
 > & {
@@ -432,6 +433,7 @@ function SidebarSortableContext({
         settledVisibleCount,
         routeThreadKey,
         snoozedThreadCount,
+        compactRows,
       })
     : IDLE_SORTING_STRATEGY;
   return (
@@ -2657,7 +2659,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const scale = labelHeight / SIDEBAR_DRAG_LABEL_HEIGHT;
     // Match the sorting strategy's measured card height and fallback when the list has only slim rows.
     const cardGrowth =
-      activeSection === "settled" || activeSection === "snoozed"
+      !compactInboxRows && (activeSection === "settled" || activeSection === "snoozed")
         ? (list
             ?.querySelector('[data-testid="sidebar-row-card"]')
             ?.closest("li")
@@ -4302,6 +4304,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 settledVisibleCount={settledVisibleCount}
                 routeThreadKey={routeRowThreadKey}
                 snoozedThreadCount={snoozedThreads.length}
+                compactRows={compactInboxRows}
               >
                 <ul
                   ref={attachTreeRef}
@@ -4719,7 +4722,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 expanded: settledShelfExpanded,
                                 onToggle: toggleSettledShelf,
                               }}
-                              action={<ArchiveSettled threads={settledThreads} />}
+                              action={
+                                <ArchiveSettled threads={settledThreads} total={settledCount} />
+                              }
                             />,
                           );
                           break;

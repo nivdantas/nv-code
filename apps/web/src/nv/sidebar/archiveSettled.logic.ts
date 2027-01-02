@@ -2,8 +2,8 @@ import { msg, part, plural } from "gt-react";
 
 import type { MessageResolver } from "~/i18n/messages";
 
-export function archiveSettledQuestion(count: number, m: MessageResolver): string {
-  return m(
+export function archiveSettledQuestion(count: number, older: number, m: MessageResolver): string {
+  const question = m(
     msg`${plural(
       { count },
       {
@@ -12,6 +12,17 @@ export function archiveSettledQuestion(count: number, m: MessageResolver): strin
       },
     )}`,
   );
+  if (older === 0) return question;
+  const left = m(
+    msg`${plural(
+      { older },
+      {
+        one: part`${{ older }} older thread is not loaded yet and stays settled.`,
+        other: part`${{ older }} older threads are not loaded yet and stay settled.`,
+      },
+    )}`,
+  );
+  return `${question}\n${left}`;
 }
 
 export function archiveSettledFailureMessage(count: number, m: MessageResolver): string {

@@ -788,6 +788,15 @@ export function TopStatusIcon(props: {
   );
 }
 
+/** These ask nothing of the user, so a one-line row shows the icon without its label. */
+const QUIET_STATUS_ICONS: ReadonlySet<keyof typeof TOP_STATUS_ICONS> = new Set([
+  "working",
+  "waiting",
+  "done",
+  "woke",
+  "connection",
+]);
+
 /** A thread's status as rows show it: label, icon and color. Null when there is nothing to show. */
 export function resolveThreadStatusPresentation(
   gt: ReturnType<typeof useGT>,
@@ -2069,6 +2078,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const outline = variant === "outline";
     const multiline = variant === "folder-multiline" || outline;
     const inFolder = variant === "folder" || multiline;
+    // Outside folders, threads still in play get the one-line row with the default row layout.
+    const inboxRow =
+      variant === "slim" && props.section !== "settled" && props.section !== "snoozed";
+    const hasDiscardControl = inboxRow && hasUnsentDraft;
     // content-visibility clips a box's contents to that box, and an outline row's connector crosses
     // the 1px gap above the row. So an outline row skips its surface, not the whole item. The hint
     // sizes the content box, so the surface's hint leaves out its own block padding.
@@ -2207,6 +2220,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {pinIndicator}
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
+            {inboxRow && shows("pullRequest") ? prBadge : null}
             {multiline || !shows("issues") ? null : issueBadge}
             {multiline || !shows("subagents") ? null : subagentsBadge}
             {isRegeneratingTitle ? (
@@ -2221,19 +2235,26 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 data-sidebar-trailing=""
                 className={cn(
                   "relative flex h-6 shrink-0 items-center justify-end",
-                  outline ? "-ml-2.5 *:not-empty:ml-2.5" : "ml-auto",
+                  outline
+                    ? "-ml-2.5 *:not-empty:ml-2.5"
+                    : // The time and the hover controls share this room, so the title never moves.
+                      cn("ml-auto whitespace-nowrap", hasDiscardControl ? "min-w-20" : "min-w-14"),
                   props.sweepAction !== null && "hidden",
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                 )}
               >
                 <span
-                  data-sidebar-time=""
                   className={cn(
                     "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
-                    hoverControlRenders && "group-any-hover/sidebar-row:opacity-0",
+                    // Hidden, it must not take the clicks of the controls in its place.
                     hoverControlRenders &&
-                      "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0",
-                    snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
+                      "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:opacity-0",
+                    hoverControlRenders &&
+                      outline &&
+                      "group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0",
+                    // The open menu takes the row's hover, so it holds the label where hover put it.
+                    snoozeMenuOpen && "pointer-events-none opacity-0",
+                    snoozeMenuOpen && outline && "absolute right-0",
                   )}
                 >
                   {pendingSync ? (
@@ -2246,9 +2267,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       <AlarmClockIcon aria-hidden className="size-3" />
                       <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                     </span>
-                  ) : (inFolder || isWokeStatus) && topStatus ? (
-                    // Folder rows have no status line, so the status takes the time slot.
-                    // Outline rows keep the room for the title and show the icon alone.
+                  ) : (inFolder || inboxRow || isWokeStatus) && topStatus ? (
+                    // One-line rows have no status line, so the status takes the time slot.
+                    // Outline rows keep the room for the title and show the icon alone, and so do
+                    // inbox rows until the thread needs the user.
                     <span
                       className={cn(
                         "inline-flex items-center gap-1 text-xs font-medium",
@@ -2256,7 +2278,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       )}
                     >
                       <TopStatusIcon icon={topStatus.icon} />
-                      {outline ? null : topStatus.label}
+                      {outline || (inboxRow && QUIET_STATUS_ICONS.has(topStatus.icon))
+                        ? null
+                        : topStatus.label}
                     </span>
                   ) : outline ? null : (
                     <span className="text-xs">
@@ -2311,9 +2335,30 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     className={cn(
                       "pointer-events-none absolute inset-y-0 right-0 -mr-2 flex items-stretch self-stretch opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
                       controlsTakeRoom,
+                      outline && "has-[:focus-visible]:static",
                       snoozeMenuOpen && "pointer-events-auto opacity-100",
+                      snoozeMenuOpen && outline && "static",
                     )}
                   >
+                    {hasDiscardControl ? (
+                      <SharedTooltipTrigger
+                        render={
+                          <button
+                            type="button"
+                            aria-label={gt`Discard draft`}
+                            onClick={handleDiscardDraftClick}
+                            className="inline-flex cursor-pointer items-center rounded-md bg-transparent px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                          />
+                        }
+                        label={
+                          <>
+                            <T>Discard draft</T>
+                          </>
+                        }
+                      >
+                        <XIcon className="size-3.5" />
+                      </SharedTooltipTrigger>
+                    ) : null}
                     {showSnoozeButton ? (
                       <SnoozeMenuButton
                         prepare={snoozePrepared}

@@ -57,21 +57,3 @@
   width: 16px;
   height: 16px;
 }
-
-/* One reserved trailing width so the time and Settle/Archive swap without moving the title. */
-[data-sidebar-row]:not([data-testid="sidebar-row-card"]) [data-sidebar-trailing] {
-  box-sizing: border-box;
-  width: 3.5rem;
-  min-width: 3.5rem;
-  max-width: 3.5rem;
-}
-
-[data-sidebar-row] [data-sidebar-trailing] > [data-sidebar-time] {
-  max-width: 100%;
-  overflow: hidden;
-}
-
-[data-testid="sidebar-draft-row"] {
-  display: flex;
-  align-items: center;
-}

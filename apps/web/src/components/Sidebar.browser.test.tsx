@@ -1656,7 +1656,7 @@ describe("sidebar thread card layout", () => {
     }
   });
 
-  it("uses one-line inbox rows for the default layout", async () => {
+  it("uses one-line inbox rows for the default layout and says when one needs approval", async () => {
     await using _viewport = await useDesktopViewport();
     using stack = new DisposableStack();
     const style = document.createElement("style");
@@ -1668,7 +1668,9 @@ describe("sidebar thread card layout", () => {
     __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
     const activeProject = project("web");
     vi.mocked(useProjects).mockReturnValue([activeProject]);
-    vi.mocked(useQuietThreadShells).mockReturnValue([threadShell(activeProject.id, 0)]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      { ...threadShell(activeProject.id, 0), hasPendingApprovals: true },
+    ]);
     vi.mocked(useThreadRouteTarget).mockReturnValue(null);
     await using screen = await render(
       <SidebarProvider>
@@ -1678,6 +1680,7 @@ describe("sidebar thread card layout", () => {
       </SidebarProvider>,
     );
     const row = screen.container.querySelector<HTMLElement>("[data-testid=sidebar-row-slim]");
+    await expect.element(screen.getByText("Approval", { exact: true })).toBeVisible();
     expect(row).not.toBeNull();
     expect(screen.container.querySelector("[data-testid=sidebar-row-card]")).toBeNull();
     expect(Math.round(row!.getBoundingClientRect().height)).toBe(30);
@@ -1936,9 +1939,10 @@ describe("sidebar compact row hover", () => {
       </SidebarProvider>,
     );
     const title = screen.getByText("Hover title stays put").element();
-    const before = title.getBoundingClientRect().x;
+    const before = title.getBoundingClientRect();
     await userEvent.hover(screen.getByRole("button", { name: /Hover title stays put/ }));
-    expect(title.getBoundingClientRect().x).toBe(before);
+    await expect.element(screen.getByRole("button", { name: "Settle thread" })).toBeVisible();
+    expect(title.getBoundingClientRect()).toEqual(before);
   });
 });
 

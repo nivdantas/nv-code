@@ -32,8 +32,9 @@ describe("archiveThreadsOneByOne", () => {
 });
 
 it("pluralizes the archive messages", () => {
-  expect(archiveSettledQuestion(1, mSource)).toContain("the settled thread?");
-  expect(archiveSettledQuestion(4, mSource)).toContain("4 settled threads?");
+  expect(archiveSettledQuestion(1, 0, mSource)).toContain("the settled thread?");
+  expect(archiveSettledQuestion(4, 0, mSource)).toContain("4 settled threads?");
+  expect(archiveSettledQuestion(4, 9, mSource)).toContain("9 older threads are not loaded");
   expect(archiveSettledFailureMessage(1, mSource)).toBe("1 thread could not be archived");
   expect(archiveSettledFailureMessage(2, mSource)).toBe("2 threads could not be archived");
 });
