@@ -1,5 +1,5 @@
 /** Commands this build no longer knows. Saved configs may still list them. */
-export const RETIRED_KEYBINDING_COMMANDS: ReadonlySet<string> = new Set(["screenshotMode.toggle"]);
+const RETIRED_KEYBINDING_COMMANDS: ReadonlySet<string> = new Set(["screenshotMode.toggle"]);
 
 export function isRetiredKeybindingEntry(entry: unknown): boolean {
   if (typeof entry !== "object" || entry === null) return false;

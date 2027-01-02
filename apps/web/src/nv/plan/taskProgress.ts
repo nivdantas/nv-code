@@ -20,10 +20,7 @@ interface TaskProgress {
 /** Queued, starting or at work: anything the thread has not finished with. */
 const openStatuses = new Set<OrchestrationV2RunStatus>(OPEN_RUN_STATUSES);
 
-export function taskProgress(
-  planId: PlanId,
-  steps: ReadonlyArray<OrchestrationV2PlanStep>,
-): TaskProgress {
+function taskProgress(planId: PlanId, steps: ReadonlyArray<OrchestrationV2PlanStep>): TaskProgress {
   return {
     planId,
     steps,

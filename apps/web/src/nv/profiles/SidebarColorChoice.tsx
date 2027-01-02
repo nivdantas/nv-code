@@ -14,16 +14,6 @@ export function profileColor(profile: SidebarProfile): SidebarColor {
   return PROFILE_COLORS[(hash >>> 0) % PROFILE_COLORS.length]!;
 }
 
-export function ColorDot({ color, className }: { color: SidebarColor; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn("inline-block size-1.5 shrink-0 rounded-full", className)}
-      style={{ backgroundColor: SIDEBAR_COLORS[color][1] }}
-    />
-  );
-}
-
 function useColorLabels(): Record<SidebarColor, string> {
   const gt = useGT();
   return {

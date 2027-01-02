@@ -163,7 +163,7 @@ function minutesOrHours(inHours: boolean, locale: string | undefined) {
 }
 
 /** "7 min" in the reader's language. No seconds: estimates are nowhere near that good. */
-export function formatTime(ms: number, locale: string | undefined): string {
+function formatTime(ms: number, locale: string | undefined): string {
   const { round, format } = minutesOrHours(ms > LONGEST_IN_MINUTES * MINUTE_MS, locale);
   return format.format(round(ms, Math.round));
 }

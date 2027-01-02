@@ -15,7 +15,7 @@ export interface SpringState {
 }
 
 /** A critically damped spring: no overshoot. */
-export function springStep(state: SpringState, target: number, seconds: number): SpringState {
+function springStep(state: SpringState, target: number, seconds: number): SpringState {
   const omega = 2 / CATCH_UP_SECONDS;
   const distance = state.position - target;
   const momentum = state.velocity + omega * distance;
