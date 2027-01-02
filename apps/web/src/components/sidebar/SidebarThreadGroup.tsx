@@ -253,6 +253,8 @@ export function SidebarThreadGroup(props: {
   draggable: boolean;
   /** The drag left the list, so the heading stays in place. */
   contextDrag: boolean;
+  /** NV-CODE: the inbox heading the group lists under, for the arrow keys. */
+  navigationParent?: string | undefined;
   onToggle: () => void;
   onSettle: () => void;
   timestampFormat: TimestampFormat;
@@ -378,7 +380,7 @@ export function SidebarThreadGroup(props: {
         type="button"
         data-sidebar-row={id}
         data-sidebar-parent={
-          section === "active" || section === "pinned" ? undefined : `shelf:${section}`
+          section === "active" || section === "pinned" ? props.navigationParent : `shelf:${section}`
         }
         aria-expanded={!collapsed}
         onClick={props.onToggle}

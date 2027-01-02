@@ -7,7 +7,7 @@ import {
 import type { SidebarListItem } from "../../components/Sidebar.logic";
 
 /** Inbox sections, most urgent first. */
-export const INBOX_SECTION_IDS = ["needs-you", "done", "read"] as const;
+const INBOX_SECTION_IDS = ["needs-you", "done", "read"] as const;
 export type InboxSectionId = (typeof INBOX_SECTION_IDS)[number];
 
 /** Whether the thread is stopped until the user does something: answers, approves or looks. */
@@ -18,6 +18,7 @@ export function threadNeedsUser(thread: ThreadListRowStatusInput): boolean {
     status === "input" ||
     status === "action" ||
     status === "request" ||
+    status === "limited" ||
     status === "failed"
   );
 }

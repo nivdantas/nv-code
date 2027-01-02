@@ -242,7 +242,6 @@ import {
   planSidebarThreadDrop,
   resolveAdjacentThreadId,
   resolveSidebarSweepKeys,
-  resolveSidebarDropTarget,
   resolveSidebarDropVerb,
   resolveSidebarReorderableThreadKeys,
   resolveThreadLastVisitedAt,
@@ -265,7 +264,11 @@ import {
   restrictCarriedRowsToScrollContent,
 } from "./Sidebar.drag";
 import type { InboxSectionId } from "../nv/sidebar/inbox.logic";
-import { scopeDragItems, type SidebarDragScope } from "../nv/sidebar/subchat.logic";
+import {
+  resolveScopedDrop,
+  scopeDragItems,
+  type SidebarDragScope,
+} from "../nv/sidebar/subchat.logic";
 import { useSubchatTree } from "../nv/sidebar/useSubchatTree";
 import { useInboxHeadings, useInboxSections } from "../nv/sidebar/InboxSections";
 import { SidebarViewSwitch } from "../nv/sidebar/SidebarViewSwitch";
@@ -2825,15 +2828,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 },
               ]
             : []),
-          {
-            kind: "thread",
-            key,
-            section,
-            group,
-            // A collapsed group keeps the open thread's row, so the user can see where they are.
-            ...(outline.collapsed && key !== routeRowThreadKey ? { hidden: true } : {}),
-            ...captain,
-          },
+          ...(folded
+            ? []
+            : [
+                {
+                  kind: "thread" as const,
+                  key,
+                  section,
+                  group,
+                  // A collapsed group keeps the open thread's row, so the user can see where they are.
+                  ...(outline.collapsed && key !== routeRowThreadKey
+                    ? { hidden: true as const }
+                    : {}),
+                  ...captain,
+                },
+              ]),
         ];
       });
     // Boring mode keeps a pinned open project or one the user filtered to, so it can start a thread.
@@ -2955,17 +2964,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           const thread = groupOutlines.get(key)?.members[0] ?? threadByKey.get(key);
           return thread && inbox.sectionOf?.(thread);
         };
-  // A child also sorts among its siblings only, and anything else among the rows with no parent.
+  // A nested thread keeps its place under its starter, and no row drops between nested ones.
   const dragScope: SidebarDragScope = {
     sectionOf: inboxSectionOfKey,
     parentOf: subchats.parentOf,
   };
   const handleThreadDragOver = (event: DragOverEvent) => {
     const target = event.over
-      ? resolveSidebarDropTarget(
-          scopeDragItems(sidebarListItems, String(event.active.id), dragScope),
+      ? resolveScopedDrop(
+          sidebarListItems,
           String(event.active.id),
           String(event.over.id),
+          dragScope,
         )
       : null;
     const targetSection = target?.section ?? null;
@@ -3003,12 +3013,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const dragActivationY = dragState?.activationY;
   // What dropping the dragged row on `overId` does. Null when the drop changes nothing.
   const planDrop = (activeKey: string, overId: string) => {
-    const scopedItems = scopeDragItems(sidebarListItems, activeKey, dragScope);
-    const target = resolveSidebarDropTarget(scopedItems, activeKey, overId);
+    const target = resolveScopedDrop(sidebarListItems, activeKey, overId, dragScope);
     if (target === null) return null;
     // The orders the drop is planned against: the rows the dragged one can sort among.
     const scopedKeys = new Set(
-      scopedItems.flatMap((item) => (item.kind === "thread" ? [item.key] : [])),
+      scopeDragItems(sidebarListItems, activeKey, dragScope).map(sidebarListItemId),
     );
     const sortedKeys = activeKeys.filter((key) => scopedKeys.has(key));
     const sortedPinnedKeys = pinnedKeys.filter((key) => scopedKeys.has(key));
@@ -3104,7 +3113,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     draggedKey === undefined
       ? createSidebarCollisionDetection(() => true)
       : createSidebarCollisionDetection((id) => planDrop(draggedKey, id) !== null, {
-          items: sidebarListItems,
+          // A heading passes over every row; a thread only aims at the ones it can sort among.
+          items: groupOutlines.has(draggedKey)
+            ? sidebarListItems
+            : scopeDragItems(sidebarListItems, draggedKey, dragScope),
           activationY: dragActivationY ?? null,
         });
   const handleThreadDragEnd = (event: DragEndEvent) => {
@@ -4660,6 +4672,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             }
                             onPin={pinThreadGroup}
                             contextDrag={rowsAtRest}
+                            navigationParent={
+                              item.section === "active" && inbox.sectionOf
+                                ? `shelf:inbox-${inbox.sectionOf(outline.members[0]!)}`
+                                : undefined
+                            }
                             // Snoozed and settled groups have no order, so they drag only onto a captain.
                             draggable={
                               optimisticDrop === null &&

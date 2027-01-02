@@ -9,7 +9,12 @@ import {
   type SidebarSection,
 } from "./Sidebar.logic";
 import { inboxHeadingSpace } from "../nv/sidebar/inboxDrag";
-import { isSubchatOf, scopeDragItems, type SidebarDragScope } from "../nv/sidebar/subchat.logic";
+import {
+  isSubchatOf,
+  resolveScopedDrop,
+  scopeDragItems,
+  type SidebarDragScope,
+} from "../nv/sidebar/subchat.logic";
 
 const stationary = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
 const hidden = { ...stationary, scaleY: 0 };
@@ -236,8 +241,10 @@ export function createSidebarSortingStrategy(input: {
     const over = items[overIndex] ?? active;
     if (!active || active.kind === "marker" || !over || !rects[0]) return [];
     const { scope } = input;
-    const scoped = scope ? scopeDragItems(items, active.key, scope) : items;
-    const target = resolveSidebarDropTarget(scoped, active.key, sidebarListItemId(over));
+    const overId = sidebarListItemId(over);
+    const target = scope
+      ? resolveScopedDrop(items, active.key, overId, scope)
+      : resolveSidebarDropTarget(items, active.key, overId);
     if (!target) return [];
     // A heading drags its members with it.
     const block: Row[] = [active];
@@ -310,7 +317,7 @@ export function createSidebarSortingStrategy(input: {
     // NV-CODE: only the rows it sorts among mark a slot, so a drop never splits a family.
     const ownKeys =
       scope && target.section !== "settled"
-        ? new Set(scoped.map((item) => (item.kind === "marker" ? "" : item.key)))
+        ? new Set(scopeDragItems(items, active.key, scope).map(sidebarListItemId))
         : undefined;
     const ownRow = (item: Row) => !ownKeys || ownKeys.has(item.key);
     let index = group.findIndex(
@@ -320,15 +327,10 @@ export function createSidebarSortingStrategy(input: {
     );
     if (index < 0 && ownKeys && scope) {
       // After the last of them and everything nested under it.
-      const last = group.findLastIndex(ownRow);
-      if (last < 0) {
-        const parent = scope.parentOf(active.key);
-        if (parent !== undefined) index = group.findIndex((item) => item.key === parent) + 1;
-      } else {
-        index = last + 1;
-        while (group[index] && isSubchatOf(group[index]!.key, group[last]!.key, scope.parentOf))
-          index++;
-      }
+      const last = group[group.findLastIndex(ownRow)];
+      index = last ? group.indexOf(last) + 1 : -1;
+      while (last && group[index] && isSubchatOf(group[index]!.key, last.key, scope.parentOf))
+        index++;
     }
     const heading = group[index - 1];
     if (target.section === "settled" && heading?.kind === "group" && heading.group !== target.group)

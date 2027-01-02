@@ -1014,7 +1014,11 @@ describe("sidebar inbox sections", () => {
       lastVisitedAt,
     });
     const unread = "2026-01-02T00:00:00.000Z";
-    const asking = { ...threadShell(proj.id, 2), hasPendingApprovals: true };
+    const asking = {
+      ...threadShell(proj.id, 2),
+      hasPendingApprovals: true,
+      group: { id: "group-1", name: "Group 1" },
+    };
     vi.mocked(useProjects).mockReturnValue([proj]);
     vi.mocked(useQuietThreadShells).mockReturnValue([finished(0, unread), asking]);
     vi.mocked(useThreadRouteTarget).mockReturnValue({

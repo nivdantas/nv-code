@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { SidebarListItem } from "../../components/Sidebar.logic";
-import { arrangeSubchats, scopeDragItems } from "./subchat.logic";
+import { arrangeSubchats, resolveScopedDrop } from "./subchat.logic";
 
 function tree(
   keys: string[],
@@ -68,21 +68,38 @@ describe("arrangeSubchats", () => {
   });
 });
 
-describe("scopeDragItems", () => {
-  const items: SidebarListItem[] = ["a", "child1", "child2", "b"].map((key) => ({
+describe("resolveScopedDrop", () => {
+  const row = (key: string, section: "pinned" | "active", group?: string): SidebarListItem => ({
     kind: "thread",
     key,
-    section: "active",
-  }));
-  const scope = {
-    sectionOf: undefined,
-    parentOf: (key: string) => (key.startsWith("child") ? "a" : undefined),
-  };
-  const keys = (activeKey: string) =>
-    scopeDragItems(items, activeKey, scope).map((item) => item.kind !== "marker" && item.key);
+    section,
+    ...(group === undefined ? {} : { group }),
+  });
+  const items: SidebarListItem[] = [
+    { kind: "marker", marker: "pinned-header" },
+    { kind: "group", key: "heading", section: "pinned", group: "g" },
+    row("a", "pinned", "g"),
+    row("child1", "pinned", "g"),
+    row("child2", "pinned", "g"),
+    row("b", "pinned"),
+    { kind: "marker", marker: "pinned-divider" },
+    { kind: "marker", marker: "active-placeholder" },
+    row("c", "active"),
+    { kind: "marker", marker: "settled-header" },
+  ];
+  const drop = (activeKey: string, overId: string) =>
+    resolveScopedDrop(items, activeKey, overId, {
+      sectionOf: undefined,
+      parentOf: (key) => (key.startsWith("child") ? "a" : undefined),
+    });
 
-  it("sorts a child among its siblings and a root among roots", () => {
-    expect(keys("child2")).toEqual(["child1", "child2"]);
-    expect(keys("b")).toEqual(["a", "b"]);
+  it("keeps a nested thread in its place and its group, unless it leaves the section", () => {
+    expect(drop("child2", "child1")).toBeNull();
+    expect(drop("child2", "b")).toBeNull();
+    expect(drop("child2", "c")).toMatchObject({ section: "active" });
+  });
+
+  it("leaves a group's place to the nested thread that stays in it", () => {
+    expect(drop("a", "b")).toMatchObject({ group: null, heir: "child1" });
   });
 });

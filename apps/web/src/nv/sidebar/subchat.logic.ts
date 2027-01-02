@@ -1,4 +1,4 @@
-import type { SidebarListItem } from "../../components/Sidebar.logic";
+import { resolveSidebarDropTarget, type SidebarListItem } from "../../components/Sidebar.logic";
 import { type InboxSectionId, scopeInboxItems } from "./inbox.logic";
 
 /** Levels of indent. Deeper threads keep the last one. */
@@ -147,37 +147,46 @@ export interface SidebarDragScope {
   readonly parentOf: (key: string) => string | undefined;
 }
 
-/**
- * Whether the dragged thread can sort against this one: a child sorts among its siblings, anything
- * else among the rows that have no parent. `sameSection` is whether both list in one sidebar section.
- */
-export function sortsWith(
-  scope: SidebarDragScope,
-  activeKey: string,
-  key: string,
-  sameSection: boolean,
-): boolean {
-  const parent = scope.parentOf(activeKey);
-  return scope.parentOf(key) === (sameSection ? parent : undefined);
-}
-
-/** The list a drag is planned against, without the rows it cannot sort against. */
+/** The list a drag is planned against: no other inbox section, and no row nested under another. */
 export function scopeDragItems(
   items: readonly SidebarListItem[],
   activeKey: string,
   scope: SidebarDragScope,
 ): readonly SidebarListItem[] {
-  const inbox = scopeInboxItems(items, activeKey, scope.sectionOf);
-  const active = inbox.find((item) => item.kind !== "marker" && item.key === activeKey);
-  if (!active || active.kind === "marker") return inbox;
-  const isChild = scope.parentOf(activeKey) !== undefined;
-  return inbox.filter((item) => {
-    if (item.kind === "marker" || item.key === activeKey) return true;
-    const sameSection = item.section === active.section;
-    // A child has no place beside a group heading of its own section.
-    if (item.kind === "group") return !(isChild && sameSection);
-    return sortsWith(scope, activeKey, item.key, sameSection);
-  });
+  return scopeInboxItems(items, activeKey, scope.sectionOf).filter(
+    (item) =>
+      item.kind === "marker" || item.key === activeKey || scope.parentOf(item.key) === undefined,
+  );
+}
+
+/** Where dropping the dragged row on `overId` puts it, or null when it has no place there. */
+export function resolveScopedDrop(
+  items: readonly SidebarListItem[],
+  activeKey: string,
+  overId: string,
+  scope: SidebarDragScope,
+) {
+  const target = resolveSidebarDropTarget(
+    scopeDragItems(items, activeKey, scope),
+    activeKey,
+    overId,
+  );
+  const at = items.findIndex((item) => item.kind !== "marker" && item.key === activeKey);
+  const active = items[at];
+  if (target === null || active === undefined || active.kind === "marker") return null;
+  // A nested thread lists under its starter, so it has no other place in its own section.
+  if (scope.parentOf(activeKey) !== undefined && target.section === active.section) return null;
+  // A group's first member leaves its place to the next one, here one nested under it.
+  const next = items[at + 1];
+  const nestedHeir =
+    target.heir === undefined &&
+    active.kind === "thread" &&
+    active.group !== undefined &&
+    active.group !== target.group &&
+    items[at - 1]?.kind === "group" &&
+    next?.kind === "thread" &&
+    next.group === active.group;
+  return nestedHeir ? { ...target, heir: next.key } : target;
 }
 
 /** Whether `key` lists somewhere under `ancestor`. */
