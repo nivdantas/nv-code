@@ -266,6 +266,7 @@ import {
 } from "./Sidebar.drag";
 import { type InboxSectionId, scopeInboxItems } from "../nv/sidebar/inbox.logic";
 import { useInboxHeadings, useInboxSections } from "../nv/sidebar/InboxSections";
+import { SidebarViewSwitch } from "../nv/sidebar/SidebarViewSwitch";
 import { SidebarPointerSensor } from "./Sidebar.pointer";
 import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
@@ -4220,6 +4221,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               searchHighlight={searchHighlight}
               onClearSearch={clearThreadSearch}
             />
+            {projects.length > 0 && showThreadList ? <SidebarViewSwitch /> : null}
             {scopedProjectGroups.length > 0 && !showEmptyState ? (
               <div className="mt-1 flex px-2">
                 <SharedTooltipTrigger
