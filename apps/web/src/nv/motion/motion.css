@@ -30,3 +30,16 @@
 [data-nv-reveal] .chat-markdown[data-streaming] .chat-markdown-mermaid {
   transition: none;
 }
+
+@keyframes nv-label-in {
+  from {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nv-label-in {
+    animation: nv-label-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}

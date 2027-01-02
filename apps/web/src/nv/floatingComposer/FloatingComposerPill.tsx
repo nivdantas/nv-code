@@ -1,3 +1,4 @@
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
@@ -15,6 +16,7 @@ import {
 } from "~/composerDraftStore";
 import { cn } from "~/lib/utils";
 import { TimeLeftText } from "~/nv/eta/TimeEstimate";
+import { usePacedLabel } from "~/nv/motion/usePacedLabel";
 import { useAgentActivity } from "~/nv/plan/agentActivity";
 import { selectLiveTaskProgress } from "~/nv/plan/taskProgress";
 import { useQuietThreadShell, useThreadStructureValue } from "~/state/entities";
@@ -85,7 +87,7 @@ export function FloatingComposerPill({
 
   const waiting = waitingFor !== null;
   const timeLeft = waiting || sent ? null : (progress?.timeLeft ?? null);
-  const [topic, detail] = ((): [string, string?] => {
+  const latest = ((): [string, string?] => {
     if (waitingFor === "approval") return [gt`Needs your approval`];
     if (waitingFor === "answer") return [gt`Needs your answer`];
     if (sent) return [gt`Message sent`];
@@ -97,6 +99,14 @@ export function FloatingComposerPill({
     if (draft !== null) return draft ? [gt`Draft`, draft] : [gt`Draft`];
     return [worked ? gt`Done` : gt`Chat`];
   })();
+  // Only what the agent is doing is paced: a request, a failure or the end shows at once.
+  const activityLabel = usePacedLabel({
+    scope: scopedThreadKey(threadRef),
+    labelKey: JSON.stringify(latest),
+    value: latest,
+    urgent: !working || waiting || sent,
+  });
+  const [topic, detail] = activityLabel.value;
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-(--nv-pill-inset) flex justify-center px-4">
@@ -121,7 +131,11 @@ export function FloatingComposerPill({
         >
           {waiting ? <ShieldIcon /> : failed && !working ? <CircleAlertIcon /> : <ChevronUpIcon />}
           <span
-            className={cn("tabular-nums", detail === undefined ? "min-w-0 truncate" : "shrink-0")}
+            key={activityLabel.key}
+            className={cn(
+              "nv-label-in tabular-nums",
+              detail === undefined ? "min-w-0 truncate" : "shrink-0",
+            )}
             dir={textDirection(topic)}
           >
             {topic}
@@ -130,7 +144,8 @@ export function FloatingComposerPill({
             <>
               <span aria-hidden>·</span>
               <span
-                className="min-w-0 truncate font-normal text-muted-foreground"
+                key={activityLabel.key}
+                className="nv-label-in min-w-0 truncate font-normal text-muted-foreground"
                 dir={textDirection(detail)}
               >
                 {detail}

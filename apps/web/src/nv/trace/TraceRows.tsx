@@ -14,6 +14,7 @@ import {
   type TimelineRow,
   type TimelineWorkEntry,
 } from "~/components/chat/timelineRowContext";
+import { usePacedLabel } from "~/nv/motion/usePacedLabel";
 import { textDirection } from "~/textDirection";
 import { AgentTraceHeader } from "./AgentTrace";
 import { EditRunGroup } from "./EditRunGroup";
@@ -49,14 +50,8 @@ export function TurnStepRow({ row }: { row: Extract<MessagesTimelineRow, { kind:
   );
 }
 
-function LiveTraceLabel({
-  startedAt,
-  toolCallCount,
-}: {
-  startedAt: string | null;
-  toolCallCount: number;
-}) {
-  if (toolCallCount === 0) {
+function LiveTraceLabel({ startedAt, working }: { startedAt: string | null; working: boolean }) {
+  if (!working) {
     return startedAt ? (
       <T>
         Thinking for <WorkingTimer createdAt={startedAt} />
@@ -85,18 +80,24 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
     providerStartingLabel,
     providerStarting,
   } = use(TimelineRowActivityCtx);
-  if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
   // A failed group keeps this disclosure while an approval waits, but nothing is thinking then.
   const live = ctx.pendingApprovals.size === 0;
-  const specialLabel =
+  const status =
     (providerStartingLabel === null ? null : m(providerStartingLabel)) ??
     row.label ??
     liveAnswerPreview;
+  const working = Boolean(row.toolCallCount);
+  const shown = usePacedLabel({
+    scope: ctx.workGroupViewState,
+    handover: ctx.workGroupViewState,
+    labelKey: status ?? (working ? "working" : "thinking"),
+    value: { status, working },
+    urgent: !live,
+  }).value;
+  if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
+  const specialLabel = shown.status;
   const label = specialLabel ?? (
-    <LiveTraceLabel
-      startedAt={row.timesTurn ? row.createdAt : null}
-      toolCallCount={row.toolCallCount ?? 0}
-    />
+    <LiveTraceLabel startedAt={row.timesTurn ? row.createdAt : null} working={shown.working} />
   );
   const leadingIcon =
     providerStarting === null ? undefined : (
@@ -110,7 +111,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
   return (
     <AgentTraceHeader
       label={label}
-      accessibleLabel={specialLabel ?? (row.toolCallCount ? gt`Working...` : gt`Thinking`)}
+      accessibleLabel={specialLabel ?? (shown.working ? gt`Working...` : gt`Thinking`)}
       labelDir={specialLabel === null ? undefined : textDirection(specialLabel)}
       leadingIcon={leadingIcon}
       expanded={row.expanded === true}
@@ -131,17 +132,22 @@ export function LiveWorkEntryTimelineRow({
   const item = row.entry.projectedItem?.item;
   const pendingApproval =
     item?.type === "approval_request" ? ctx.pendingApprovals.get(item.requestId) : undefined;
+  const working = row.toolCallCount > 0;
+  const shown = usePacedLabel({
+    scope: ctx.workGroupViewState,
+    handover: ctx.workGroupViewState,
+    labelKey: working ? "working" : "thinking",
+    value: { status: null as string | null | undefined, working },
+    urgent: !row.active || ctx.pendingApprovals.size > 0,
+  }).value;
   if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
 
   return (
     <AgentTraceHeader
       label={
-        <LiveTraceLabel
-          startedAt={row.timesTurn ? row.startedAt : null}
-          toolCallCount={row.toolCallCount}
-        />
+        <LiveTraceLabel startedAt={row.timesTurn ? row.startedAt : null} working={shown.working} />
       }
-      accessibleLabel={row.toolCallCount === 0 ? gt`Thinking` : gt`Working...`}
+      accessibleLabel={shown.working ? gt`Working...` : gt`Thinking`}
       expanded={row.expanded}
       shimmer={row.active}
       onToggle={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
