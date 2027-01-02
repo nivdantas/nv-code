@@ -16,7 +16,6 @@ import {
   type CommandPaletteItemPin,
   type CommandPaletteProject,
   ITEM_ICON_CLASS,
-  newThreadNoProjectIndex,
 } from "./CommandPalette.logic";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
 import { ProjectOfflineLabel } from "./ProjectEnvironmentBadge";
@@ -160,13 +159,16 @@ export function buildNewThreadInProjectItems(
     ...(input.pin ? { pin: input.pin } : {}),
   });
   if (input.noProject === null) return items;
-  return items.toSpliced(newThreadNoProjectIndex(entries), 0, {
-    kind: "action",
-    value: NEW_THREAD_NO_PROJECT_VALUE,
-    searchTerms: ["no project", "without project", "none"],
-    icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
-    ...input.noProject,
-  });
+  return [
+    {
+      kind: "action" as const,
+      value: NEW_THREAD_NO_PROJECT_VALUE,
+      searchTerms: ["no project", "without project", "none"],
+      icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
+      ...input.noProject,
+    },
+    ...items,
+  ];
 }
 
 function ProjectLocationDescription(props: {
