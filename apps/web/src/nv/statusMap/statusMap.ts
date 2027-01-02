@@ -1,6 +1,5 @@
-import type { ThreadOutline } from "@t3tools/client-runtime/state/shell";
-import type { ThreadRuntimeSummary } from "@t3tools/client-runtime/state/shell";
-import { deriveThreadTurnSubagents } from "@t3tools/client-runtime/state/thread-subagents";
+import type { ThreadOutline, ThreadRuntimeSummary } from "@t3tools/client-runtime/state/shell";
+import { selectLatestSubagentsByChildThread } from "@t3tools/client-runtime/state/thread-relationships";
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { workClock } from "@t3tools/contracts/nv/eta";
 import type { ProviderRequestKind } from "@t3tools/contracts/providerPolicy";
@@ -95,6 +94,25 @@ export function deriveStatusMap(input: StatusMapInput): StatusMapModel | null {
   };
 }
 
+/** Subagents the latest started run lost. One that was sent back to work and recovered is not. */
+function latestRunFailures({
+  runs,
+  subagents,
+}: Pick<StatusMapInput["projection"], "runs" | "subagents">) {
+  let latest: (typeof runs)[number] | undefined;
+  for (const run of runs) {
+    if (run.startedAt === null || run.status === "rolled_back") continue;
+    if (latest === undefined || run.ordinal > latest.ordinal) latest = run;
+  }
+  const newest = selectLatestSubagentsByChildThread(subagents);
+  return subagents.filter(
+    (subagent) =>
+      subagent.runId === latest?.id &&
+      subagent.status === "failed" &&
+      (subagent.childThreadId === null || newest.get(subagent.childThreadId) === subagent),
+  );
+}
+
 function outsideItems({
   projection,
   runtime,
@@ -117,8 +135,7 @@ function outsideItems({
         : { kind: "runFailed", id: "run", message: runtime.lastError },
     );
   }
-  for (const subagent of deriveThreadTurnSubagents(projection)?.subagents ?? []) {
-    if (subagent.status !== "failed") continue;
+  for (const subagent of latestRunFailures(projection)) {
     items.push({
       kind: "subagentFailed",
       id: subagent.id,

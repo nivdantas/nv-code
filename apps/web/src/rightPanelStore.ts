@@ -235,6 +235,7 @@ interface RightPanelStoreState {
     relativePath: string,
     line?: number,
     tabMode?: FileTabMode,
+    dialogRequestId?: number,
     update?: typeof automaticUpdate,
   ) => void;
   /** Shows a file in the preview tab on its own; refused once the user chose a panel. */
@@ -1381,7 +1382,14 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             ),
           }));
         }),
-      openFile: (ref, requestedPath, line, tabMode = "kept", update = userAction) =>
+      openFile: (
+        ref,
+        requestedPath,
+        line,
+        tabMode = "kept",
+        dialogRequestId,
+        update = userAction,
+      ) =>
         set((state) =>
           update(state, scopedThreadKey(ref), (current) => {
             if (requestedPath === ".") {
@@ -1400,7 +1408,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             const surface = fileSurface(
               relativePath,
               normalizeRevealLine(line),
-              nextFileRevealRequestId(),
+              dialogRequestId ?? nextFileRevealRequestId(),
               preview ? "preview" : "kept",
             );
             const previewIndex = preview
@@ -1425,7 +1433,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
       followFile: (ref, requestedPath, line, expectedUserActionRevision) => {
         const hostRef = rightPanelHostRef(ref);
         if (get().getUserActionRevision(hostRef) !== expectedUserActionRevision) return false;
-        get().openFile(hostRef, requestedPath, line, "preview", automaticUpdate);
+        get().openFile(hostRef, requestedPath, line, "preview", undefined, automaticUpdate);
         return true;
       },
       keepFile: (ref, requestedPath) =>
@@ -1809,7 +1817,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         })),
       removeThread: (ref) => {
         const threadKey = scopedThreadKey(ref);
-        rightPanelStorage.forget(threadKey);
+        rightPanelStorage.claim(threadKey);
         set((state) => {
           if (
             !(threadKey in state.byThreadKey) &&

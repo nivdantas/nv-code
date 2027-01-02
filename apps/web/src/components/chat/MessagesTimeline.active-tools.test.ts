@@ -33,7 +33,6 @@ describe("long active tool groups", () => {
         expandedWorkGroupIds: new Set(expanded ? [] : ["collapsed-trace:work-entry-0"]),
       });
       const live = rows.find((row) => row.kind === "work-live");
-      expect(live).toBeDefined();
       expect(live?.entry.id).toBe("work-999");
       expect(live && liveWorkEntryLabel(live.entry, undefined, live.active)).toContain("999");
       expect(live?.groupedEntries.map(({ id }) => id)).toEqual(
@@ -83,4 +82,36 @@ it.each([
   const row = rows.find((row) => row.kind === "work-live");
   expect(row?.active).toBe(true);
   expect(row && liveWorkEntryLabel(row.entry, undefined, row.active)).toBe(label);
+});
+
+it("keeps a saved running command listed, but not live, after a failed read", () => {
+  const runId = RunId.make("stale-run");
+  const createdAt = "2026-10-12T00:00:00Z";
+  const rows = deriveMessagesTimelineRows({
+    timelineEntries: [
+      {
+        id: "command",
+        kind: "work",
+        createdAt,
+        entry: {
+          id: "command",
+          createdAt,
+          runId,
+          label: "Command",
+          tone: "tool",
+          itemType: "command_execution",
+          command: "pwd",
+          toolLifecycleStatus: "inProgress",
+        },
+      },
+    ],
+    isWorking: false,
+    stale: true,
+    runningRunId: runId,
+    activeTurnStartedAt: createdAt,
+    turnDiffSummaries: [],
+    supportsConversationRollback: false,
+  });
+
+  expect(rows.map((row) => row.kind)).toEqual(["work"]);
 });

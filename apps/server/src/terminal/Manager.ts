@@ -1491,9 +1491,10 @@ export class BoundedTerminalHistory {
 }
 
 // Pop beyond Ghostty's eight-entry Kitty stacks on both screens before clearing
-// flags. A 1049 round trip preserves the main cursor, text, and scrollback.
+// flags. A 1047 round trip preserves the main cursor, text, and scrollback. 1049 would
+// also save the cursor, and Ghostty keeps every blank row above a saved cursor on shrink.
 const INHERITED_INPUT_RESET =
-  "\u001b[?1049h\u001b[<100u\u001b[=0;1u\u001b[?1049l" +
+  "\u001b[?1047h\u001b[<100u\u001b[=0;1u\u001b[?1047l" +
   "\u001b[?1;9;66;67;1000;1002;1003;1004;1005;1006;1015;2004l" +
   "\u001b[?25;1035;1036h\u001b[<100u\u001b[=0;1u\u001b[>4m";
 
@@ -1802,9 +1803,9 @@ function snapshotHistory(
 // concatenated string makes V8 flatten it.
 class HeldString {
   private readonly chunks: string[];
-  // oxlint-disable-next-line eslint/no-unused-private-class-members -- `append` reads it on the instance it extends.
+  // oxlint-disable-next-line no-unused-private-class-members -- `append` reads it through the union it narrows
   private readonly isOsc: boolean;
-  // oxlint-disable-next-line eslint/no-unused-private-class-members -- `append` reads it on the instance it extends.
+  // oxlint-disable-next-line no-unused-private-class-members -- `append` reads it through the union it narrows
   private lastCodeUnit: string;
   length: number;
 
@@ -4919,6 +4920,8 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
         try: () => {
           session.inputCount += 1;
           process.write(PtyAdapter.ptyInput(data, binary));
+          // Without a viewer there is no delivery to compare, and a refused write must retire nothing.
+          if (viewerId === undefined) session.omittedQueries = [];
         },
         catch: writeError,
       });
