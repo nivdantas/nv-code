@@ -114,6 +114,8 @@ Package test groups: `ci.yml` runs the package tests on up to four runners, grou
 
 Local checks: `scripts/check-changed.ts` also considers each remote’s default branch as its base, so a branch cut from `nv-code` is checked for its own changes and not for the whole fork.
 
+Agent skills: `.agents/skills/design-principles/SKILL.md`, `.agents/skills/project-goals/SKILL.md` and `.agents/skills/empirical-research/SKILL.md`. `.agents/skills/improve-animations/` is Emil Kowalski's MIT-licensed motion review and audit skill (from github.com/emilkowalski/skills), used for UI diffs only and kept pending a blind A/B test.
+
 ## Theme hooks
 
 Tako Ink styles the app only through stable hooks, never Tailwind classes, SVG details or translated labels: `data-workspace-area`, `data-nv-draft`, `data-chat-provider-model-picker`, `data-provider-driver`, `data-thread-details-section`, `data-usage-*`, `data-sidebar-row="shelf:*"`, `data-right-panel-tab-list`, `data-active-tab`, `role="tab"`, `data-slot="scroll-area-thumb"`, `data-chat-width`. If upstream renames one, fix the hook, not the CSS. To change the theme, edit `scripts/nv-tako-ink.ts` and run `vp run theme:nv`. `vp run theme:nv:check` fails when the generated file is stale; the root `vite.config.ts` keeps the formatter off it so commits do not reformat it. `node scripts/nv-tako-ink.ts --json <file>` writes a theme file for stock T3 Code.
