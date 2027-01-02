@@ -8,7 +8,6 @@ import {
   type MessageId,
   type ProviderTurnId,
 } from "@t3tools/contracts/baseSchemas";
-import { isLiveTopLevelBot } from "@t3tools/contracts/bots";
 import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts/chatAttachment";
 import {
   WORKSPACE_MISSING_ERROR_CODE,
@@ -103,7 +102,6 @@ import {
   scheduledResponseContext,
   withInlineContext,
 } from "./ContextHandoffDelivery.ts";
-import { withCurrentBotInstructions } from "../bots/botInstructions.ts";
 import { isProviderCommand, outputInstructions } from "./runOutput.ts";
 import { canSuggestPrompt } from "@t3tools/provider-core/server/promptSuggestion";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -503,10 +501,6 @@ export const layer: Layer.Layer<
     const fileSystem = yield* FileSystem.FileSystem;
     const gitWorkflow = yield* GitWorkflowService.GitWorkflowService;
     const path = yield* Path.Path;
-    const botPromptServices = Context.make(
-      ServerConfig.ServerConfig,
-      yield* ServerConfig.ServerConfig,
-    ).pipe(Context.add(FileSystem.FileSystem, fileSystem), Context.add(Path.Path, path));
     const projects = yield* ProjectStore.ProjectStoreV2;
     const setupScripts = yield* ProjectSetupScriptRunner.ProjectSetupScriptRunner;
     // Optional so the orchestration core keeps running without the provider registry in tests.
@@ -2107,21 +2101,10 @@ export const layer: Layer.Layer<
         session,
       }).pipe(Effect.provideService(ProjectionStore.ProjectionStoreV2, projectionStore));
       // Part of the user text, so every way a turn starts carries it, after the user's own words.
-      const plainCommand = goalCommand || isProviderCommand(providerMessage);
-      const formattedPromptText =
-        run.outputSchema === undefined || plainCommand
+      const userText =
+        run.outputSchema === undefined || goalCommand || isProviderCommand(providerMessage)
           ? promptText
           : `${promptText}\n\n${outputInstructions(run.outputSchema)}`;
-      const userText =
-        !plainCommand &&
-        formattedPromptText.trim() !== "" &&
-        isLiveTopLevelBot(projection.thread) &&
-        (yield* projectionStore.listLiveBotIds.pipe(Effect.orElseSucceed(() => [])))[0] ===
-          projection.thread.id
-          ? yield* withCurrentBotInstructions(projection.thread.id, formattedPromptText).pipe(
-              Effect.provide(botPromptServices),
-            )
-          : formattedPromptText;
       // A scheduled side session can leave the last visible answer outside the conversation we resume.
       // An undelivered send stays in the retry handoff until a prompt reaches the provider.
       const earlierRuns = projection.runs.filter((source) => source.ordinal < followUp.ordinal);

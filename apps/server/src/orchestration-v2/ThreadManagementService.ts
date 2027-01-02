@@ -17,7 +17,6 @@ import {
 } from "@t3tools/contracts/chatAttachment";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
-  type OrchestrationV2Notification,
   type OrchestrationV2ShellThreadStatus,
   type OrchestrationV2SearchThreadInput,
   type OrchestrationV2SearchThreadResult,
@@ -227,8 +226,6 @@ export interface ThreadManagementSendInput {
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly modelSelection?: ModelSelection;
   readonly mode: ThreadManagementSendMode;
-  /** Shows the message as a notification row instead of a user message. */
-  readonly notification?: OrchestrationV2Notification;
   /** Start a new provider session; the orchestrator queues it instead of steering. */
   readonly freshContext?: boolean;
   /** Ask the run for a result as data matching this JSON Schema; it is queued, never steered. */
@@ -1180,7 +1177,6 @@ const make = Effect.gen(function* () {
       ...(input.linkedSender === undefined ? {} : { linkedSender: input.linkedSender }),
       text: input.text,
       attachments: input.attachments,
-      ...(input.notification === undefined ? {} : { notification: input.notification }),
       ...(input.modelSelection === undefined ? {} : { modelSelection: input.modelSelection }),
       ...(input.freshContext ? { freshContext: true } : {}),
       ...(input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema }),

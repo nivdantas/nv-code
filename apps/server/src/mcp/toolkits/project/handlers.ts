@@ -620,10 +620,6 @@ const launchesThread = McpToolAccess.startsThreads(
             }),
         createdBy: "agent",
         creationSource: "mcp",
-        // A thread an agent launches here joins the launcher's group as a worker.
-        ...(caller === undefined || linkOrigin !== undefined
-          ? {}
-          : { groupedUnderThreadId: caller.id }),
         ...(linkOrigin === undefined ? {} : { linkOrigin }),
         // Kept only alongside linkOrigin: thread.create drops it otherwise.
         ...(input.delegatedFrom === undefined ? {} : { delegatedFrom: input.delegatedFrom }),

@@ -1,4 +1,3 @@
-import { isTopLevelBot } from "@t3tools/contracts/bots";
 import { type M, msg, useGT, useMessages } from "gt-react";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import {
@@ -594,12 +593,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     });
   };
   const onOpenRelatedThreadStable = useStableCallback(onOpenRelatedThread);
-  const allChildThreadInputs = useChildThreadInputs(activeThreadRef);
-  // A Bot's chat shows its workers' requests as cards of their own.
-  const childThreadInputs =
-    activeThreadShell === null || !isTopLevelBot(activeThreadShell)
-      ? allChildThreadInputs
-      : allChildThreadInputs.filter((child) => child.groupedUnderThreadId !== activeThreadShell.id);
+  const childThreadInputs = useChildThreadInputs(activeThreadRef);
   const childInputNow = childInputNowItem(
     {
       childThreadInputs,

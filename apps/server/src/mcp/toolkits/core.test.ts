@@ -23,8 +23,6 @@ import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import { formatAssistantCitationHref } from "@t3tools/shared/assistantCitations";
-import * as DateTime from "effect/DateTime";
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { htmlRenderFromToolItem } from "@t3tools/shared/toolOutput";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -57,11 +55,6 @@ import {
 } from "../../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ThreadManagement from "../../orchestration-v2/ThreadManagementService.ts";
-import * as ThreadSearch from "../../orchestration-v2/ThreadSearch.ts";
-import * as ProviderRegistry from "../../provider/ProviderRegistry.ts";
-import * as PeerForwarding from "../../peer/PeerForwarding.ts";
-import * as PeerLinkRequests from "../../peer/PeerLinkRequests.ts";
-import * as PeerLinks from "../../peer/PeerLinks.ts";
 import * as ThreadViewers from "../../orchestration-v2/ThreadViewers.ts";
 import * as PreviewBrowser from "../../preview/PreviewBrowser.ts";
 import * as DocumentText from "../../provider/DocumentText.ts";
@@ -647,58 +640,6 @@ it.effect(
     );
   },
 );
-
-it.effect("a Bot credential loses historical search when its owner retires", () => {
-  let archivedAt: string | null = null;
-  let canonical = true;
-  const historyScope = { ...scope, thread: { ...scope.thread!, bot: true } };
-  return Effect.gen(function* () {
-    const server = yield* McpServer.McpServer;
-    const search = server
-      .callTool({ name: "t3_thread_search", arguments: { query: "old work" } })
-      .pipe(
-        Effect.provideService(McpInvocationContext.McpInvocationContext, historyScope),
-        Effect.provideService(McpSchema.McpServerClient, client),
-      );
-    expect((yield* search).isError).toBe(false);
-    canonical = false;
-    expect(declaredFailure(yield* search)).toMatchObject({ code: "capability_denied" });
-    archivedAt = "2026-11-27T00:00:00.000Z";
-    expect(declaredFailure(yield* search)).toMatchObject({ code: "capability_denied" });
-  }).pipe(
-    Effect.provide(
-      McpHttpServer.layerThreadToolkit.pipe(
-        Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
-        Layer.provide(NodeCrypto.layer),
-        Layer.provide(
-          Layer.mock(ThreadManagement.ThreadManagementService)({
-            getThreadShell: (id) =>
-              Effect.sync(() => ({
-                ...McpToolAccessTestkit.liveThreadShell(id, { runtimeMode: "auto" }),
-                archivedAt: archivedAt === null ? null : DateTime.makeUnsafe(archivedAt),
-                botConfig: { enabled: true, muteChildren: false },
-              })),
-          }),
-        ),
-        Layer.provide(
-          Layer.mock(ThreadSearch.ThreadSearch)({
-            isCanonicalBot: () => Effect.sync(() => canonical),
-            searchThreads: ({ includeHistory, projectId }) => {
-              expect(includeHistory).toBe(true);
-              expect(projectId).toBeUndefined();
-              return Effect.succeed({ matches: [] });
-            },
-          }),
-        ),
-        Layer.provide(Layer.mock(ProviderRegistry.ProviderRegistry)({})),
-        Layer.provide(Layer.mock(ScheduledTaskService.ScheduledTaskService)({})),
-        Layer.provide(Layer.mock(PeerForwarding.PeerForwarding)({})),
-        Layer.provide(Layer.mock(PeerLinkRequests.PeerLinkRequests)({})),
-        Layer.provide(Layer.mock(PeerLinks.PeerLinks)({})),
-      ),
-    ),
-  );
-});
 
 it.effect("a read-only client reads threads and is refused every write before it runs", () => {
   const otherThreadId = ThreadId.make("other-project-thread");

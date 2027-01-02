@@ -3,7 +3,6 @@ import { CSS } from "@dnd-kit/utilities";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import type { ProjectId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { isTopLevelBot } from "@t3tools/contracts/bots";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import { MessageSquareIcon, SquarePenIcon, XIcon } from "lucide-react";
@@ -31,7 +30,6 @@ import { useProject, useQuietThreadShell } from "~/state/entities";
 import { useProjectIconFallbacks } from "~/state/projects";
 import { textDirection } from "~/textDirection";
 import { useUiStateStore } from "~/uiStateStore";
-import { TakoAvatar } from "../tako/TakoAvatar";
 import { closesWhenSettled, useThreadTabsStore } from "./threadTabsStore";
 
 export interface SharedTabProps {
@@ -96,8 +94,6 @@ export function ServerThreadTab({
       icon={
         topStatus ? (
           <TopStatusIcon icon={topStatus.icon} className={topStatus.className} />
-        ) : shell !== null && isTopLevelBot(shell) ? (
-          <TakoAvatar state="idle" size={16} />
         ) : shell === null ? (
           <MessageSquareIcon aria-hidden className="size-3.5 shrink-0" />
         ) : (

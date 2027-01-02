@@ -1,5 +1,3 @@
-import { startOrchestrator } from "./nv/bots/startOrchestrator.ts";
-import { startOrchestratorCompaction } from "./nv/bots/orchestratorCompaction.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as DatabaseMigrationProgress from "./persistence/DatabaseMigrationProgress.ts";
 import * as Random from "effect/Random";
@@ -12,8 +10,6 @@ import * as PullRequestSyncReactor from "./orchestration-v2/PullRequestSyncReact
 import * as AgentPullRequestEnds from "./orchestration-v2/AgentPullRequestEnds.ts";
 import * as PullRequestWatchReactor from "./orchestration-v2/PullRequestWatchReactor.ts";
 import * as DelegatedTaskQuestionReactor from "./orchestration-v2/DelegatedTaskQuestionReactor.ts";
-import * as BotService from "./bots/BotService.ts";
-import * as BotWakeReactor from "./bots/BotWakeReactor.ts";
 import * as MilestoneHub from "./milestones/MilestoneHub.ts";
 import * as OrchestrationMilestones from "./milestones/OrchestrationMilestones.ts";
 // Effect wraps this raw Node HTTP server after its startup and write-error guards attach.
@@ -867,11 +863,6 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
       yield* (yield* OrchestrationMilestones.OrchestrationMilestones).start();
     }),
   ).pipe(Layer.provide(OrchestrationMilestones.layer), Layer.provide(ProjectionStoreV2.layer)),
-  Layer.effectDiscard(
-    BotWakeReactor.BotWakeReactor.pipe(Effect.flatMap((reactor) => reactor.start())),
-  ).pipe(Layer.provide(BotWakeReactor.layer), Layer.provide(ProjectionStoreV2.layer)),
-  Layer.effectDiscard(startOrchestrator),
-  Layer.effectDiscard(startOrchestratorCompaction).pipe(Layer.provide(ProjectionStoreV2.layer)),
   ProviderUsageLimitsIngestion.layer,
   layerProviderInstallationRefresh,
   ProviderInstallation.layer,
@@ -903,13 +894,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
     }),
   ),
 ).pipe(
-  // Bots are read by WebSocket, MCP and the wake reactor above; they launch through the runtime.
-  Layer.provideMerge(
-    BotService.layer.pipe(
-      Layer.provide(ProjectionStoreV2.layer),
-      Layer.provideMerge(layerOrchestrationApplication),
-    ),
-  ),
+  Layer.provideMerge(layerOrchestrationApplication),
   // One hub, which the feeders above and the workflow store inside the runtime publish to.
   Layer.provideMerge(MilestoneHub.layer),
   Layer.provideMerge(Layer.merge(layerTaskFolders, LayoutCommandApprovalWrites.layer)),

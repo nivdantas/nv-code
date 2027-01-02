@@ -19,7 +19,6 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 import * as AssetSigner from "../assets/AssetSigner.ts";
-import * as BotService from "../bots/BotService.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "../background/HostPowerMonitor.ts";
@@ -315,7 +314,6 @@ const layerAdvertisedTools = McpHttpServer.layerTools.pipe(
   Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
   Layer.provide(PullRequestSyncReactor.layer),
   Layer.provide(layerPeersAndHandoff),
-  Layer.provide(Layer.mock(BotService.BotService)({})),
 );
 
 // Upstream changes the budget almost daily, so NV-CODE's own block stays out of its numbers.

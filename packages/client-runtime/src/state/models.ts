@@ -264,9 +264,6 @@ export interface EnvironmentThreadShell {
     | null;
   readonly pinnedAt: string | null;
   readonly autoSettleDisabledAt?: string | null;
-  /** The top-level thread this one is a worker of; absent from older servers. */
-  readonly groupedUnderThreadId?: ThreadId | null;
-  readonly botConfig?: import("@t3tools/contracts/bots").ThreadBotConfig | null;
   readonly pinOrderKey: string | null;
   readonly activeOrderKey: string | null;
   readonly activeOrderAt?: string | null;
@@ -464,8 +461,6 @@ export function presentThreadShell(
     limitRecovery: thread.limitRecovery ?? null,
     pinnedAt: nullableIso(thread.pinnedAt ?? null),
     autoSettleDisabledAt: nullableIso(thread.autoSettleDisabledAt ?? null),
-    groupedUnderThreadId: thread.groupedUnderThreadId ?? null,
-    botConfig: thread.botConfig ?? null,
     pinOrderKey: thread.pinOrderKey ?? null,
     activeOrderKey: thread.activeOrderKey ?? null,
     ...(thread.activeOrderAt === undefined

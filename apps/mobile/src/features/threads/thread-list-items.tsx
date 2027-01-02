@@ -1,4 +1,3 @@
-import { isTopLevelBot } from "@t3tools/contracts/bots";
 import {
   threadGroupRowLayout,
   type ThreadGroupDestination,
@@ -1914,8 +1913,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         : [],
     [gt, props.autoSettleOptOutSupported, thread.autoSettleDisabledAt],
   );
-  const isBot = isTopLevelBot(thread);
-  const canTurnIntoProject = !isBot && canTurnThreadIntoProject(thread);
+  const canTurnIntoProject = canTurnThreadIntoProject(thread);
   const groupMenuItems = useMemo<MenuAction[]>(() => {
     if (props.canGroupThreads !== true) return [];
     const joinable = (props.threadGroups ?? []).filter((group) => group.id !== thread.group?.id);
@@ -2041,7 +2039,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         ? [{ id: "share-guest", title: gt`Share with guest`, image: "person.badge.plus" }]
         : []),
     ];
-    if (isBot) return [...quickTail, ...secondaryMetaItems];
     const copyActions: MenuAction[] = [
       { id: "copy-thread", title: gt`Copy thread`, image: "text.bubble" },
       { id: "copy-thread-id", title: gt`Copy thread ID`, image: "doc.on.doc" },
@@ -2119,7 +2116,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     );
   }, [
     autoSettleMenuItems,
-    isBot,
     canShareWithGuest,
     canContinueElsewhere,
     canMoveWorkspace,
@@ -2362,8 +2358,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const primaryAction = swipeButton(buttons.primary ?? buttons.secondary);
   const secondaryAction = buttons.primary === null ? null : swipeButton(buttons.secondary);
   const canUseMenu =
-    !isBot &&
-    (canOperateThread || (triageOnly && TRIAGE_MENU_ACTION_IDS.has(swipeActions.primary)));
+    canOperateThread || (triageOnly && TRIAGE_MENU_ACTION_IDS.has(swipeActions.primary));
 
   const projectIconFallbacks = props.projectIconFallbacks ?? [];
   const muteTitle =

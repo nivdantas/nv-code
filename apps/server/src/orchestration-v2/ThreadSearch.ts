@@ -1,4 +1,3 @@
-import { listLiveBotIds } from "../nv/bots/orchestratorPolicy.ts";
 import { graphemeBounds } from "@t3tools/shared/graphemes";
 
 import { IsoDateTime, MessageId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -109,7 +108,6 @@ const SearchRequest = Schema.Struct({
   /** How many of the newest hits to read. */
   hitLimit: Schema.Number,
   projectIds: Schema.NullOr(TokenList),
-  includeHistory: Schema.optionalKey(Schema.Boolean),
   /** Threads the caller already lists, left out before the hit limit. */
   excludedThreadIds: TokenList,
 });
@@ -218,7 +216,7 @@ function buildMessageSearch(
   query: string,
   hasIndex: boolean,
   hasCjkIndex: boolean,
-): Omit<typeof SearchRequest.Type, "projectIds" | "excludedThreadIds" | "includeHistory"> | null {
+): Omit<typeof SearchRequest.Type, "projectIds" | "excludedThreadIds"> | null {
   const { long, short, words, exact } = messageSearchTokens(query);
   if (long.length === 0) return null;
   const quoted = (tokens: ReadonlyArray<string>) =>
@@ -472,12 +470,6 @@ export const olderSettledTitleCandidatesQuery = (
     ${projectIds === null ? sql`` : sql`AND threads.project_id IN (SELECT value FROM json_each(${projectIds}))`}
 `;
 
-// NV-CODE: the Orchestrator's historical search keeps archived, subagent and other hidden threads.
-const visibleHistoryScope = (sql: SqlClient.SqlClient, includeHistory: boolean | undefined) =>
-  includeHistory === true
-    ? sql`threads.deleted_at IS NULL`
-    : searchableThreadCondition(sql, "threads");
-
 // Filter hidden subagents and side chats before the hit limit; JS checks word starts and ranking.
 // Both paths narrow Latin tokens with Latin-1 and Extended-A/B/Additional accent variants.
 // Without an index that serves the query, scan the same eligible messages;
@@ -491,7 +483,6 @@ export const messageHitsQuery = (
     shortSpellings,
     hitLimit,
     projectIds,
-    includeHistory,
     excludedThreadIds,
   }: typeof SearchRequest.Encoded,
 ) => {
@@ -524,7 +515,7 @@ export const messageHitsQuery = (
     FROM orchestration_v2_projection_threads AS threads
     CROSS JOIN projection_projects AS projects
       ON projects.project_id = threads.project_id
-    WHERE ${visibleHistoryScope(sql, includeHistory)}
+    WHERE ${searchableThreadCondition(sql, "threads")}
       AND projects.deleted_at IS NULL
       ${projectIds === null ? sql`` : sql`AND threads.project_id IN (SELECT value FROM json_each(${projectIds}))`}
       AND threads.thread_id NOT IN (SELECT value FROM json_each(${excludedThreadIds}))
@@ -694,7 +685,6 @@ export interface ThreadSearchHit {
 export class ThreadSearch extends Context.Service<
   ThreadSearch,
   {
-    readonly isCanonicalBot: (threadId: ThreadId) => Effect.Effect<boolean, ThreadSearchError>;
     /** Message text matches, for clients that rank their own thread list. */
     readonly search: (
       input: OrchestrationSearchThreadsInput &
@@ -705,10 +695,7 @@ export class ThreadSearch extends Context.Service<
      * palette ranks them, then message matches for the remaining threads.
      */
     readonly searchThreads: (
-      input: OrchestrationSearchThreadsInput & {
-        readonly projectId?: ProjectId | undefined;
-        readonly includeHistory?: boolean | undefined;
-      },
+      input: OrchestrationSearchThreadsInput & { readonly projectId?: ProjectId | undefined },
     ) => Effect.Effect<{ readonly matches: ReadonlyArray<ThreadSearchHit> }, ThreadSearchError>;
     /**
      * The settled threads before `before` that clients omitting older settled threads should
@@ -925,12 +912,9 @@ export const make = Effect.gen(function* () {
   // One multi-path extract returns the scored fields in decodeTitleCandidateFields order. A
   // payload that is not JSON yields NULL, which fails to decode as the whole payload did.
   const titleCandidates = SqlSchema.findAll({
-    Request: Schema.Struct({
-      projectId: Schema.NullOr(ProjectId),
-      includeHistory: Schema.optionalKey(Schema.Boolean),
-    }),
+    Request: Schema.Struct({ projectId: Schema.NullOr(ProjectId) }),
     Result: TitleCandidateRow,
-    execute: ({ projectId, includeHistory }) => sql`
+    execute: ({ projectId }) => sql`
       SELECT
         threads.thread_id AS id,
         CASE WHEN json_valid(threads.payload_json) THEN json_extract(
@@ -943,7 +927,7 @@ export const make = Effect.gen(function* () {
       FROM orchestration_v2_projection_threads AS threads
       INNER JOIN projection_projects AS projects
         ON projects.project_id = threads.project_id
-      WHERE ${visibleHistoryScope(sql, includeHistory)}
+      WHERE ${searchableThreadCondition(sql, "threads")}
         AND projects.deleted_at IS NULL
         ${projectId === null ? sql`` : sql`AND threads.project_id = ${projectId}`}
     `,
@@ -994,7 +978,6 @@ export const make = Effect.gen(function* () {
   const searchMessages = Effect.fn("ThreadSearch.search")(function* (
     input: OrchestrationSearchThreadsInput & {
       readonly projectIds: ReadonlyArray<ProjectId> | null;
-      readonly includeHistory?: boolean | undefined;
       /** Threads the caller already lists, which must not use up the limit. */
       readonly excludedThreadIds?: ReadonlySet<ThreadId>;
       /** Off for an agent's search, which has no use for the user's picks. */
@@ -1028,7 +1011,6 @@ export const make = Effect.gen(function* () {
         return yield* searchRows({
           ...messageSearch,
           projectIds: input.projectIds,
-          ...(input.includeHistory === undefined ? {} : { includeHistory: input.includeHistory }),
           excludedThreadIds: [...(input.excludedThreadIds ?? [])],
         });
       }),
@@ -1222,12 +1204,7 @@ export const make = Effect.gen(function* () {
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     // Agents call this rarely, and a project has hundreds of threads, not
     // millions, so ranking every active thread in memory stays cheap.
-    const rows = yield* read(
-      titleCandidates({
-        projectId: input.projectId ?? null,
-        ...(input.includeHistory === undefined ? {} : { includeHistory: input.includeHistory }),
-      }),
-    );
+    const rows = yield* read(titleCandidates({ projectId: input.projectId ?? null }));
     const { subjects: candidates, kept } = yield* reuseSubjects(
       rows,
       titleCandidateSubjects,
@@ -1258,7 +1235,6 @@ export const make = Effect.gen(function* () {
       query: input.query,
       limit: 50,
       projectIds: input.projectId === undefined ? null : [input.projectId],
-      includeHistory: input.includeHistory,
       excludedThreadIds: shown,
       picks: false,
     });
@@ -1420,14 +1396,7 @@ export const make = Effect.gen(function* () {
     return [...titleIds, ...messageCandidates.filter((id) => older.has(id))];
   });
 
-  return ThreadSearch.of({
-    search,
-    searchThreads,
-    searchOlderSettled,
-    isCanonicalBot: Effect.fn("ThreadSearch.isCanonicalBot")((threadId) =>
-      read(listLiveBotIds(sql)).pipe(Effect.map(([canonical]) => canonical === threadId)),
-    ),
-  });
+  return ThreadSearch.of({ search, searchThreads, searchOlderSettled });
 });
 
 export const layer = Layer.effect(ThreadSearch, make);

@@ -1,4 +1,3 @@
-import { listLiveBotIds, topLevelBotPayload } from "../nv/bots/orchestratorPolicy.ts";
 import type { ProjectThreadAwarenessV2Input } from "@t3tools/shared/agentAwareness";
 import {
   type PlanId,
@@ -941,13 +940,8 @@ export interface ProjectionStoreV2Shape {
     limit: number,
   ) => Effect.Effect<number, ProjectionStoreV2Error>;
   readonly getSubagentCount: (threadId: ThreadId) => Effect.Effect<number, ProjectionStoreV2Error>;
-  /** Live threads grouped as workers under this one. Scans thread rows; only grouping uses it. */
-  readonly listGroupedWorkerIds: (
-    threadId: ThreadId,
-  ) => Effect.Effect<ReadonlyArray<ThreadId>, ProjectionStoreV2Error>;
   readonly getRunCount: (threadId: ThreadId) => Effect.Effect<number, ProjectionStoreV2Error>;
   /** Child threads of the thread's app-owned tasks, in task order, without decoding the tasks. */
-  readonly listLiveBotIds: Effect.Effect<ReadonlyArray<ThreadId>, ProjectionStoreReadError>;
   readonly listAppOwnedChildThreadIds: (
     threadId: ThreadId,
   ) => Effect.Effect<ReadonlyArray<ThreadId>, ProjectionStoreV2Error>;
@@ -2811,10 +2805,6 @@ export function threadShellFromProjection(
     pinOrderKey: projection.thread.pinOrderKey ?? null,
     ...(projection.thread.group ? { group: projection.thread.group } : {}),
     ...(projection.thread.tags?.length ? { tags: projection.thread.tags } : {}),
-    ...(projection.thread.groupedUnderThreadId == null
-      ? {}
-      : { groupedUnderThreadId: projection.thread.groupedUnderThreadId }),
-    ...(projection.thread.botConfig == null ? {} : { botConfig: projection.thread.botConfig }),
     ...(projection.thread.toolOverrides === undefined
       ? {}
       : { toolOverrides: projection.thread.toolOverrides }),
@@ -3104,10 +3094,6 @@ function shellFromState(input: {
     pinOrderKey: input.state.thread.pinOrderKey ?? null,
     ...(input.state.thread.group ? { group: input.state.thread.group } : {}),
     ...(input.state.thread.tags?.length ? { tags: input.state.thread.tags } : {}),
-    ...(input.state.thread.groupedUnderThreadId == null
-      ? {}
-      : { groupedUnderThreadId: input.state.thread.groupedUnderThreadId }),
-    ...(input.state.thread.botConfig == null ? {} : { botConfig: input.state.thread.botConfig }),
     ...(input.state.thread.toolOverrides === undefined
       ? {}
       : { toolOverrides: input.state.thread.toolOverrides }),
@@ -10391,17 +10377,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         Effect.map((rows) => rows[0]?.count ?? 0),
         Effect.mapError(controlReadError(threadId)),
       );
-    const listGroupedWorkerIds: ProjectionStoreV2Shape["listGroupedWorkerIds"] = Effect.fn(
-      "ProjectionStore.listGroupedWorkerIds",
-    )((threadId) =>
-      sql<{ readonly threadId: string }>`SELECT thread_id AS "threadId"
-        FROM orchestration_v2_projection_threads
-        WHERE deleted_at IS NULL
-          AND json_extract(payload_json, '$.groupedUnderThreadId') = ${threadId}`.pipe(
-        Effect.map((rows) => rows.map((row) => ThreadId.make(row.threadId))),
-        Effect.mapError(controlReadError(threadId)),
-      ),
-    );
     const listAppOwnedChildThreadIds: ProjectionStoreV2Shape["listAppOwnedChildThreadIds"] = (
       threadId,
     ) =>
@@ -14015,7 +13990,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               )
               AND ${indexedField("$.pinnedAt")} IS NULL
               AND json_extract(t.payload_json, '$.autoSettleDisabledAt') IS NULL
-              AND NOT ${topLevelBotPayload(sql, "t.payload_json")}
               AND (
                 ${indexedField("$.lineage.relationshipToParent")} IS NOT 'subagent'
                 OR NOT EXISTS (
@@ -15495,16 +15469,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       getMessageCount: readOnReader(getMessageCount),
       getTranscriptByteFloor: readOnReader(getTranscriptByteFloor),
       getSubagentCount: readOnReader(getSubagentCount),
-      listGroupedWorkerIds: readOnReader(listGroupedWorkerIds),
       getRunCount: readOnReader(getRunCount),
-      listLiveBotIds: readOnReader(() =>
-        listLiveBotIds(sql).pipe(
-          Effect.mapError(
-            (cause) =>
-              new ProjectionStoreReadError({ threadId: ThreadId.make("nv-orchestrator"), cause }),
-          ),
-        ),
-      )(),
       listAppOwnedChildThreadIds: readOnReader(listAppOwnedChildThreadIds),
       listIdleAppOwnedChildThreadIds: readOnReader(listIdleAppOwnedChildThreadIds),
       findAppOwnedTaskThreadId: readOnReader(findAppOwnedTaskThreadId),

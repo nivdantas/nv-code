@@ -1,11 +1,3 @@
-import { isLiveTopLevelBot, isTopLevelBot } from "@t3tools/contracts/bots";
-import {
-  isNvOrchestratorId,
-  NV_BOT_COMMAND_PREFIX,
-  NvBotProvisioning,
-  nvBotLifecycleError,
-  singleBotMessage,
-} from "../nv/bots/orchestratorPolicy.ts";
 import { graphemeSegmenter } from "@t3tools/shared/graphemes";
 
 import {
@@ -324,7 +316,6 @@ import { canShareGroup, newGroupFor } from "./threadGroups.ts";
 import { planThreadDeletion } from "./ThreadDeletion.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
-import { BOT_RELEASED_QUESTION_ANSWER } from "../bots/botInstructions.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 
 const isMessageQuestionAnswer = Schema.is(
@@ -978,7 +969,6 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "queued-run.edit":
     case "runtime-request.respond":
     case "runtime-request.delivery.fail":
-    case "runtime-request.release-to-message":
     case "thread.user-input.dismiss":
     case "checkpoint.rollback":
     case "checkpoint.rollback.fail":
@@ -1136,22 +1126,6 @@ function metadataUpdateContinuation(
       sourceRunId: continuation.resumeRunId,
     },
   };
-}
-
-const ORGANIZE_ONLY_METADATA_KEYS: ReadonlySet<string> = new Set([
-  "type",
-  "commandId",
-  "threadId",
-  "groupedUnderThreadId",
-  "botMuteChildren",
-]);
-
-function isOrganizeOnlyMetadataUpdate(
-  command: Extract<OrchestrationV2Command, { readonly type: "thread.metadata.update" }>,
-): boolean {
-  return Object.entries(command).every(
-    ([key, value]) => value === undefined || ORGANIZE_ONLY_METADATA_KEYS.has(key),
-  );
 }
 
 // A later command for the first message would leave the new thread committed with no run,
@@ -5312,31 +5286,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       { concurrency: 1, discard: true },
     );
 
-  // Best effort: a launch never fails over its group, so an unusable leader drops the grouping.
-  const resolveCreatedThreadGroupLeader = Effect.fn(
-    "orchestrationV2.dispatch.resolveCreatedThreadGroupLeader",
-  )(function* (requestedId: ThreadId, projectId: ProjectId) {
-    const requested = yield* findThread(requestedId);
-    const root =
-      requested === null || requested.lineage.parentThreadId === null
-        ? requested
-        : yield* findThread(requested.lineage.rootThreadId);
-    if (root === null || root.lineage.parentThreadId !== null) return null;
-    const leader =
-      root.groupedUnderThreadId == null ? root : yield* findThread(root.groupedUnderThreadId);
-    if (
-      leader === null ||
-      leader.deletedAt !== null ||
-      // A Bot's workers may work in any project.
-      (leader.projectId !== projectId && leader.botConfig == null) ||
-      leader.lineage.parentThreadId !== null ||
-      leader.groupedUnderThreadId != null
-    ) {
-      return null;
-    }
-    return leader.id;
-  });
-
   const nativeImportProviderThreadId = (
     instanceId: ProviderInstanceId,
     ref: { readonly driver: ProviderDriverKind; readonly nativeId: string },
@@ -5369,10 +5318,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
 
     const now = yield* DateTime.now;
     const emitEvent = emit(events, command);
-    const groupedUnderThreadId =
-      command.groupedUnderThreadId === undefined || command.botConfig !== undefined
-        ? null
-        : yield* resolveCreatedThreadGroupLeader(command.groupedUnderThreadId, command.projectId);
     // Clients hide groups while the setting is off. A thread one still asks to group starts ungrouped.
     const group =
       command.group !== undefined &&
@@ -5416,8 +5361,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           ? {}
           : { launchedFrom: command.launchedFrom }),
       ...(command.workflowRun === undefined ? {} : { workflowRun: command.workflowRun }),
-      ...(groupedUnderThreadId === null ? {} : { groupedUnderThreadId }),
-      ...(command.botConfig === undefined ? {} : { botConfig: command.botConfig }),
       lineage: {
         parentThreadId: null,
         relationshipToParent: null,
@@ -5993,53 +5936,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           cause: `Thread ${command.threadId} is no longer empty.`,
         });
     }
-    if (command.type === "thread.metadata.update") {
-      const refuse = (cause: string) =>
-        new OrchestratorDispatchError({
-          commandId: command.commandId,
-          commandType: command.type,
-          cause,
-        });
-      if (command.botMuteChildren !== undefined && !isTopLevelBot(thread)) {
-        return yield* refuse(`Thread ${command.threadId} is not a Bot.`);
-      }
-      const leaderId = command.groupedUnderThreadId;
-      if (leaderId != null && leaderId !== thread.groupedUnderThreadId) {
-        if (leaderId === command.threadId) {
-          return yield* refuse(`Thread ${command.threadId} cannot be grouped under itself.`);
-        }
-        if (thread.lineage.parentThreadId !== null) {
-          return yield* refuse(
-            `Thread ${command.threadId} is not a top-level thread, so it cannot be grouped.`,
-          );
-        }
-        if (isTopLevelBot(thread)) {
-          return yield* refuse(`Thread ${command.threadId} is a Bot; a Bot is never a worker.`);
-        }
-        const leader = yield* projectionStore.findThread(leaderId).pipe(mapDispatchError(command));
-        if (leader === null || leader.deletedAt !== null) {
-          return yield* refuse(
-            `Thread ${leaderId} does not exist, so nothing can be grouped under it.`,
-          );
-        }
-        // Groups stay one level deep: a leader is never a worker, and a worker never leads.
-        if (leader.lineage.parentThreadId !== null || leader.groupedUnderThreadId != null) {
-          return yield* refuse(`Thread ${leaderId} is not a top-level group leader.`);
-        }
-        if (leader.projectId !== thread.projectId && leader.botConfig == null) {
-          return yield* refuse(`Thread ${leaderId} is in another project.`);
-        }
-        if (
-          (yield* projectionStore
-            .listGroupedWorkerIds(command.threadId)
-            .pipe(mapDispatchError(command))).length > 0
-        ) {
-          return yield* refuse(
-            `Thread ${command.threadId} leads a group; ungroup its workers first.`,
-          );
-        }
-      }
-    }
     if (command.type === "thread.archive" && thread.archivedAt !== null) {
       return yield* new OrchestratorDispatchError({
         commandId: command.commandId,
@@ -6505,11 +6401,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const run = usageLimitBlockedRun(projection.runs, projection.turnItems, null);
       const resetAt = usageLimitRecoveryResetAt(run, projection.runs, projection.turnItems);
       const resetMs = Date.parse(command.limitRecovery.resetAt);
-      if (
-        !isTopLevelBot(thread) &&
-        command.limitRecovery.snooze === true &&
-        resetMs <= DateTime.toEpochMillis(now)
-      ) {
+      if (command.limitRecovery.snooze === true && resetMs <= DateTime.toEpochMillis(now)) {
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
           commandType: command.type,
@@ -6833,9 +6725,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                     ...command.limitRecovery,
                     autoResume:
                       command.limitRecovery.autoResume ?? previousRecovery?.autoResume ?? false,
-                    snooze:
-                      !isTopLevelBot(thread) &&
-                      (command.limitRecovery.snooze ?? previousRecovery?.snooze ?? false),
+                    snooze: command.limitRecovery.snooze ?? previousRecovery?.snooze ?? false,
                     requestId: command.commandId,
                   };
           return {
@@ -6891,14 +6781,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               : command.regenerateTitle === false || command.title !== undefined
                 ? { titleRegeneration: null }
                 : {}),
-            ...(command.groupedUnderThreadId === undefined
-              ? {}
-              : { groupedUnderThreadId: command.groupedUnderThreadId }),
-            ...(command.botMuteChildren === undefined || thread.botConfig == null
-              ? {}
-              : { botConfig: { ...thread.botConfig, muteChildren: command.botMuteChildren } }),
-            // Grouping and worker muting arrange the sidebar; they are not activity on the thread.
-            updatedAt: isOrganizeOnlyMetadataUpdate(command) ? thread.updatedAt : now,
+            updatedAt: now,
           };
         }
         case "thread.pull-request.link":
@@ -14910,79 +14793,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     });
   });
 
-  /**
-   * Turns a Bot's blocking question into a message question: the provider is answered at once so
-   * the turn ends, and the question stays pending until the user's next message or a dismiss.
-   * Anything else, including a question that is not ready yet, is left as it is.
-   */
-  const dispatchRuntimeRequestReleaseToMessage = Effect.fn(
-    "Orchestrator.dispatchRuntimeRequestReleaseToMessage",
-  )(function* (
-    command: Extract<
-      OrchestrationV2InternalCommand,
-      { readonly type: "runtime-request.release-to-message" }
-    >,
-    events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
-    effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
-  ) {
-    const thread = yield* projectionStore
-      .getThread(command.threadId)
-      .pipe(mapDispatchError(command));
-    if (!isLiveTopLevelBot(thread)) {
-      return;
-    }
-    const { request, item, node } = yield* projectionStore
-      .getRuntimeResponseContext(command.threadId, command.requestId)
-      .pipe(mapDispatchError(command));
-    if (
-      request?.kind !== "user_input" ||
-      request.status !== "pending" ||
-      request.responseCapability.type !== "live" ||
-      item?.type !== "user_input_request"
-    ) {
-      return;
-    }
-    const { providerSessionId } = request.responseCapability;
-    const now = yield* DateTime.now;
-    const emitEvent = emit(events, command);
-    const runId = node?.runId ?? item.runId;
-    yield* emitEvent({
-      type: "runtime-request.updated",
-      threadId: command.threadId,
-      ...(runId == null ? {} : { runId }),
-      nodeId: request.nodeId,
-      providerInstanceId: thread.providerInstanceId,
-      occurredAt: now,
-      payload: { ...request, responseCapability: { type: "message" } },
-    });
-    yield* emitEvent({
-      type: "turn-item.updated",
-      threadId: command.threadId,
-      ...(item.runId === null ? {} : { runId: item.runId }),
-      ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
-      providerInstanceId: thread.providerInstanceId,
-      occurredAt: now,
-      payload: { ...item, responseMode: "message", updatedAt: now },
-    });
-    yield* Ref.update(effects, (existing) => [
-      ...existing,
-      {
-        id: `effect:${command.commandId}:runtime-request.respond:${command.requestId}`,
-        commandId: command.commandId,
-        threadId: command.threadId,
-        request: {
-          type: "runtime-request.respond",
-          providerSessionId,
-          requestId: command.requestId,
-          answers: Object.fromEntries(
-            item.questions.map((question) => [question.id, BOT_RELEASED_QUESTION_ANSWER]),
-          ),
-          releasedToMessage: true,
-        },
-      } satisfies PendingOrchestrationEffectV2,
-    ]);
-  });
-
   const dispatchThreadUserInputDismiss = Effect.fn("Orchestrator.dispatchThreadUserInputDismiss")(
     function* (
       command: Extract<OrchestrationV2Command, { readonly type: "thread.user-input.dismiss" }>,
@@ -20053,27 +19863,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       | undefined;
     let updateDelegatedCompletionOnlyRunId: RunId | undefined;
     const startsQueuedRun = yield* Ref.make(false);
-    if (
-      command.type === "thread.archive" ||
-      command.type === "thread.unarchive" ||
-      command.type === "thread.delete" ||
-      command.type === "thread.settle" ||
-      command.type === "thread.snooze" ||
-      command.type === "thread.project.adopt-folder"
-    ) {
-      const thread = yield* findThread(command.threadId);
-      const cause =
-        thread === null
-          ? undefined
-          : nvBotLifecycleError(command, thread, yield* NvBotProvisioning);
-      if (cause !== undefined) {
-        return yield* new OrchestratorDispatchError({
-          commandId: command.commandId,
-          commandType: command.type,
-          cause,
-        });
-      }
-    }
     switch (command.type) {
       case "thread.create": {
         yield* dispatchThreadCreate(command, events);
@@ -20099,7 +19888,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               (cause) => new OrchestratorProjectionError({ threadId: command.threadId, cause }),
             ),
           );
-        if (isTopLevelBot(thread)) break;
         if (
           thread.settledOverride === "settled" ||
           (thread.settledOverride === "active" &&
@@ -20639,9 +20427,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "runtime-request.delivery.fail":
         yield* dispatchRuntimeRequestDeliveryFail(command, events);
         break;
-      case "runtime-request.release-to-message":
-        yield* dispatchRuntimeRequestReleaseToMessage(command, events, effects);
-        break;
       case "thread.background-work.settle":
         cancelUnsettledEffects = yield* dispatchBackgroundWorkSettle(command, events, effects);
         break;
@@ -20887,8 +20672,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           // Stopping an unlinked or already-stopped watch, or repeating an active watch, changes nothing.
           command.type === "thread.pull-request.watch" ||
           command.type === "thread.interrupt.unresponsive" ||
-          // Only a Bot's still-blocking question is released.
-          command.type === "runtime-request.release-to-message" ||
           command.type === "thread.stop" ||
           (command.type === "run.interrupt" && command.allowAlreadySettled === true) ||
           command.type === "subagent.stop" ||
@@ -21297,18 +21080,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
 
   // dispatchCommandWithReceipt owns the dispatch span; this wrapper selects the thread locks.
   const dispatchWithReceipt = Effect.fnUntraced(function* (command: DispatchCommand) {
-    if (
-      (command.commandId.startsWith(NV_BOT_COMMAND_PREFIX) ||
-        (command.type === "thread.create" &&
-          (command.botConfig !== undefined || isNvOrchestratorId(command.threadId)))) &&
-      (yield* NvBotProvisioning) !== commandThreadId(command)
-    ) {
-      return yield* new OrchestratorDispatchError({
-        commandId: command.commandId,
-        commandType: command.type,
-        cause: singleBotMessage,
-      });
-    }
     // The latest stable run is the one with a checkpoint. Wait for a just-completed run's capture,
     // outside the locks its commit takes, so a fork right after a turn starts from that turn.
     if (

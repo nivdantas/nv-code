@@ -818,7 +818,7 @@ describe("deriveMessagesTimelineRows", () => {
     expect(streamingReply.some((row) => row.kind === "thinking")).toBe(false);
   });
 
-  it("counts only tools in a live trace, and gives a Bot no live header", () => {
+  it("counts only tools in a live trace", () => {
     type WorkEntry = Extract<
       Parameters<typeof deriveMessagesTimelineRows>[0]["timelineEntries"][number],
       { kind: "work" }
@@ -833,51 +833,43 @@ describe("deriveMessagesTimelineRows", () => {
       createdAt: at,
       entry: { id, createdAt: at, runId: "turn-1" as never, label: id, ...fields },
     });
-    const derive = (botPresentation: boolean) =>
-      deriveMessagesTimelineRows({
-        botPresentation,
-        timelineEntries: [
-          work("old-thought", "2026-01-01T00:00:01Z", {
-            itemType: "reasoning",
-            detail: "First idea.",
-            tone: "thinking" as const,
-            toolLifecycleStatus: "completed" as const,
-          }),
-          work("new-thought", "2026-01-01T00:00:02Z", {
-            itemType: "reasoning",
-            detail: "Found the cause.",
-            tone: "thinking" as const,
-            toolLifecycleStatus: "completed" as const,
-          }),
-          work("running-command", "2026-01-01T00:00:03Z", {
-            command: "rg cause",
-            requestKind: "command",
-            tone: "tool" as const,
-            toolLifecycleStatus: "inProgress" as const,
-          }),
-        ],
-        latestRun: {
-          runId: "turn-1" as never,
-          status: "running",
-          startedAt: "2026-01-01T00:00:00Z",
-          completedAt: null,
-        },
-        isWorking: true,
-        activeTurnStartedAt: "2026-01-01T00:00:00Z",
-        turnDiffSummaries: [],
-        supportsConversationRollback: false,
-      });
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: [
+        work("old-thought", "2026-01-01T00:00:01Z", {
+          itemType: "reasoning",
+          detail: "First idea.",
+          tone: "thinking" as const,
+          toolLifecycleStatus: "completed" as const,
+        }),
+        work("new-thought", "2026-01-01T00:00:02Z", {
+          itemType: "reasoning",
+          detail: "Found the cause.",
+          tone: "thinking" as const,
+          toolLifecycleStatus: "completed" as const,
+        }),
+        work("running-command", "2026-01-01T00:00:03Z", {
+          command: "rg cause",
+          requestKind: "command",
+          tone: "tool" as const,
+          toolLifecycleStatus: "inProgress" as const,
+        }),
+      ],
+      latestRun: {
+        runId: "turn-1" as never,
+        status: "running",
+        startedAt: "2026-01-01T00:00:00Z",
+        completedAt: null,
+      },
+      isWorking: true,
+      activeTurnStartedAt: "2026-01-01T00:00:00Z",
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
 
-    expect(derive(false).find((row) => row.kind === "work-live")).toMatchObject({
+    expect(rows.find((row) => row.kind === "work-live")).toMatchObject({
       entry: { id: "running-command" },
       toolCallCount: 1,
     });
-    // A running Bot shows who is typing, not a work timer or live activity row.
-    const botRows = derive(true);
-    expect(botRows.map((row) => row.kind)).toEqual(["work", "bot-typing"]);
-    expect(
-      botRows.flatMap((row) => (row.kind === "work" ? row.groupedEntries : [])),
-    ).not.toContainEqual(expect.objectContaining({ itemType: "reasoning" }));
   });
 
   it("keeps an actually running tool in the shared activity row", () => {
@@ -1830,59 +1822,6 @@ describe("v2 run and attempt history", () => {
       "work-entry-1",
       "provider-recovered-entry",
     ]);
-
-    // A Bot turn reads as chat: its wake is a caption, its tools gather into one disclosure.
-    const botRows = deriveMessagesTimelineRows({
-      timelineEntries: [
-        {
-          id: "wake-entry",
-          kind: "work" as const,
-          createdAt: "2026-01-01T00:00:00Z",
-          entry: {
-            id: "wake",
-            createdAt: "2026-01-01T00:00:00Z",
-            runId: "turn-1" as never,
-            label: "Bump tinyqs finished its turn",
-            tone: "info" as const,
-            itemType: "notification" as const,
-          },
-        },
-        ...timelineEntries.slice(1, 5),
-        {
-          id: "work-entry-2",
-          kind: "work" as const,
-          createdAt: "2026-01-01T00:00:15Z",
-          entry: {
-            id: "work-2",
-            createdAt: "2026-01-01T00:00:15Z",
-            runId: "turn-1" as never,
-            label: "Read thread",
-            tone: "tool" as const,
-          },
-        },
-        timelineEntries[5]!,
-      ],
-      expandedWorkGroupIds: new Set(["work-group:work-entry-1"]),
-      botPresentation: true,
-      isWorking: false,
-      turnDiffSummaries: [],
-      supportsConversationRollback: false,
-    });
-    expect(botRows.map((row) => row.id)).toEqual([
-      "wake-entry",
-      "assistant-thought-entry",
-      "work-toggle:work-entry-1",
-      "work-group:work-entry-1:details",
-      "thread-created-entry",
-      "assistant-final-entry",
-    ]);
-    expect(botRows[0]).toMatchObject({ kind: "bot-wake", label: "Bump tinyqs finished its turn" });
-    expect(botRows[1]).toMatchObject({ botAvatar: true });
-    expect(botRows[5]).not.toHaveProperty("botAvatar");
-    const botWork = botRows.find((row) => row.kind === "work");
-    expect(botWork?.kind === "work" ? botWork.groupedEntries.map((entry) => entry.id) : []).toEqual(
-      ["work-1", "provider-recovered", "work-2"],
-    );
   });
 
   describe("replies kept outside a turn fold", () => {

@@ -1,4 +1,3 @@
-import { provisionNvBot } from "../nv/bots/orchestratorPolicy.ts";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -121,7 +120,6 @@ import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as ThreadWorkspaceService from "../project/ThreadWorkspaceService.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
-import { BOT_RELEASED_QUESTION_ANSWER } from "../bots/botInstructions.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as DeviceHost from "../device/DeviceHost.ts";
 import * as DeviceService from "../device/DeviceService.ts";
@@ -2875,89 +2873,6 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
         settledProjection.turnItems.find((item) => item.id === settled.itemId)?.status,
         "cancelled",
       );
-    }),
-  );
-
-  it.effect("answers a Bot's blocking question at once and leaves it as a message question", () =>
-    Effect.gen(function* () {
-      const orchestrator = yield* Orchestrator.OrchestratorV2;
-      const outbox = yield* EffectOutbox.EffectOutboxV2;
-      const providerSessionId = ProviderSessionId.make("runtime-bot-question-session");
-
-      const ask = Effect.fn("runtimeLayerTest.askBlockingQuestion")(function* (
-        name: string,
-        bot: boolean,
-      ) {
-        const threadId = ThreadId.make(`runtime-bot-question-${name}`);
-        yield* provisionNvBot(
-          threadId,
-          orchestrator.dispatch({
-            type: "thread.create",
-            commandId: CommandId.make(`${threadId}:create`),
-            createdBy: "user",
-            creationSource: "web",
-            threadId,
-            projectId: ProjectId.make(`${threadId}:project`),
-            title: "Blocking question",
-            modelSelection,
-            runtimeMode: "full-access",
-            interactionMode: "default",
-            branch: null,
-            worktreePath: process.cwd(),
-            ...(bot ? { botConfig: { enabled: true, muteChildren: false } } : {}),
-          }),
-        );
-        const { requestId } = yield* seedPendingQuestion(threadId, null, {
-          type: "live",
-          providerSessionId,
-        });
-        const commandId = CommandId.make(`${threadId}:release`);
-        yield* orchestrator.dispatch({
-          type: "runtime-request.release-to-message",
-          commandId,
-          threadId,
-          requestId,
-        });
-        const projection = yield* orchestrator.getThreadProjection(threadId);
-        return {
-          request: projection.runtimeRequests.find((request) => request.id === requestId),
-          item: projection.turnItems.find((item) => item.type === "user_input_request"),
-          effects: yield* outbox.listByCommandId(commandId),
-        };
-      });
-
-      const bot = yield* ask("bot", true);
-      assert.equal(bot.request?.status, "pending");
-      assert.deepEqual(bot.request?.responseCapability, { type: "message" });
-      assert.equal(bot.item?.type === "user_input_request" && bot.item.responseMode, "message");
-      assert.deepEqual(
-        bot.effects.map((effect) => effect.request),
-        [
-          {
-            type: "runtime-request.respond",
-            providerSessionId,
-            requestId: bot.request!.id,
-            answers: {
-              color: BOT_RELEASED_QUESTION_ANSWER,
-              sizes: BOT_RELEASED_QUESTION_ANSWER,
-              note: BOT_RELEASED_QUESTION_ANSWER,
-            },
-            releasedToMessage: true,
-          },
-        ],
-      );
-
-      const worker = yield* ask("worker", false);
-      assert.equal(worker.request?.status, "pending");
-      assert.deepEqual(worker.request?.responseCapability, {
-        type: "live",
-        providerSessionId,
-      });
-      assert.equal(
-        worker.item?.type === "user_input_request" && worker.item.responseMode,
-        undefined,
-      );
-      assert.deepEqual(worker.effects, []);
     }),
   );
 });
@@ -6588,7 +6503,6 @@ it.layer(layerTest)("usage-limit recovery", (it) => {
     "manual-snooze",
     "auto-settle",
     "auto-settle-disabled",
-    "orchestrator",
   ] as const)("guards a scheduled usage-limit continuation against %s", (scenario) =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
@@ -6602,26 +6516,20 @@ it.layer(layerTest)("usage-limit recovery", (it) => {
         defaultModelSelection: modelSelection,
         createdAt: DateTime.formatIso(yield* DateTime.now),
       });
-      yield* provisionNvBot(
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make(`recovery:create:${scenario}`),
         threadId,
-        orchestrator.dispatch({
-          type: "thread.create",
-          commandId: CommandId.make(`recovery:create:${scenario}`),
-          threadId,
-          projectId,
-          title: "Limited thread",
-          modelSelection,
-          runtimeMode: "full-access",
-          interactionMode: "default",
-          branch: null,
-          worktreePath: null,
-          createdBy: "user",
-          creationSource: "web",
-          ...(scenario === "orchestrator"
-            ? { botConfig: { enabled: true, muteChildren: false } }
-            : {}),
-        }),
-      );
+        projectId,
+        title: "Limited thread",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+        createdBy: "user",
+        creationSource: "web",
+      });
       yield* orchestrator.dispatch({
         type: "message.dispatch",
         commandId: CommandId.make(`recovery:message:${scenario}`),
@@ -6735,8 +6643,7 @@ it.layer(layerTest)("usage-limit recovery", (it) => {
       const shell = (yield* orchestrator.getShellSnapshot()).threads.find(
         (thread) => thread.id === threadId,
       )!;
-      const snooze = scenario === "orchestrator";
-      const arm = limitRecoveryCommand(shell, true, DateTime.toEpochMillis(now), snooze);
+      const arm = limitRecoveryCommand(shell, true, DateTime.toEpochMillis(now), false);
       assert(arm?.type === "thread.metadata.update" && arm.limitRecovery != null);
       const automaticArm = {
         commandId: arm.commandId,
@@ -6747,10 +6654,6 @@ it.layer(layerTest)("usage-limit recovery", (it) => {
       let armedShell = (yield* orchestrator.getShellSnapshot()).threads.find(
         (thread) => thread.id === threadId,
       )!;
-      if (scenario === "orchestrator") {
-        assert.isFalse(armedShell.limitRecovery?.snooze);
-        assert.isNull(armedShell.snoozedUntil);
-      }
       if (delegated) {
         assert.equal(DateTime.toEpochMillis(armedShell.updatedAt), DateTime.toEpochMillis(now));
         const error = yield* orchestrator
@@ -6830,8 +6733,7 @@ it.layer(layerTest)("usage-limit recovery", (it) => {
       yield* orchestrator.dispatch(resume!);
       yield* orchestrator.dispatch(resume!);
       const after = yield* orchestrator.getThreadProjection(threadId);
-      const resumes =
-        scenario === "resume" || scenario === "auto-settle" || scenario === "orchestrator";
+      const resumes = scenario === "resume" || scenario === "auto-settle";
       assert.lengthOf(after.runs, before.runs.length + (resumes ? 1 : 0));
       if (resumes) {
         assert.equal(after.runs.at(-1)?.status, "starting");

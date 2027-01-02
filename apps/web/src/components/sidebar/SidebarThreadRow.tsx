@@ -1135,6 +1135,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     isSelected,
   });
   const isWokeStatus = topStatus?.icon === "woke";
+
   const branchMismatch = resolveLocalCheckoutBranchMismatch({
     effectiveEnvMode: thread.worktreePath === null ? "local" : "worktree",
     activeWorktreePath: thread.worktreePath,
@@ -1432,13 +1433,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       )}
       dir={textDirection(thread.title)}
     >
-      {thread.botConfig?.enabled ? (
-        <BotIcon
-          role="img"
-          aria-label={gt`Bot`}
-          className="mr-1 inline size-3 align-[-1px] text-primary"
-        />
-      ) : null}
       {thread.title}
       {isRegeneratingTitle ? (
         <ActivityShimmerOverlay className="truncate">{thread.title}</ActivityShimmerOverlay>

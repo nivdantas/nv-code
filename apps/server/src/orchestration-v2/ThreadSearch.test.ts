@@ -90,7 +90,7 @@ const thread = (
     readonly branchPullRequest?: ThreadLinkedPullRequest;
     readonly issues?: ReadonlyArray<ThreadIssueLink>;
   } = {},
-): Extract<OrchestrationV2DomainEvent, { type: "thread.created" }> => ({
+): OrchestrationV2DomainEvent => ({
   id: EventId.make(`created:${threadId}`),
   type: "thread.created",
   threadId,
@@ -1128,66 +1128,6 @@ it.layer(layerTest)("ThreadSearch.searchThreadsWithOlderSettledRows", (it) => {
 });
 
 it.layer(layerTest)("ThreadSearch.searchThreads", (it) => {
-  it.effect("historical scope follows the oldest live top-level Bot", () =>
-    Effect.gen(function* () {
-      const projections = yield* ProjectionStore.ProjectionStoreV2;
-      const search = yield* ThreadSearch.ThreadSearch;
-      const project = ProjectId.make("project:canonical");
-      yield* createProject(project);
-      const oldest = ThreadId.make("bot-a");
-      const newer = ThreadId.make("bot-b");
-      const child = ThreadId.make("bot-child");
-      const botConfig = { enabled: true, muteChildren: false } as const;
-      const candidate = thread(oldest, project);
-      yield* Effect.forEach(
-        [candidate, thread(newer, project), thread(child, project, { subagentOf: oldest })],
-        (event) => projections.apply({ ...event, payload: { ...event.payload, botConfig } }),
-        { discard: true },
-      );
-
-      assert.isTrue(yield* search.isCanonicalBot(oldest));
-      assert.isFalse(yield* search.isCanonicalBot(newer));
-      assert.isFalse(yield* search.isCanonicalBot(child));
-
-      yield* projections.apply({
-        type: "thread.archived",
-        id: EventId.make("archive:canonical"),
-        threadId: oldest,
-        occurredAt: at(2),
-        payload: { ...candidate.payload, botConfig, archivedAt: at(2) },
-      });
-      assert.isFalse(yield* search.isCanonicalBot(oldest));
-      assert.isTrue(yield* search.isCanonicalBot(newer));
-    }),
-  );
-
-  it.effect("includes retained threads across projects in Orchestrator searches", () =>
-    Effect.gen(function* () {
-      const projections = yield* ProjectionStore.ProjectionStoreV2;
-      const search = yield* ThreadSearch.ThreadSearch;
-      const project = ProjectId.make("project:one");
-      const another = ProjectId.make("project:two");
-      yield* createProject(project);
-      yield* createProject(another);
-      const archived = ThreadId.make("thread:old");
-      const child = ThreadId.make("thread:child");
-      yield* Effect.forEach(
-        [
-          thread(archived, project, { archivedAt: at(1), title: "Archived brass project" }),
-          thread(child, another, { subagentOf: archived, title: "Brass child" }),
-        ],
-        projections.apply,
-        { discard: true },
-      );
-      assert.isEmpty((yield* search.searchThreads({ query: "brass" })).matches);
-      const { matches } = yield* search.searchThreads({ query: "brass", includeHistory: true });
-      assert.sameMembers(
-        matches.map(({ threadId }) => threadId),
-        [archived, child],
-      );
-    }),
-  );
-
   it.effect("ranks title matches like the palette, then message matches, within one project", () =>
     Effect.gen(function* () {
       const projections = yield* ProjectionStore.ProjectionStoreV2;

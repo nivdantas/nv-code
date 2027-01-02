@@ -18,6 +18,7 @@ import { ThreadTurnRepositoryDiff } from "./checkpointDiff.ts";
 import {
   latestProviderTurnForAttempt,
   repositoryRewindCheckpoint,
+  OrchestrationV2AppThreadJson,
   OrchestrationV2CheckpointScopeJson,
   OrchestrationV2ProviderCapabilities,
   OrchestrationV2ProviderThread,
@@ -33,6 +34,7 @@ import {
 } from "./orchestrationV2.ts";
 
 const now = DateTime.makeUnsafe("2026-04-20T00:00:00.000Z");
+const decodeAppThreadJson = Schema.decodeUnknownSync(OrchestrationV2AppThreadJson);
 
 const decodeOrchestrationV2TurnItemJson = Schema.decodeUnknownSync(OrchestrationV2TurnItemJson);
 const encodeOrchestrationV2TurnItemJson = Schema.encodeSync(OrchestrationV2TurnItemJson);
@@ -62,6 +64,39 @@ describe("orchestration V2 contracts", () => {
     };
 
     expect(encode(decode(strategy))).toEqual(strategy);
+  });
+
+  it("loads a thread the removed Orchestrator stored as an ordinary thread", () => {
+    const stored = {
+      createdBy: "system",
+      creationSource: "server",
+      id: "nv-orchestrator",
+      projectId: "project-1",
+      title: "Orchestrator",
+      providerInstanceId: "codex",
+      modelSelection: { instanceId: "codex", model: "gpt-5.4" },
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      activeProviderThreadId: null,
+      lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: "thread-1" },
+      forkedFrom: null,
+      createdAt: DateTime.formatIso(now),
+      updatedAt: DateTime.formatIso(now),
+      archivedAt: null,
+      deletedAt: null,
+    };
+
+    const thread = decodeAppThreadJson({
+      ...stored,
+      botConfig: { enabled: true, muteChildren: false },
+      groupedUnderThreadId: "thread-2",
+    });
+
+    expect(thread).toMatchObject({ id: "nv-orchestrator", title: "Orchestrator" });
+    expect(thread).not.toHaveProperty("botConfig");
+    expect(thread).not.toHaveProperty("groupedUnderThreadId");
   });
 
   it("decodes thread event types from a newer server as skippable items", () => {

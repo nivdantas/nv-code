@@ -10,7 +10,6 @@ import * as Stream from "effect/Stream";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as McpServer from "effect/ai/McpServer";
 
-import * as BotService from "../../../bots/BotService.ts";
 import * as Workflows from "../../../workflows/Workflows.ts";
 import * as McpHttpServer from "../../McpHttpServer.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -44,7 +43,6 @@ const handlersWith = (
           Workflows.Workflows,
           Workflows.Workflows.of({ ...Workflows.disabled, ...workflows }),
         ),
-        Layer.mock(BotService.BotService)({}),
       ),
     ),
   );
@@ -233,7 +231,6 @@ it.effect(
             Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
             Layer.provide(NodeCrypto.layer),
             Layer.provide(McpToolAccessTestkit.liveThreadsLayer),
-            Layer.provide(Layer.mock(BotService.BotService)({})),
             Layer.provide(
               Layer.succeed(
                 Workflows.Workflows,

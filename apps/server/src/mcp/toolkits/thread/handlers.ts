@@ -6,7 +6,6 @@ import {
   type RunId,
   ThreadId,
 } from "@t3tools/contracts/baseSchemas";
-import { isLiveTopLevelBot } from "@t3tools/contracts/bots";
 import type {
   OrchestrationV2ThreadProjection,
   OrchestrationV2Command,
@@ -229,24 +228,8 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       const { caller } = yield* readCaller();
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const threadSearch = yield* ThreadSearch.ThreadSearch;
-      const includeHistory = scope.thread?.bot === true && scope.thread.subagent !== true;
-      if (
-        includeHistory &&
-        (caller === undefined ||
-          !isLiveTopLevelBot(caller) ||
-          !(yield* threadSearch.isCanonicalBot(caller.id).pipe(Effect.mapError(unavailable))))
-      ) {
-        return yield* new OrchestratorMcpFailure({
-          code: "capability_denied",
-          message: "The calling thread is no longer the active Orchestrator.",
-        });
-      }
       const { matches } = yield* threadSearch
-        .searchThreads({
-          ...input,
-          projectId: input.projectId ?? (includeHistory ? undefined : caller?.projectId),
-          includeHistory,
-        })
+        .searchThreads({ ...input, projectId: input.projectId ?? caller?.projectId })
         .pipe(Effect.mapError(unavailable));
       return {
         currentThreadId: scope.thread?.threadId ?? null,

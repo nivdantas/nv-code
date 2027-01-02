@@ -1,4 +1,3 @@
-import { NvBotProvisioning } from "../nv/bots/orchestratorPolicy.ts";
 import type { ResolvedTarget } from "../pullRequest/pullRequestTarget.ts";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
@@ -13,7 +12,6 @@ import {
   type RunId,
   type ScheduledTaskId,
 } from "@t3tools/contracts/baseSchemas";
-import type { ThreadBotConfig } from "@t3tools/contracts/bots";
 import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
 import type { GitCommandError } from "@t3tools/contracts/git";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
@@ -160,10 +158,6 @@ export interface ThreadLaunchInput {
   readonly launchedFrom?: OrchestrationV2ThreadReference;
   /** The workflow run this thread is an agent step of. */
   readonly workflowRun?: OrchestrationV2WorkflowOrigin;
-  /** The thread that launched this one, whose group it joins as a worker. */
-  readonly groupedUnderThreadId?: ThreadId;
-  /** Starts the thread as a Bot. */
-  readonly botConfig?: ThreadBotConfig;
 }
 
 type PreparationInput = Pick<
@@ -1650,18 +1644,11 @@ const make = Effect.gen(function* () {
       }
 
       const launchReceipt = yield* readReceipt(input, input.commandId);
-      // Idle provisioning must work on a host with every provider disabled. Sending still checks permission.
-      if (
-        input.initialMessage !== undefined ||
-        input.botConfig === undefined ||
-        (yield* NvBotProvisioning) !== input.threadId
-      ) {
-        yield* threads.assertProviderInstanceEnabled({
-          projectId: input.projectId,
-          commandId: input.commandId,
-          instanceId: input.modelSelection.instanceId,
-        });
-      }
+      yield* threads.assertProviderInstanceEnabled({
+        projectId: input.projectId,
+        commandId: input.commandId,
+        instanceId: input.modelSelection.instanceId,
+      });
       // Recover ids from accepted launch receipts before allocating; retries have no client id and new ids collide with receipts.
       const reusableLaunchReceipt =
         input.threadId === undefined &&
@@ -1779,10 +1766,6 @@ const make = Effect.gen(function* () {
               ...(input.delegatedFrom === undefined ? {} : { delegatedFrom: input.delegatedFrom }),
               ...(input.launchedFrom === undefined ? {} : { launchedFrom: input.launchedFrom }),
               ...(input.workflowRun === undefined ? {} : { workflowRun: input.workflowRun }),
-              ...(input.groupedUnderThreadId === undefined
-                ? {}
-                : { groupedUnderThreadId: input.groupedUnderThreadId }),
-              ...(input.botConfig === undefined ? {} : { botConfig: input.botConfig }),
               createdBy: input.createdBy,
               creationSource: input.creationSource,
               ...(initialMessage === undefined

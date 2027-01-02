@@ -1,4 +1,3 @@
-import { isTopLevelBot } from "@t3tools/contracts/bots";
 import { getMessages, msg, mSource } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
 import {
@@ -407,12 +406,6 @@ export function startThreadNotifications(
     const delegatedUnderParent = registry.get(environmentThreadShells.delegatedUnderParentAtom);
     const changed: Array<[ThreadNotificationObservation | undefined, NotificationState]> = [];
     let restingCount = 0;
-    // A Bot that mutes its workers hears only what its workers ask, never that it finished.
-    const mutingBotIds = new Set(
-      threads.flatMap((thread) =>
-        isTopLevelBot(thread) && thread.botConfig?.muteChildren === true ? [thread.id] : [],
-      ),
-    );
     for (const rawThread of threads) {
       const sideChat = rawThread.lineage.sideChat === true;
       if (
@@ -504,8 +497,6 @@ export function startThreadNotifications(
         archived: state.thread.archivedAt !== null,
         quiet:
           state.raw.latestRunStopRequested === true ||
-          (state.raw.groupedUnderThreadId != null &&
-            mutingBotIds.has(state.raw.groupedUnderThreadId)) ||
           state.raw.latestRunQuiet === true ||
           !inProjectScope(environmentId, state.thread),
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),

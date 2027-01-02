@@ -2,10 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type {
-  ChildThreadApproval,
-  ThreadPendingApproval,
-} from "@t3tools/client-runtime/state/thread-requests";
+import type { ChildThreadApproval } from "@t3tools/client-runtime/state/thread-requests";
 import {
   fullAccessOverrideExplanation,
   PUSH_HOOKS_APPROVAL_QUESTION,
@@ -31,7 +28,13 @@ function ChildApproval({
   entry: ChildThreadApproval;
   onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
 }) {
+  const canRespond = useEnvironmentScope(entry.thread.environmentId, AuthOrchestrationOperateScope);
+  const respond = useAtomCommand(threadEnvironment.respondToApproval, { reportFailure: false });
   const gt = useGT();
+  const messages = useMessages();
+  const [responding, setResponding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { approval } = entry;
   const childLink = (
     <InlineButton onClick={() => onOpenThread(entry.thread.threadId, entry.thread.environmentId)}>
       {entry.title}
@@ -47,27 +50,6 @@ function ChildApproval({
           Approval needed from <Var>{childLink}</Var>
         </T>
       </p>
-      <OtherThreadApproval thread={entry.thread} approval={entry.approval} />
-    </section>
-  );
-}
-
-/** Another thread's pending approval, answered on that thread. */
-export function OtherThreadApproval({
-  thread,
-  approval,
-}: {
-  thread: ScopedThreadRef;
-  approval: ThreadPendingApproval;
-}) {
-  const canRespond = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
-  const respond = useAtomCommand(threadEnvironment.respondToApproval, { reportFailure: false });
-  const gt = useGT();
-  const messages = useMessages();
-  const [responding, setResponding] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <>
       {approval.pushHooks ? (
         <>
           <p className="mb-1">{messages(PUSH_HOOKS_APPROVAL_QUESTION)}</p>
@@ -90,7 +72,7 @@ export function OtherThreadApproval({
       ) : null}
       <div className="mt-2 flex flex-wrap gap-2">
         <ComposerPendingApprovalActions
-          environmentId={thread.environmentId}
+          environmentId={entry.thread.environmentId}
           requestId={approval.requestId}
           isResponding={responding}
           canRespond={approval.responseCapability === "live"}
@@ -101,8 +83,8 @@ export function OtherThreadApproval({
             setResponding(true);
             setError(null);
             const result = await respond({
-              environmentId: thread.environmentId,
-              input: { threadId: thread.threadId, requestId, decision },
+              environmentId: entry.thread.environmentId,
+              input: { threadId: entry.thread.threadId, requestId, decision },
             });
             if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
               const failure = squashAtomCommandFailure(result);
@@ -122,22 +104,18 @@ export function OtherThreadApproval({
           {error}
         </p>
       ) : null}
-    </>
+    </section>
   );
 }
 
 export function ChildThreadApprovals({
   threadRef,
-  hideWorkers = false,
   onOpenThread,
 }: {
   threadRef: ScopedThreadRef | null;
-  /** A Bot's chat shows its workers' requests itself. */
-  hideWorkers?: boolean;
   onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
 }) {
-  const allApprovals = useAtomValue(childThreadApprovalsAtom(threadRef));
-  const approvals = hideWorkers ? allApprovals.filter((entry) => !entry.worker) : allApprovals;
+  const approvals = useAtomValue(childThreadApprovalsAtom(threadRef));
   if (approvals.length === 0) return null;
   return (
     <div className="mb-2 flex max-h-80 flex-col gap-2 overflow-auto">

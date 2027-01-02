@@ -74,7 +74,6 @@ function ChatOverExpandedPanel({ stopAgent, answer }: ChatProps) {
       approvals={[]}
       questions={[question]}
       heldRequestIds={new Set()}
-      hideWorkerRequests={false}
       approvalProps={{
         respondingRequestIds: [],
         canOperateThread: true,

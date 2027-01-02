@@ -190,7 +190,6 @@ import * as ThreadViewers from "./orchestration-v2/ThreadViewers.ts";
 import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
 import * as McpAppRequests from "./mcpApps/McpAppRequests.ts";
 import * as McpSignIn from "./mcpApps/McpSignIn.ts";
-import * as BotService from "./bots/BotService.ts";
 import * as ProviderSessionManager from "./orchestration-v2/ProviderSessionManager.ts";
 import * as ThreadLaunchService from "./orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadMessageIntake from "./orchestration-v2/ThreadMessageIntake.ts";
@@ -3485,7 +3484,6 @@ const layerWsRpc = (
         const providerSessionsV2 = yield* ProviderSessionManager.ProviderSessionManagerV2;
         const mcpAppRequests = yield* McpAppRequests.McpAppRequests;
         const mcpSignIn = yield* McpSignIn.McpSignIn;
-        const bots = yield* BotService.BotService;
         const agentMcpServers = yield* AgentMcpServers.AgentMcpServers;
         const analytics = yield* AnalyticsService.AnalyticsService;
         const originProps = clientAnalyticsProps;
@@ -4283,13 +4281,6 @@ const layerWsRpc = (
           [WS_METHODS.mcpAppsUpdateModelContext]: (input) =>
             mcpAppRequests.updateModelContext(input),
           [WS_METHODS.mcpAppsReadResource]: (input) => mcpAppRequests.readResource(input),
-          [WS_METHODS.botFilesRead]: (input) => bots.readFiles(input),
-          [WS_METHODS.botFilesWrite]: (input) => bots.writePreferences(input),
-          [WS_METHODS.botNoteRead]: (input) => bots.readNote(input),
-          [WS_METHODS.botNoteWrite]: (input) => bots.writeNote(input),
-          [WS_METHODS.botNoteDelete]: (input) => bots.deleteNote(input),
-          [WS_METHODS.botStart]: (input) => bots.start(input),
-          [WS_METHODS.botCreate]: (input) => bots.create(input),
           [WS_METHODS.providerMcpSignInStart]: (input) => mcpSignIn.start(input),
           [WS_METHODS.providerMcpSignInComplete]: (input) => mcpSignIn.complete(input),
           [WS_METHODS.mcpGatewayServers]: (input) => mcpSignIn.gatewayServers(input),

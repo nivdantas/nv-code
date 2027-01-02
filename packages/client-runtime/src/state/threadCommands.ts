@@ -344,16 +344,6 @@ export function createThreadEnvironmentAtoms<R, E>(
     linkPullRequest: threadCommand("link-pull-request", linkThreadPullRequest),
     unlinkPullRequest: threadCommand("unlink-pull-request", unlinkThreadPullRequest),
     watchPullRequest: threadCommand("watch-pull-request", watchThreadPullRequest),
-    setWorkerGroup: threadCommand(
-      "set-worker-group",
-      (input: UpdateThreadMetadataInput & { readonly groupedUnderThreadId: ThreadId | null }) =>
-        updateThreadMetadata(input),
-    ),
-    setBotMuteChildren: threadCommand(
-      "set-bot-mute-children",
-      (input: UpdateThreadMetadataInput & { readonly botMuteChildren: boolean }) =>
-        updateThreadMetadata(input),
-    ),
     setModelSelection: threadCommand(
       "set-model-selection",
       (input: UpdateThreadMetadataInput & { readonly modelSelection: ModelSelection }) =>
@@ -559,17 +549,6 @@ export function createThreadEnvironmentAtoms<R, E>(
     unpin: optimistic.wrap(commands.unpin, () => ThreadShellUpdates.unpin),
     reorderPin: optimistic.wrap(commands.reorderPin, ThreadShellUpdates.reorderPin),
     reorderActive: optimistic.wrap(commands.reorderActive, ThreadShellUpdates.reorderActive),
-    setWorkerGroup: optimistic.wrap(commands.setWorkerGroup, (input) => (thread) => ({
-      ...thread,
-      groupedUnderThreadId: input.groupedUnderThreadId,
-    })),
-    setBotMuteChildren: optimistic.wrap(commands.setBotMuteChildren, (input) => (thread) => ({
-      ...thread,
-      botConfig:
-        thread.botConfig == null
-          ? thread.botConfig
-          : { ...thread.botConfig, muteChildren: input.botMuteChildren },
-    })),
     // A new title shows until the server publishes it; other metadata is sent as before.
     updateMetadata: {
       label: commands.updateMetadata.label,

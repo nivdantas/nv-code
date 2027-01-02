@@ -97,15 +97,7 @@ export type T3McpToolSummaryAction =
   | "html-render"
   | "send-to-user"
   | "feedback"
-  | "tool-search"
-  | "bot-memory-read"
-  | "bot-note-read"
-  | "bot-note-write"
-  | "bot-note-delete"
-  | "bot-note-search"
-  | "bot-preference-save"
-  | "bot-watch-add"
-  | "bot-watch-remove";
+  | "tool-search";
 
 export interface T3McpToolDefinition {
   readonly displayName: string;
@@ -496,23 +488,6 @@ const T3_MCP_TOOL_DEFINITIONS = {
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
   t3_feedback: tool(["Write", "Writing", "Wrote", "T3 feedback"], "feedback"),
   tool_search: tool(["Search", "Searching", "Searched", "T3 tools"], "tool-search"),
-  t3_bot_memory_read: tool(["Read", "Reading", "Read", "its memory"], "bot-memory-read"),
-  t3_bot_note_read: tool(["Read", "Reading", "Read", "a note"], "bot-note-read"),
-  t3_bot_note_write: tool(["Save", "Saving", "Saved", "a note"], "bot-note-write"),
-  t3_bot_note_delete: tool(["Delete", "Deleting", "Deleted", "a note"], "bot-note-delete"),
-  t3_bot_note_search: tool(["Search", "Searching", "Searched", "notes"], "bot-note-search"),
-  t3_bot_preferences_append: tool(
-    ["Save", "Saving", "Saved", "a preference"],
-    "bot-preference-save",
-  ),
-  t3_bot_watch_add: tool(
-    ["Start watching", "Starting to watch", "Started watching", "a thread or run"],
-    "bot-watch-add",
-  ),
-  t3_bot_watch_remove: tool(
-    ["Stop watching", "Unwatching", "Stopped watching", "a thread or run"],
-    "bot-watch-remove",
-  ),
 } satisfies Record<string, T3McpToolDefinition>;
 
 /** Every T3 MCP tool with row and summary copy; the server type-checks its toolkits against it. */

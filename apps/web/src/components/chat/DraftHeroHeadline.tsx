@@ -9,7 +9,7 @@ import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
-import { FolderIcon, FolderPlusIcon, ListTreeIcon } from "lucide-react";
+import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 
@@ -40,8 +40,6 @@ import {
 } from "~/sidebarProjectGrouping";
 import { useProjects } from "~/state/entities";
 import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
-import type { HomeOrchestrator } from "~/nv/orchestrator/useHomeOrchestrator";
-import { BotAvatar } from "../bot/BotAvatar";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { isProjectPinShortcut, ProjectPinButton } from "../ProjectPinButton";
@@ -66,8 +64,6 @@ import { filterProjectGroupsByEnvironment } from "~/nv/environmentFilter/filterP
 import { qualifyingEnvironmentIdsForProjectPicker } from "~/nv/environmentFilter/qualifyingPickerEnvironments";
 import { useEffectiveEnvironmentFilter } from "~/nv/environmentFilter/useEffectiveEnvironmentFilter";
 
-const ORCHESTRATOR_VALUE = "orchestrator";
-const NO_PROJECT_VALUE = "no-project";
 const ADD_PROJECT_VALUE = "add-project";
 
 const EMPTY_STRING_LIST: readonly string[] = [];
@@ -77,14 +73,12 @@ interface DraftHeroHeadlineProps {
   readonly draftId: DraftId | null;
   readonly activeProjectRef: ScopedProjectRef | null;
   readonly activeProjectTitle: string | null;
-  readonly homeOrchestrator: HomeOrchestrator;
 }
 
 export function DraftHeroHeadline({
   draftId,
   activeProjectRef,
   activeProjectTitle,
-  homeOrchestrator,
 }: DraftHeroHeadlineProps) {
   const gt = useGT();
   const projects = useProjects();
@@ -135,8 +129,7 @@ export function DraftHeroHeadline({
   const canChooseProject = pickableGroups.some((group) =>
     group.memberProjects.some(isPickableProjectMember),
   );
-  const { orchestratorId, targetId, selectTarget } = homeOrchestrator;
-  const shouldShowProjectMenu = canChooseProject || orchestratorId !== null;
+  const shouldShowProjectMenu = canChooseProject;
   const activeProject =
     activeProjectRef === null
       ? null
@@ -154,7 +147,6 @@ export function DraftHeroHeadline({
     activeProject !== null &&
     isScratchProject(activeProject, scratchWorkspaceRootFor(activeProject.environmentId));
 
-  const showScratchHeading = isScratchDraft || targetId !== null;
   // The picker can change the draft's target while the no-project home is
   // still being opened; a stale continuation must not retarget it again. Picking
   // a project clears the pending request, and the draft session is compared
@@ -166,35 +158,25 @@ export function DraftHeroHeadline({
       ? `${session.environmentId}:${session.projectId}:${session.logicalProjectKey}`
       : null;
   };
-  const selectProject = async (project: (typeof projects)[number]) => {
+  const selectProject = (project: (typeof projects)[number]) => {
     if (!draftId) {
       return;
     }
     pendingScratchRef.current = null;
-    selectTarget(draftId, "project");
     if (!moveDraftToProject(draftId, project)) {
       const projectRef = scopeProjectRef(project.environmentId, project.id);
       const group = useComposerDraftStore.getState().getDraftSession(draftId)?.group;
-      const opened = await (group
-        ? openProjectDraft(projectRef, { group })
-        : openProjectDraft(projectRef));
-      if (opened) selectTarget(opened.draftId, "project");
+      return group ? openProjectDraft(projectRef, { group }) : openProjectDraft(projectRef);
     }
   };
-  const draftEnvironmentId = useComposerDraftStore((store) =>
-    draftId ? (store.getDraftSession(draftId)?.environmentId ?? null) : null,
-  );
-  const startScratch = async (
-    forcedEnvironmentId: EnvironmentId | null = null,
-  ): Promise<boolean> => {
-    const scratchEnvironment = forcedEnvironmentId ?? scratchTargetEnvironmentId;
-    if (scratchEnvironment === null || (forcedEnvironmentId === null && isScratchDraft)) {
+  const startScratch = async (): Promise<boolean> => {
+    if (scratchTargetEnvironmentId === null || isScratchDraft) {
       return false;
     }
     const request = Symbol("scratch");
     pendingScratchRef.current = request;
     const requestedTarget = draftTargetKey();
-    const project = await openScratchProject(scratchEnvironment);
+    const project = await openScratchProject(scratchTargetEnvironmentId);
     if (!project || pendingScratchRef.current !== request || draftTargetKey() !== requestedTarget) {
       return false;
     }
@@ -210,36 +192,13 @@ export function DraftHeroHeadline({
       activeProjectKey={activeProjectKey}
       resolvedProjectTitle={resolvedProjectTitle}
       isScratchDraft={isScratchDraft}
-      orchestratorId={orchestratorId}
-      targetId={targetId}
       showProjectEnvironments={showProjectEnvironments}
       primaryEnvironmentId={primaryEnvironmentId}
       environmentLabelById={environmentLabelById}
       environmentMachineById={environmentMachineById}
-      draftEnvironmentId={draftEnvironmentId}
       keybindings={keybindings}
       scratchWorkspaceRootFor={scratchWorkspaceRootFor}
-      scratchEnvironmentId={scratchEnvironmentId}
       onSelectProject={selectProject}
-      onSelectOrchestrator={() => {
-        if (draftId === null) return;
-        pendingScratchRef.current = null;
-        selectTarget(draftId, "orchestrator");
-      }}
-      onSelectNoProject={(environmentId) => {
-        if (draftId === null) return;
-        if (isScratchDraft && environmentId === activeProjectRef?.environmentId) {
-          pendingScratchRef.current = null;
-          selectTarget(draftId, "project");
-        } else {
-          void startScratch(environmentId);
-        }
-      }}
-      onReselectActiveProject={() => {
-        if (draftId === null) return;
-        pendingScratchRef.current = null;
-        selectTarget(draftId, "project");
-      }}
       onOpenAddProject={openAddProject}
     />
   ) : (
@@ -292,13 +251,13 @@ export function DraftHeroHeadline({
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
-      {hasResolvedProject && !showScratchHeading ? (
+      {hasResolvedProject && !isScratchDraft ? (
         <DraftHeroProjectHeading projectName={resolvedProjectTitle ?? gt`Choose a project`}>
           {projectSelector}
         </DraftHeroProjectHeading>
       ) : (
         <h1 className="w-full text-center font-normal text-2xl text-foreground tracking-tight sm:text-3xl">
-          {showScratchHeading ? (
+          {isScratchDraft ? (
             <T>What should we work on?</T>
           ) : canChooseProject ? (
             <T>
@@ -309,9 +268,9 @@ export function DraftHeroHeadline({
           )}
         </h1>
       )}
-      {scratchWorkspaceRoot === null && targetId === null ? null : (
+      {scratchWorkspaceRoot === null ? null : (
         <p className="mt-2 flex h-6 w-full items-center justify-center text-sm">
-          {showScratchHeading ? projectSelector : orStartWithoutProject}
+          {isScratchDraft ? projectSelector : orStartWithoutProject}
         </p>
       )}
       {groupName === null || !sendsToGroup ? null : (
@@ -330,20 +289,13 @@ function DraftHeroProjectPicker({
   activeProjectKey,
   resolvedProjectTitle,
   isScratchDraft,
-  orchestratorId,
-  targetId,
   showProjectEnvironments,
   primaryEnvironmentId,
-  environmentMachineById,
   environmentLabelById,
-  draftEnvironmentId,
+  environmentMachineById,
   keybindings,
   scratchWorkspaceRootFor,
-  scratchEnvironmentId,
   onSelectProject,
-  onSelectOrchestrator,
-  onSelectNoProject,
-  onReselectActiveProject,
   onOpenAddProject,
 }: {
   readonly pickableGroups: readonly SidebarProjectSnapshot[];
@@ -351,31 +303,19 @@ function DraftHeroProjectPicker({
   readonly activeProjectKey: string;
   readonly resolvedProjectTitle: string | null;
   readonly isScratchDraft: boolean;
-  readonly orchestratorId: HomeOrchestrator["orchestratorId"];
-  readonly targetId: HomeOrchestrator["targetId"];
   readonly showProjectEnvironments: boolean;
   readonly primaryEnvironmentId: EnvironmentId | null;
-  readonly environmentMachineById: ReadonlyMap<EnvironmentId, EnvironmentMachineKind>;
   readonly environmentLabelById: ReadonlyMap<EnvironmentId, string>;
-  readonly draftEnvironmentId: EnvironmentId | null;
+  readonly environmentMachineById: ReadonlyMap<EnvironmentId, EnvironmentMachineKind>;
   readonly keybindings: ResolvedKeybindingsConfig;
   readonly scratchWorkspaceRootFor: (environmentId: EnvironmentId) => string | null;
-  readonly scratchEnvironmentId: (fallback: EnvironmentId | null) => EnvironmentId | null;
   readonly onSelectProject: (project: EnvironmentProject) => void;
-  readonly onSelectOrchestrator: () => void;
-  readonly onSelectNoProject: (environmentId: EnvironmentId) => void;
-  readonly onReselectActiveProject: () => void;
   readonly onOpenAddProject: () => void;
 }) {
   const gt = useGT();
-  const noProjectLabel = gt`No project`;
-  const orchestratorLabel = gt`Orchestrator`;
-  const triggerLabel =
-    targetId !== null
-      ? orchestratorLabel
-      : isScratchDraft
-        ? noProjectLabel
-        : (resolvedProjectTitle ?? gt`Choose a project`);
+  const triggerLabel = isScratchDraft
+    ? gt`No project`
+    : (resolvedProjectTitle ?? gt`Choose a project`);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [popupMounted, setPopupMounted] = useState(false);
   const hasPopupContent = pickerOpen || popupMounted;
@@ -392,16 +332,6 @@ function DraftHeroProjectPicker({
     pickableGroups,
     filterEnvironmentId,
   );
-  const filteredShowProjectEnvironments = projectGroupsSpanEnvironments(filteredPickableGroups);
-  const scratchEnvironmentForNoProject = (() => {
-    if (filterEnvironmentId !== null) {
-      return scratchWorkspaceRootFor(filterEnvironmentId) === null ? null : filterEnvironmentId;
-    }
-    return scratchEnvironmentId(activeProjectRef?.environmentId ?? null);
-  })();
-  const showOrchestratorRow =
-    orchestratorId !== null &&
-    (filterEnvironmentId === null || filterEnvironmentId === draftEnvironmentId);
   const activeProjectOnFilteredMachine =
     filterEnvironmentId === null || activeProjectRef?.environmentId === filterEnvironmentId;
 
@@ -420,25 +350,13 @@ function DraftHeroProjectPicker({
           !isScratchProject(targetProject, scratchWorkspaceRootFor(targetProject.environmentId)),
       )
     : [];
-  const selectedTargetValue =
-    targetId !== null
-      ? ORCHESTRATOR_VALUE
-      : isScratchDraft && activeProjectOnFilteredMachine
-        ? NO_PROJECT_VALUE
-        : activeProjectOnFilteredMachine
-          ? activeProjectKey
-          : "";
+  const selectedProjectKey = activeProjectOnFilteredMachine ? activeProjectKey : "";
   // The active project always leads buildSidebarProjectPickerEntries, so seeding it while closed
   // lets Base UI resolve selectedIndex = 0 before open without building every picker entry.
   const baseKeys: readonly string[] = hasPopupContent
-    ? [
-        ...(showOrchestratorRow ? [ORCHESTRATOR_VALUE] : []),
-        ...(scratchEnvironmentForNoProject === null ? [] : [NO_PROJECT_VALUE]),
-        ...menuEntries.map(({ group }) => group.projectKey),
-        ADD_PROJECT_VALUE,
-      ]
-    : selectedTargetValue.length > 0
-      ? [selectedTargetValue]
+    ? [...menuEntries.map(({ group }) => group.projectKey), ADD_PROJECT_VALUE]
+    : selectedProjectKey.length > 0
+      ? [selectedProjectKey]
       : EMPTY_STRING_LIST;
 
   // Pinning from a row keeps rows in place while the picker is open; filter changes re-seed order.
@@ -449,25 +367,25 @@ function DraftHeroProjectPicker({
     hasPopupContent,
   );
 
-  const labelForKey = (key: string) =>
-    key === ADD_PROJECT_VALUE
-      ? gt`Add project`
-      : key === ORCHESTRATOR_VALUE
-        ? orchestratorLabel
-        : key === NO_PROJECT_VALUE
-          ? noProjectLabel
-          : (projectEntryByKey.get(key)?.group.displayName ?? key);
   const pickerSearch = hasPopupContent ? pickerQuery.trim().normalize("NFC") : "";
   const filteredKeys =
     !hasPopupContent || pickerSearch.length === 0
       ? orderedKeys
       : orderedKeys.filter((key) => {
           if (key === ADD_PROJECT_VALUE) return false;
-          return baseFilter.contains(labelForKey(key).normalize("NFC"), pickerSearch);
+          const entry = projectEntryByKey.get(key);
+          return (
+            entry !== undefined &&
+            baseFilter.contains(entry.group.displayName.normalize("NFC"), pickerSearch)
+          );
         });
+  const labelForKey = (key: string) =>
+    key === ADD_PROJECT_VALUE
+      ? gt`Add project`
+      : (projectEntryByKey.get(key)?.group.displayName ?? key);
   const selectedKey =
-    selectedTargetValue.length > 0 && orderedKeys.includes(selectedTargetValue)
-      ? selectedTargetValue
+    selectedProjectKey.length > 0 && orderedKeys.includes(selectedProjectKey)
+      ? selectedProjectKey
       : null;
   const initialSelectedIndex =
     hasPopupContent && selectedKey !== null ? orderedKeys.indexOf(selectedKey) : -1;
@@ -483,38 +401,25 @@ function DraftHeroProjectPicker({
       onOpenAddProject();
       return;
     }
-    if (key === ORCHESTRATOR_VALUE) {
-      onSelectOrchestrator();
-      return;
-    }
-    if (key === NO_PROJECT_VALUE) {
-      if (scratchEnvironmentForNoProject !== null) {
-        onSelectNoProject(scratchEnvironmentForNoProject);
-      }
-      return;
-    }
     const entry = projectEntryByKey.get(key);
-    if (entry && key === activeProjectKey && activeProjectOnFilteredMachine) {
-      onReselectActiveProject();
+    if (!entry || key === selectedProjectKey) {
       return;
     }
-    if (entry) {
-      // A chosen computer wins over moving to one with a ready provider.
-      onSelectProject(
-        filterEnvironmentId === null
-          ? readNewThreadProject(entry.targetProject)
-          : entry.targetProject,
-      );
-    }
+    // A chosen computer wins over moving to one with a ready provider.
+    onSelectProject(
+      filterEnvironmentId === null
+        ? readNewThreadProject(entry.targetProject)
+        : entry.targetProject,
+    );
   };
 
   const listExtraData = {
-    showProjectEnvironments: filteredShowProjectEnvironments,
+    // The badges follow the filtered list.
+    showProjectEnvironments: projectGroupsSpanEnvironments(filteredPickableGroups),
     primaryEnvironmentId,
     environmentMachineById,
     pinShortcutLabel,
     pickableGroups,
-    orchestratorId,
   };
 
   return (
@@ -555,10 +460,9 @@ function DraftHeroProjectPicker({
             />
           }
         >
-          {targetId !== null ? <BotAvatar state="idle" size={16} /> : null}
           <DraftProjectName value={triggerLabel} singleLine />
         </TooltipTrigger>
-        {resolvedProjectTitle && !isScratchDraft && targetId === null ? (
+        {resolvedProjectTitle && !isScratchDraft ? (
           <TooltipPopup side="top" dir={textDirection(resolvedProjectTitle)}>
             {resolvedProjectTitle}
           </TooltipPopup>
@@ -613,10 +517,6 @@ function DraftHeroProjectPicker({
               >
                 {key === ADD_PROJECT_VALUE ? (
                   <FolderPlusIcon className="size-4 shrink-0" />
-                ) : key === ORCHESTRATOR_VALUE && orchestratorId !== null ? (
-                  <BotAvatar state="idle" size={16} />
-                ) : key === NO_PROJECT_VALUE ? (
-                  <FolderIcon className="size-4 shrink-0" />
                 ) : entry ? (
                   <ProjectFavicon
                     project={entry.group}

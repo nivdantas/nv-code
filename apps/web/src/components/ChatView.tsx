@@ -1,5 +1,3 @@
-import { isTopLevelBot } from "@t3tools/contracts/bots";
-import { BotWorkerRequests } from "./bot/BotWorkerRequests";
 import {
   composerRequiresModifier,
   composerShortcutEmpty,
@@ -338,11 +336,7 @@ import {
 import { holdBrowserTraceUploads } from "../state/browserTraceUpload";
 import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { FORK_UNAVAILABLE } from "@t3tools/client-runtime/state/composer-dispatch";
-import {
-  botWorkerRequestsAtom,
-  environmentThreadDetails,
-  threadEnvironment,
-} from "../state/threads";
+import { environmentThreadDetails, threadEnvironment } from "../state/threads";
 import {
   resolveProviderMentionSkillsForCwd,
   resolveProvidersForCwd,
@@ -385,8 +379,6 @@ import {
 } from "~/nv/floatingComposer/FloatingComposer";
 import { floatingComposerPlacement } from "~/nv/floatingComposer/placement";
 import { HideThreadList } from "~/nv/floatingComposer/HideThreadList";
-import { BotDetailsPanel } from "~/nv/orchestrator/BotDetailsPanel";
-import { useHomeOrchestrator } from "~/nv/orchestrator/useHomeOrchestrator";
 import { useBuildPlan } from "~/nv/plan/useBuildPlan";
 import {
   buildComposerPromptHistoryEntries,
@@ -1125,11 +1117,6 @@ export default function ChatView(props: ChatViewProps) {
       )
     : undefined;
   const isServerThread = serverThread !== null;
-  const isBotThread = isServerThread && isTopLevelBot(serverThread);
-  const botThreadId = isBotThread ? serverThread.id : null;
-  const botName = isBotThread ? serverThread.title : null;
-  const timelineBot =
-    botThreadId === null || botName === null ? null : { threadId: botThreadId, name: botName };
   const serverThreadProviders = serverThread
     ? (providersByEnvironment.get(serverThread.environmentId) ?? [])
     : [];
@@ -1283,9 +1270,6 @@ export default function ChatView(props: ChatViewProps) {
   })();
   const activeThreadRef = useActiveThreadRef(activeThread);
   const activeThreadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
-  const botWorkerRequests = useAtomValue(
-    botWorkerRequestsAtom(isBotThread ? activeThreadRef : null),
-  );
   const activeEnvironmentServerBrowser = useEnvironmentSupportsServerBrowser(
     activeThreadRef?.environmentId ?? null,
   );
@@ -1538,12 +1522,6 @@ export default function ChatView(props: ChatViewProps) {
       activeProject,
       environmentById.get(activeProject.environmentId)?.serverConfig?.scratchWorkspaceRoot ?? null,
     );
-  const homeOrchestrator = useHomeOrchestrator(
-    !embedded && isLocalDraftThread ? draftId : null,
-    environmentId,
-    activeProjectIsScratch,
-  );
-  const orchestratorTargetId = homeOrchestrator.targetId;
   const logicalProjectEnvironments = useLogicalProjectEnvironments(
     activeProject,
     activeProjectIsScratch && draftId !== null,
@@ -2119,7 +2097,7 @@ export default function ChatView(props: ChatViewProps) {
     remoteOpenMode: remoteOpenState.mode,
   });
   useOpenFavoriteEditorShortcut({
-    enabled: showOpenInPicker && !backgroundThread && !isBotThread,
+    enabled: showOpenInPicker && !backgroundThread,
     environmentId: openInEnvironmentId,
     keybindings,
     availableEditors,
@@ -2787,9 +2765,7 @@ export default function ChatView(props: ChatViewProps) {
     tracksGitRepositories: worktreeRepositoryChoices.tracksGitRepositories,
   });
   const showComposerContextStrip =
-    orchestratorTargetId === null &&
     !embedded &&
-    !isBotThread &&
     shouldShowComposerContextStrip({
       isDraftHeroState,
       persistInActiveThreads: settings.persistComposerContextStrip,
@@ -3718,14 +3694,6 @@ export default function ChatView(props: ChatViewProps) {
     setThreadError,
   });
   const { onSend, captureDetachedSend } = useComposerSend({
-    nvForwardSend:
-      orchestratorTargetId === null
-        ? undefined
-        : (message) =>
-            homeOrchestrator.send(
-              message,
-              composerRef.current?.getSendContext().selectedModelSelection,
-            ),
     environmentId,
     workspaceMissing: missingWorkspace !== null,
     routeThreadKey,
@@ -4067,7 +4035,6 @@ export default function ChatView(props: ChatViewProps) {
   // The end of the timeline holds the thread's present and next turns: what it is doing now,
   // its lifecycle status, guest messages awaiting you, then your queued messages.
   const timelineFooter =
-    botWorkerRequests.length === 0 &&
     !mergeBackPending &&
     !hasThreadNow &&
     threadStatusLine === null &&
@@ -4092,7 +4059,6 @@ export default function ChatView(props: ChatViewProps) {
             onFileOpen={openFileAttachmentStable}
           />
         ) : null}
-        <BotWorkerRequests requests={botWorkerRequests} />
         {hasQueuedTurns ? queuedRunsControl : null}
         {missingWorkspace !== null && activeThreadRef !== null ? (
           <MissingWorkspaceWarning
@@ -4226,14 +4192,14 @@ export default function ChatView(props: ChatViewProps) {
     />
   ) : null;
   const panelToggleControlProps = {
-    terminalAvailable: activeProject !== null && !isBotThread,
+    terminalAvailable: activeProject !== null,
     terminalOpen: terminalUiState.terminalOpen,
     terminalShortcutLabel: shortcutLabelForCommand(keybindings, "terminal.toggle"),
     threadPanelOpen,
     threadPanelPresentation,
     threadPanelPopoverHandle,
     threadPanelShortcutLabel: shortcutLabelForCommand(keybindings, "threadPanel.toggle"),
-    rightPanelAvailable: activeProject !== null && !isBotThread,
+    rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
     onToggleTerminal: toggleTerminalVisibilityStable,
@@ -4278,7 +4244,6 @@ export default function ChatView(props: ChatViewProps) {
     worktreePath: detailsWorktreePath,
   } = activeThread;
   const detailsTaskList = embedded ? null : findLatestTaskList(serverProjection);
-  const DetailsPanel = isBotThread && activeThreadRef ? BotDetailsPanel : ThreadDetailsPanelHost;
 
   const content = (
     <div
@@ -4491,7 +4456,6 @@ export default function ChatView(props: ChatViewProps) {
                   }
                   listRef={legendListRef}
                   runs={serverProjection?.runs ?? []}
-                  bot={timelineBot}
                   latestRun={activeActivityRun}
                   announcedRun={announcedRun(activeActivityRun, serverProjection?.runs ?? [])}
                   detailBehindShell={isDetailBehindShell(
@@ -4587,7 +4551,6 @@ export default function ChatView(props: ChatViewProps) {
                 approvals={pendingApprovals}
                 questions={pendingUserInputs}
                 heldRequestIds={heldApprovalRequestIds}
-                hideWorkerRequests={isBotThread}
                 approvalProps={{
                   respondingRequestIds,
                   canOperateThread,
@@ -4628,7 +4591,6 @@ export default function ChatView(props: ChatViewProps) {
                           draftId={draftId}
                           activeProjectRef={activeProjectRef}
                           activeProjectTitle={activeProject?.title ?? null}
-                          homeOrchestrator={homeOrchestrator}
                         />
                       </div>
                     </div>
@@ -4644,7 +4606,6 @@ export default function ChatView(props: ChatViewProps) {
                   >
                     <ChildThreadApprovals
                       threadRef={activeThreadRef}
-                      hideWorkers={isBotThread}
                       onOpenThread={onOpenRelatedThreadStable}
                     />
                     <div className="relative">
@@ -4689,11 +4650,8 @@ export default function ChatView(props: ChatViewProps) {
                                 onPromptEdit={prepareWorktreeOnEdit}
                                 canOperateThread={canOperateThread}
                                 reportedModelSelection={reportedModelSelection}
-                                multipleModelSelections={
-                                  orchestratorTargetId === null ? multipleModelSelections : null
-                                }
+                                multipleModelSelections={multipleModelSelections}
                                 supportsMultipleModels={
-                                  orchestratorTargetId === null &&
                                   serverConfig?.environment.capabilities
                                     .requiredWorktreeBootstrap === true
                                 }
@@ -4788,9 +4746,7 @@ export default function ChatView(props: ChatViewProps) {
                                 activeProjectDefaultModelSelection={
                                   activeProjectDefaultModelSelection
                                 }
-                                activeThreadModelSelection={
-                                  homeOrchestrator.modelSelection ?? composerThreadModelSelection
-                                }
+                                activeThreadModelSelection={composerThreadModelSelection}
                                 activeProjectId={activeProject?.id ?? null}
                                 projectName={activeProject?.title}
                                 compactThreadUnavailable={compactThreadUnavailable}
@@ -4827,7 +4783,7 @@ export default function ChatView(props: ChatViewProps) {
                                 threadOwesWork={threadOwesWorkStable}
                                 captureDetachedSend={captureDetachedSend}
                                 onResume={onComposerResumeStable}
-                                onBuildPlan={orchestratorTargetId === null ? buildPlan : undefined}
+                                onBuildPlan={buildPlan}
                                 onInterrupt={onInterruptStable}
                                 onSelectActivePendingUserInputOption={
                                   onSelectActivePendingUserInputOptionStable
@@ -4986,7 +4942,7 @@ export default function ChatView(props: ChatViewProps) {
                   onConfirm={handleSwitchCheckoutToThreadStable}
                 />
 
-                <DetailsPanel
+                <ThreadDetailsPanelHost
                   anchor={threadPanelPopoverAnchorRef}
                   handle={threadPanelPopoverHandle}
                   forceNewWorktree={multipleModelSelections !== null}

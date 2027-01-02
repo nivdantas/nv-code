@@ -138,9 +138,7 @@ import { type TimestampFormat } from "@t3tools/contracts/settings";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 
 import { TimelineMinimap } from "./TimelineMinimap";
-import { BotReplyHeader, BotTypingTimelineRow, BotWakeTimelineRow } from "../bot/BotTimelineRows";
 import {
-  type TimelineBot,
   type TimelineRowSharedState,
   type TimelineRowActivityState,
   TimelineRowCtx,
@@ -327,8 +325,6 @@ interface MessagesTimelineProps {
   detailBehindShell?: boolean;
   runningRunId?: RunId | null;
   turnDiffSummaries: ReadonlyArray<TurnDiffSummary>;
-  /** Set on a Bot's thread, whose transcript reads as a chat with the Bot. */
-  bot?: TimelineBot | null;
   routeThreadKey: string;
   displayThreadKey?: string;
   /** Off where another region already speaks the thread's status, like a subagent's bar. */
@@ -517,7 +513,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
   emptyPlaceholderInset,
   topFadeEnabled = false,
   historyControls,
-  bot = null,
 }: MessagesTimelineProps) {
   const m = useMessages();
   const windowsHost = useAtomValue(
@@ -692,7 +687,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
           toolCallVisibility,
           foldBackgroundUpdates,
           revealedMessageId,
-          botPresentation: bot !== null,
         },
         m,
       )
@@ -742,7 +736,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
           toolCallVisibility,
           foldBackgroundUpdates,
           revealedMessageId,
-          botPresentation: bot !== null,
         },
         m,
       )
@@ -817,7 +810,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
     nvTraceDensity,
     foldBackgroundUpdates,
     revealedMessageId,
-    botPresentation: bot !== null,
   });
   const rows = useStableRows(rawRows, listIdentityKey);
   // A long turn can page its user message out; that thread opens at the end like any other.
@@ -1017,7 +1009,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
     runningRunId,
     runlessWorkActive,
     pendingApprovalRequestIds,
-    botPresentation: bot !== null,
     rows,
     listRef,
     scrollNode: timelineScrollNode,
@@ -1622,7 +1613,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onWorktreeSetupWorkLocally: onWorktreeSetupWorkLocally ?? null,
     onOpenWorktreeSetupTerminal: onOpenWorktreeSetupTerminal ?? null,
     workGroupViewState,
-    bot,
   };
   const compactionAwaitingRow =
     isCompacting &&
@@ -2247,7 +2237,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       className={cn(
         isWorkLogRow || isWorkLogEvent || (row.kind === "turn-fold" && row.expanded)
           ? undefined
-          : row.kind === "turn-fold" || row.kind === "working" || row.kind === "bot-wake"
+          : row.kind === "turn-fold" || row.kind === "working"
             ? "pb-1.5"
             : row.kind === "message" && row.groupedWithNext
               ? "pb-1"
@@ -2309,7 +2299,6 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "attempt-fold" ? <AttemptFoldTimelineRow row={row} /> : null}
       {row.kind === "context-compaction" ? <ContextCompactionTimelineRow row={row} /> : null}
       {row.kind === "message" && row.message.role === "user" ? <UserMessageRow row={row} /> : null}
-      {row.kind === "message" && row.botAvatar ? <BotReplyHeader /> : null}
       {row.kind === "message" && row.message.role === "assistant" ? (
         <AssistantTimelineRow row={row} />
       ) : null}
@@ -2323,8 +2312,6 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "working" ? <WorkingTimelineRow row={row} /> : null}
       {row.kind === "worktree-setup" ? <WorktreeSetupTimelineRow row={row} /> : null}
       {row.kind === "event" ? <V2EventTimelineRow row={row} /> : null}
-      {row.kind === "bot-wake" ? <BotWakeTimelineRow row={row} /> : null}
-      {row.kind === "bot-typing" ? <BotTypingTimelineRow /> : null}
     </div>
   );
 });

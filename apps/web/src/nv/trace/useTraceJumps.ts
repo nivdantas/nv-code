@@ -54,7 +54,6 @@ export function useTraceJumps(options: {
   runningRunId: RunId | null;
   runlessWorkActive: boolean;
   pendingApprovalRequestIds: ReadonlySet<RuntimeRequestId>;
-  botPresentation: boolean;
   rows: ReadonlyArray<MessagesTimelineRow>;
   listRef: RefObject<LegendListRef | null>;
   /** The chat list's scroller. */
@@ -81,7 +80,6 @@ export function useTraceJumps(options: {
       latestRun: options.latestRun,
       runningRunId: options.runningRunId,
       pendingApprovalRequestIds: options.pendingApprovalRequestIds,
-      botPresentation: options.botPresentation,
     });
 
   /** Opens the turn and attempt folds that hide an entry. */
@@ -95,7 +93,6 @@ export function useTraceJumps(options: {
         runlessWorkActive: options.runlessWorkActive,
         toolCallVisibility: options.toolCallVisibility,
         revealedMessageId: options.revealedMessageId,
-        botPresentation: options.botPresentation,
       },
       m,
     ).get(entry.id);

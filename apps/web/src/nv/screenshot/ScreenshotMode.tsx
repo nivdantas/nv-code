@@ -1,4 +1,3 @@
-import { isTopLevelBot } from "@t3tools/contracts/bots";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";
@@ -7,7 +6,7 @@ import {
   resolveThreadListRowStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import { BotIcon, CameraIcon, FolderIcon, MessageSquareIcon } from "lucide-react";
+import { CameraIcon, FolderIcon, MessageSquareIcon } from "lucide-react";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 
@@ -127,14 +126,12 @@ function ScreenshotMode() {
     .slice(0, 10)
     .map((thread, index) => {
       const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
-      const isBot = isTopLevelBot(thread);
       const projectNumber = projectNumbers.get(`${thread.environmentId}:${thread.projectId}`);
       return {
         key: threadKey,
-        title: isBot ? gt`Assistant ${{ number: index + 1 }}` : gt`Thread ${{ number: index + 1 }}`,
+        title: gt`Thread ${{ number: index + 1 }}`,
         project: projectNumber ? gt`Project ${{ number: projectNumber }}` : null,
         status: resolveThreadListRowStatus(thread),
-        isBot,
         active: threadKey === activeThreadKey,
       };
     });
@@ -191,7 +188,7 @@ function ScreenshotMode() {
             </div>
           ) : null}
           <div className="flex min-h-0 flex-col gap-1 overflow-y-auto">
-            {rows.map(({ key, title, project, status, isBot, active }) => (
+            {rows.map(({ key, title, project, status, active }) => (
               <div
                 key={key}
                 className={cn(
@@ -199,14 +196,7 @@ function ScreenshotMode() {
                   active && "border-border bg-sidebar-row-active",
                 )}
               >
-                {isBot ? (
-                  <BotIcon aria-hidden className="size-4 shrink-0 text-sidebar-muted-foreground" />
-                ) : (
-                  <FolderIcon
-                    aria-hidden
-                    className="size-4 shrink-0 text-sidebar-muted-foreground"
-                  />
-                )}
+                <FolderIcon aria-hidden className="size-4 shrink-0 text-sidebar-muted-foreground" />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-medium">{title}</span>
                   <span className="truncate text-xs text-sidebar-muted-foreground">

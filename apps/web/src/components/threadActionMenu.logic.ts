@@ -4,7 +4,6 @@ import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { mSource, msg } from "gt-react";
 
-import { showOrchestratorThreadAction } from "../nv/orchestrator/threadActions";
 import type { MessageResolver } from "../i18n/messages";
 
 export type ThreadActionMenuId =
@@ -31,9 +30,6 @@ export type ThreadActionMenuId =
   | "organize"
   | "hand-off"
   | "share-guest"
-  | "remove-from-group"
-  | "ungroup"
-  | "ungroup-workers"
   | "move-workspace"
   | "continue-elsewhere"
   | "copy"
@@ -150,14 +146,6 @@ export interface ThreadActionMenuState {
   readonly canMoveWorkspace?: boolean;
   /** A No project thread with its own folder, on a server that can promote it. */
   readonly canTurnIntoProject?: boolean;
-  /** Absent for threads that cannot lead (subagents, side chats) or rows without grouping. */
-  readonly grouping?:
-    | {
-        readonly isBot: boolean;
-        readonly isGrouped: boolean;
-        readonly hasWorkers: boolean;
-      }
-    | undefined;
   /** Only for the open thread's menu: elsewhere these shortcuts would act on another thread. */
   readonly shortcutLabel?: (command: KeybindingCommand) => string | null;
 }
@@ -558,10 +546,7 @@ export function buildSidebarThreadMenuItems(
       },
     ],
   ]);
-  const visibleItems = groupedItems.filter((item) =>
-    showOrchestratorThreadAction(state.grouping?.isBot === true, item.id),
-  );
-  const items = withShortcutDetails(visibleItems, state.shortcutLabel);
+  const items = withShortcutDetails(groupedItems, state.shortcutLabel);
   return state.canOperate ? items : lockForReadOnly(items, state.canTriage === true);
 }
 
@@ -671,22 +656,6 @@ export function buildThreadActionMenuItems(
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest")), icon: "user-plus" }]
       : []),
-    ...(state.grouping === undefined
-      ? []
-      : [
-          ...(state.grouping.isGrouped
-            ? [
-                {
-                  id: "remove-from-group" as const,
-                  label: resolve(msg("Remove from group")),
-                  icon: "layers",
-                },
-              ]
-            : []),
-          ...(state.grouping.hasWorkers
-            ? [{ id: "ungroup-workers" as const, label: resolve(msg("Ungroup")), icon: "layers" }]
-            : []),
-        ]),
     ...(state.canMoveWorkspace
       ? [
           {
@@ -766,9 +735,6 @@ export function buildThreadActionMenuItems(
       icon: "trash",
     },
   ];
-  const visibleItems = menuItems.filter((item) =>
-    showOrchestratorThreadAction(state.grouping?.isBot === true, item.id),
-  );
-  const items = withShortcutDetails(visibleItems, state.shortcutLabel);
+  const items = withShortcutDetails(menuItems, state.shortcutLabel);
   return state.canOperate ? items : lockForReadOnly(items, state.canTriage === true);
 }

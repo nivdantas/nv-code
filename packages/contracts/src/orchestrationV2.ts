@@ -54,7 +54,6 @@ import { AssetImageDimensions } from "./assets.ts";
 import { ChatAttachment } from "./chatAttachment.ts";
 import { ThreadGuestShare } from "./guestShare.ts";
 import { StoredThreadTags, ThreadTag } from "./threadTags.ts";
-import { ThreadBotConfig } from "./bots.ts";
 import { ThreadTitleRegenerationOutcome } from "./threadTitle.ts";
 import { ThreadToolOverrides } from "./agentTools.ts";
 import {
@@ -680,9 +679,6 @@ export const OrchestrationV2AppThread = Schema.Struct({
   activeOrderAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   /** Absent on threads written before tags existed; read as empty. */
   tags: Schema.optional(StoredThreadTags),
-  /** The top-level thread this one works for. Groups are one level deep. */
-  groupedUnderThreadId: Schema.optional(Schema.NullOr(ThreadId)),
-  botConfig: Schema.optional(Schema.NullOr(ThreadBotConfig)),
   group: Schema.optional(Schema.NullOr(ThreadGroup)),
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
   toolOverrides: Schema.optional(ThreadToolOverrides),
@@ -2933,8 +2929,6 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   activeOrderAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   /** Absent on threads written before tags existed; read as empty. */
   tags: Schema.optional(StoredThreadTags),
-  groupedUnderThreadId: Schema.optional(Schema.NullOr(ThreadId)),
-  botConfig: Schema.optional(Schema.NullOr(ThreadBotConfig)),
   group: Schema.optional(Schema.NullOr(ThreadGroup)),
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
   toolOverrides: Schema.optional(ThreadToolOverrides),
@@ -3041,8 +3035,6 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   tags: OrchestrationV2ThreadShell.fields.tags,
   group: OrchestrationV2ThreadShell.fields.group,
   toolOverrides: OrchestrationV2ThreadShell.fields.toolOverrides,
-  groupedUnderThreadId: OrchestrationV2ThreadShell.fields.groupedUnderThreadId,
-  botConfig: OrchestrationV2ThreadShell.fields.botConfig,
   lastResultAt: OrchestrationV2ThreadShell.fields.lastResultAt,
   lastVisitedAt: OrchestrationV2ThreadShell.fields.lastVisitedAt,
   opens: OrchestrationV2ThreadShell.fields.opens,
@@ -3747,10 +3739,6 @@ export const OrchestrationV2Command = Schema.Union([
     launchedFrom: Schema.optional(OrchestrationV2ThreadReference),
     /** Only the server sets this, for a thread that is a workflow run's agent step. */
     workflowRun: Schema.optional(OrchestrationV2WorkflowOrigin),
-    /** Groups the new thread as a worker; a worker's leader is used instead. Dropped when invalid. */
-    groupedUnderThreadId: Schema.optional(ThreadId),
-    /** Only the server sets this, for a Bot it starts (Home, or Start a Bot from a thread). */
-    botConfig: Schema.optional(ThreadBotConfig),
     importedNativeThread: Schema.optional(
       Schema.Struct({
         ref: Schema.Struct({
@@ -3929,10 +3917,6 @@ export const OrchestrationV2Command = Schema.Union([
     limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecoveryUpdate)),
     /** Link (object) or unlink (null) a pull request; absent leaves it unchanged. */
     linkedPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
-    /** Group under a top-level thread, or ungroup (null); absent leaves it unchanged. */
-    groupedUnderThreadId: Schema.optional(Schema.NullOr(ThreadId)),
-    /** Mutes or unmutes a Bot's workers; refused for a thread that is not a Bot. */
-    botMuteChildren: Schema.optional(Schema.Boolean),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.pull-request.link"),
@@ -4496,16 +4480,6 @@ const OrchestrationV2InternalCommand = Schema.Union([
   /** Delivering the answer to request `requestId` failed on its last attempt. */
   Schema.Struct({
     type: Schema.Literal("runtime-request.delivery.fail"),
-    commandId: CommandId,
-    threadId: ThreadId,
-    requestId: RuntimeRequestId,
-  }),
-  /**
-   * A Bot never blocks on the user: its provider's blocking question becomes a message
-   * question answered by the user's next message, and the provider is told to end its turn.
-   */
-  Schema.Struct({
-    type: Schema.Literal("runtime-request.release-to-message"),
     commandId: CommandId,
     threadId: ThreadId,
     requestId: RuntimeRequestId,

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A one-shot fork tool; synchronous Node APIs keep it small.
 // Builds the CSS for NV-CODE's built-in "Tako Ink" theme: Tako-streak's tako as pixel art,
-// shaded with NV-CODE's ordered dither (apps/web/src/nv/bots/botArt.ts) in Phthalocyanine Green G
+// shaded with NV-CODE's ordered dither in Phthalocyanine Green G
 // (apps/web/public/nv-grain.png). It walks, runs, looks at you and jumps on the ground of the
 // chat's left gutter.
 //

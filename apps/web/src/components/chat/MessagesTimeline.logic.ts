@@ -669,19 +669,6 @@ type MessagesTimelineRowContent =
       compacting?: true;
     }
   | {
-      /** A Bot thread's stand-in for the working and thinking rows while the Bot runs. */
-      kind: "bot-typing";
-      id: string;
-      createdAt: null;
-    }
-  | {
-      /** What woke a Bot, shown as a caption above the reply it triggered. */
-      kind: "bot-wake";
-      id: string;
-      createdAt: string;
-      label: string;
-    }
-  | {
       kind: "thinking";
       id: string;
       createdAt: string | null;
@@ -771,8 +758,6 @@ type MessagesTimelineRowContent =
       groupedWithPrevious?: boolean;
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
-      /** The Bot's first reply since your last message or its last wake carries its avatar. */
-      botAvatar?: true;
     }
   | {
       kind: "assistant-meta";
@@ -2007,17 +1992,10 @@ export function timelineRowEntries(
     | "latestRun"
     | "runningRunId"
     | "pendingApprovalRequestIds"
-    | "botPresentation"
   >,
 ) {
   const visibility = input.toolCallVisibility ?? "showAll";
-  const entries = withoutSupersededBlankReplies(
-    input.botPresentation
-      ? input.timelineEntries.filter(
-          (entry) => entry.kind !== "work" || entry.entry.itemType !== "reasoning",
-        )
-      : input.timelineEntries,
-  );
+  const entries = withoutSupersededBlankReplies(input.timelineEntries);
   let shown = entries;
   if (visibility === "zen") {
     const answering = input.isWorking && input.latestRun?.turnEnded !== true;
@@ -2053,67 +2031,7 @@ export function timelineRowEntries(
         entry.entry.projectedItem?.item.deferredWork?.deferredTurn === true,
     );
   }
-  const rowEntries = foldAnsweredApprovals(
-    withoutSubagentDelegationRows(settleSupersededReasoning(shown)),
-  );
-  return input.botPresentation
-    ? gatherBotTurnTools(rowEntries, input.pendingApprovalRequestIds)
-    : rowEntries;
-}
-
-/** Work that keeps its own row instead of joining a tool group. */
-function workEntryStandsAlone(
-  entry: Extract<TimelineEntry, { kind: "work" }>,
-  pendingApprovalRequestIds: ReadonlySet<RuntimeRequestId> | undefined,
-): boolean {
-  const work = entry.entry;
-  const item = work.projectedItem?.item;
-  return (
-    timelineEntryIsCompaction(entry) ||
-    (work.itemType === "error" && work.toolLifecycleStatus === "failed") ||
-    work.tone === "error" ||
-    work.sourceActivityKind === "runtime.error" ||
-    work.itemType === "system_notice" ||
-    work.itemType === "notification" ||
-    work.itemType === "todo_list" ||
-    work.questionAnswer !== undefined ||
-    (item?.type === "approval_request" && pendingApprovalRequestIds?.has(item.requestId) === true)
-  );
-}
-
-/** Moves each Bot turn's tool calls up to its first one, so the turn shows one disclosure. */
-function gatherBotTurnTools(
-  entries: ReadonlyArray<TimelineEntry>,
-  pendingApprovalRequestIds: ReadonlySet<RuntimeRequestId> | undefined,
-): ReadonlyArray<TimelineEntry> {
-  const groupKey = (entry: TimelineEntry) =>
-    entry.kind === "work" &&
-    entry.entry.runId != null &&
-    !workEntryStandsAlone(entry, pendingApprovalRequestIds)
-      ? `${entry.entry.runId}\u0000${entry.attempt?.id ?? ""}`
-      : null;
-  const groups = new Map<string, TimelineEntry[]>();
-  for (const entry of entries) {
-    const key = groupKey(entry);
-    if (key === null) continue;
-    const group = groups.get(key);
-    if (group) group.push(entry);
-    else groups.set(key, [entry]);
-  }
-  if (groups.size === 0) return entries;
-  const gathered: TimelineEntry[] = [];
-  for (const entry of entries) {
-    const key = groupKey(entry);
-    if (key === null) {
-      gathered.push(entry);
-      continue;
-    }
-    const group = groups.get(key);
-    if (group === undefined) continue;
-    gathered.push(...group);
-    groups.delete(key);
-  }
-  return gathered;
+  return foldAnsweredApprovals(withoutSubagentDelegationRows(settleSupersededReasoning(shown)));
 }
 
 function deriveTimelineTurnFolds(
@@ -2127,13 +2045,10 @@ function deriveTimelineTurnFolds(
     | "toolCallVisibility"
     | "foldBackgroundUpdates"
     | "revealedMessageId"
-    | "botPresentation"
   >,
   m: M,
 ) {
-  if (input.toolCallVisibility === "zen" || input.botPresentation) {
-    return new Map<string, TurnFold>();
-  }
+  if (input.toolCallVisibility === "zen") return new Map<string, TurnFold>();
   const timelineEntries = timelineRowEntries(input);
   const unsettledRunId = deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null);
   const activeVisualResponseRunIds = deriveActiveVisualResponseRunIds({
@@ -2188,11 +2103,6 @@ export function deriveMessagesTimelineRows(
     /** Labs: a brief background update folds once a newer reply replaces it. */
     foldBackgroundUpdates?: boolean;
     revealedMessageId?: MessageId | null;
-    /**
-     * Bot threads read as a chat: no reasoning, turn folds or work timers, one tool disclosure
-     * per turn, wakes as captions, and a typing row while the Bot runs.
-     */
-    botPresentation?: boolean;
   },
   resolve: MessageResolver = mSource,
 ): MessagesTimelineRow[] {
@@ -2269,13 +2179,12 @@ export function deriveMessagesTimelineRows(
     isWorking: input.isWorking,
   });
   const runlessWorkActive = input.isWorking && input.runlessWorkActive === true;
-  const botPresentation = input.botPresentation === true;
   const separateWakeRunIds = separateSubagentWakeRunIds(
     input.latestRun ?? null,
     activeVisualResponseRunIds,
   );
   const turnGroups =
-    input.toolCallVisibility === "zen" || botPresentation
+    input.toolCallVisibility === "zen"
       ? null
       : groupTimelineEntriesByTurn(
           timelineEntries,
@@ -2441,7 +2350,6 @@ export function deriveMessagesTimelineRows(
 
   const activeToolEntries: Array<Extract<TimelineEntry, { kind: "work" }>> = [];
   if (
-    !botPresentation &&
     input.isWorking &&
     workingAgents?.expanded !== false &&
     (unsettledRunId !== null || runlessWorkActive)
@@ -2615,7 +2523,7 @@ export function deriveMessagesTimelineRows(
     zenAnswerLanded ||
     (runningCompactionRunId !== null && activeCompactionRunId === null);
   const appendWorkingRow = () => {
-    if (botPresentation || workingRowSuppressed) return;
+    if (workingRowSuppressed) return;
     nextRows.push({
       kind: "working",
       id: "working-indicator-row",
@@ -2827,20 +2735,6 @@ export function deriveMessagesTimelineRows(
       continue;
     }
 
-    if (
-      botPresentation &&
-      timelineEntry.kind === "work" &&
-      timelineEntry.entry.itemType === "notification"
-    ) {
-      nextRows.push({
-        kind: "bot-wake",
-        id: timelineEntry.id,
-        createdAt: timelineEntry.createdAt,
-        label: timelineEntry.entry.label,
-      });
-      continue;
-    }
-
     if (timelineEntry.kind === "work") {
       if (
         awaitsUser(timelineEntry.entry) ||
@@ -2911,12 +2805,9 @@ export function deriveMessagesTimelineRows(
         ),
       );
       if (visibleGroupedEntries.length > 0) {
-        // A Bot turn keeps one disclosure; the typing row says it is still at work.
-        const latestActiveToolEntry = botPresentation
-          ? undefined
-          : latestRunningWork(visibleGroupedEntries, (entry) =>
-              workEntryIsInActiveRun(entry) ? entry : null,
-            );
+        const latestActiveToolEntry = latestRunningWork(visibleGroupedEntries, (entry) =>
+          workEntryIsInActiveRun(entry) ? entry : null,
+        );
         if (openedStepIds.has(timelineEntry.id) && latestActiveToolEntry === undefined) {
           nextRows.push(
             ...openedStepRows({
@@ -3246,17 +3137,7 @@ export function deriveMessagesTimelineRows(
   if (input.isWorking && !hasWorkingRow && activeTurnHeaderIndex === timelineEntries.length) {
     appendWorkingRow();
   }
-  if (botPresentation) {
-    if (
-      input.isWorking &&
-      input.latestRun?.turnEnded !== true &&
-      !replyIsStreaming &&
-      !hasActiveCompaction &&
-      !input.pendingApprovalRequestIds?.size
-    ) {
-      nextRows.push({ kind: "bot-typing", id: LIVE_ACTIVITY_ROW_ID, createdAt: null });
-    }
-  } else if (
+  if (
     input.isWorking &&
     input.latestRun?.turnEnded !== true &&
     workingAgents?.expanded !== false &&
@@ -3329,21 +3210,11 @@ export function deriveMessagesTimelineRows(
       placeTurnClock(nextRows, traceMayCarryClock),
       timelineEntries,
       collapsedFoldMemberIds,
-      botPresentation,
     ),
   );
-  let botAvatarShown = false;
   return result.map((row, index) => {
     if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
       return { ...row, continuesWorkLog: true };
-    }
-    if (botPresentation) {
-      if (row.kind === "bot-wake" || (row.kind === "message" && row.message.role === "user")) {
-        botAvatarShown = false;
-      } else if (row.kind === "message" && row.message.role === "assistant" && !botAvatarShown) {
-        botAvatarShown = true;
-        return { ...row, botAvatar: true };
-      }
     }
     if (!timelineRowIsOwnUserMessage(row)) return row;
     const previous = result[index - 1];
@@ -3387,8 +3258,6 @@ function attachCreatedThreadSummaries(
   rows: MessagesTimelineRow[],
   timelineEntries: ReadonlyArray<TimelineEntry>,
   collapsedFoldMemberIds: ReadonlySet<string>,
-  /** A Bot turn names the threads it created once, after its reply. */
-  summaryOnly: boolean,
 ): MessagesTimelineRow[] {
   const createdByRun = new Map<RunId, Array<Extract<MessagesTimelineRow, { kind: "event" }>>>();
   for (const entry of timelineEntries) {
@@ -3419,7 +3288,7 @@ function attachCreatedThreadSummaries(
       const terminalIndex = runId === null ? undefined : terminalIndexes.get(runId);
       if (
         terminalIndex !== undefined &&
-        (summaryOnly || collapsedFoldMemberIds.has(row.id) || index > terminalIndex)
+        (collapsedFoldMemberIds.has(row.id) || index > terminalIndex)
       )
         return [];
     }
@@ -3461,7 +3330,6 @@ export function timelineTurnFoldRunIdsByEntryId(
     | "toolCallVisibility"
     | "foldBackgroundUpdates"
     | "revealedMessageId"
-    | "botPresentation"
   >,
   m: M,
 ): ReadonlyMap<string, RunId> {
@@ -3541,7 +3409,7 @@ function replaceStreamingMessageRows(
     }
     if (entry.kind === "work" && previousEntry.kind === "work") {
       if (!isStreamingThoughtUpdate(previousEntry.entry, entry.entry)) return null;
-      if (!input.botPresentation) thoughts.set(entry.id, entry.entry);
+      thoughts.set(entry.id, entry.entry);
       continue;
     }
     if (entry.kind === "proposed-plan" && previousEntry.kind === "proposed-plan") {
@@ -3726,14 +3594,6 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
       return a.snapshot === bw.snapshot && a.embedded === bw.embedded;
     }
 
-    case "bot-typing":
-      return true;
-
-    case "bot-wake": {
-      const bw = b as typeof a;
-      return a.createdAt === bw.createdAt && a.label === bw.label;
-    }
-
     case "assistant-meta": {
       const bm = b as typeof a;
       return (
@@ -3884,8 +3744,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.revertTurnCount === bm.revertTurnCount &&
         a.groupedWithNext === bm.groupedWithNext &&
         a.groupedWithPrevious === bm.groupedWithPrevious &&
-        a.continuesSteer === bm.continuesSteer &&
-        a.botAvatar === bm.botAvatar
+        a.continuesSteer === bm.continuesSteer
       );
     }
   }

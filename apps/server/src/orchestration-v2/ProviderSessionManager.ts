@@ -10,7 +10,6 @@ import {
   type ProviderThreadId,
   type ProviderTurnId,
 } from "@t3tools/contracts/baseSchemas";
-import { isLiveTopLevelBot } from "@t3tools/contracts/bots";
 import { managedCapabilityDenial } from "@t3tools/contracts/managedPolicy";
 import { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
@@ -935,12 +934,9 @@ export const layerWithOptions = (
             if (Option.getOrElse(backgroundWait, () => false)) {
               capabilities.add("background-wait");
             }
-            const { subagent, bot } = yield* projectionStore.getThread(threadId).pipe(
-              Effect.map((thread) => ({
-                subagent: thread.lineage.relationshipToParent === "subagent",
-                bot: isLiveTopLevelBot(thread),
-              })),
-              Effect.orElseSucceed(() => ({ subagent: false, bot: false })),
+            const subagent = yield* projectionStore.getThread(threadId).pipe(
+              Effect.map((thread) => thread.lineage.relationshipToParent === "subagent"),
+              Effect.orElseSucceed(() => false),
             );
             const existing = yield* mcpSessions.read(threadId);
             if (existing !== undefined) {
@@ -967,8 +963,7 @@ export const layerWithOptions = (
                 (Option.isNone(backgroundWait) ||
                   resolved.capabilities.has("background-wait") === backgroundWait.value) &&
                 // A credential issued while the lineage read failed is replaced once it works.
-                (resolved.thread.subagent === true) === subagent &&
-                (resolved.thread.bot === true) === bot
+                (resolved.thread.subagent === true) === subagent
               ) {
                 // The credential stays; the user's tools are re-read on
                 // every prepare so a reopened process picks up an edit. Routing reads the
@@ -1008,7 +1003,6 @@ export const layerWithOptions = (
               browserToolsAvailable,
               capabilities,
               subagent,
-              bot,
             });
             yield* mcpSessions.set({
               ...credential.config,

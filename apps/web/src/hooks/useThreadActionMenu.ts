@@ -67,11 +67,6 @@ import { useCopyToClipboard } from "./useCopyToClipboard";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
-import {
-  isThreadGroupingAction,
-  threadGroupingMenuState,
-  useThreadGroupingActions,
-} from "./useThreadGroupingActions";
 
 function failureToast(title: string, error: unknown, m: M) {
   toastManager.add(
@@ -117,7 +112,6 @@ export function useThreadActionMenu(input: {
     reportFailure: false,
   });
   const handleNewThread = useNewThreadHandler();
-  const groupingActions = useThreadGroupingActions();
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
@@ -188,7 +182,6 @@ export function useThreadActionMenu(input: {
         canContinueElsewhere:
           threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
         canTurnIntoProject: canTurnThreadIntoProject(threadRef),
-        grouping: threadGroupingMenuState(thread),
         ...(shortcutLabel ? { shortcutLabel } : {}),
       },
       m,
@@ -242,10 +235,6 @@ export function useThreadActionMenu(input: {
           failureToast(title, squashAtomCommandFailure(result), m);
         }
       };
-      if (isThreadGroupingAction(action)) {
-        await groupingActions.run(action, threadRef);
-        return;
-      }
       switch (action) {
         case "group":
           openThreadGroupDialog({ kind: "add", threads: [thread] });

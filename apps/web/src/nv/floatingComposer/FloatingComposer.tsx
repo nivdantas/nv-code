@@ -313,8 +313,6 @@ interface ChromeProps extends Pick<FloatingBoxInput, "threadKey" | "draftTarget"
   readonly questions: ReadonlyArray<PendingUserInput>;
   /** Requests that came while the user was typing, which wait until they pause. */
   readonly heldRequestIds: ReadonlySet<string>;
-  /** A Bot's chat shows its workers' requests itself. */
-  readonly hideWorkerRequests: boolean;
   readonly approvalProps: Omit<ComponentProps<typeof PendingApprovalCard>, "approval">;
   readonly error: Omit<ComponentProps<typeof ThreadErrorBanner>, "onDismiss">;
   readonly onRestorePanel: () => void;
@@ -334,7 +332,6 @@ function FloatingComposerChrome({
   approvals: allApprovals,
   questions,
   heldRequestIds,
-  hideWorkerRequests,
   approvalProps,
   error,
   onRestorePanel,
@@ -343,9 +340,7 @@ function FloatingComposerChrome({
   const { open, draftKey, hasNewContent, show, showAndFocus, hide, settle } = box;
   const { onPillShown, onRequested, onSent } = box;
   const approvals = allApprovals.filter((approval) => !heldRequestIds.has(approval.requestId));
-  const childApprovals = useAtomValue(childThreadApprovalsAtom(threadRef)).filter(
-    (entry) => !(hideWorkerRequests && entry.worker),
-  );
+  const childApprovals = useAtomValue(childThreadApprovalsAtom(threadRef));
   const answersNeeded = questions.filter((question) => !heldRequestIds.has(question.requestId));
   // A secret or link card is only in the conversation, so the pill leads there.
   const waitsInConversation =

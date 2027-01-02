@@ -42,14 +42,9 @@ import {
   isThreadWorking,
 } from "@t3tools/client-runtime/state/thread-inbox";
 import {
-  type BotGroups,
-  groupBots,
-  groupThreads,
-} from "@t3tools/client-runtime/state/thread-grouping";
-import {
   createMemoizedSettledThreadSorter,
   deriveThreadListShelves,
-  filterVisibleThreadListThreads,
+  partitionThreadList,
   PROJECT_FOLDER_PREVIEW_COUNT,
   resolveOlderSettledScopes,
   canLeadThreadList,
@@ -88,7 +83,6 @@ import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/th
 
 import { ChevronDownIcon, ListFilterIcon, PlusIcon, XIcon } from "lucide-react";
 import {
-  Fragment,
   memo,
   useEffect,
   useLayoutEffect,
@@ -147,12 +141,6 @@ import {
   useMarkThreadVisited,
   useThreadActions,
 } from "../hooks/useThreadActions";
-import {
-  isThreadGroupingAction,
-  resolveBulkGroupLeader,
-  threadGroupingMenuState,
-  useThreadGroupingActions,
-} from "../hooks/useThreadGroupingActions";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
@@ -170,7 +158,6 @@ import {
   useEnvironmentMachines,
   usePrimaryEnvironmentId,
 } from "../state/environments";
-import { localEnvironmentIdAtom } from "../state/primaryEnvironment";
 import {
   readThreadShell,
   useAllEnvironmentProjectSnapshotsReady,
@@ -288,11 +275,6 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
-import { listOrchestratorWorkers } from "~/nv/orchestrator/rows";
-import {
-  partitionListedThreads,
-  withGroupedSearchableThreads,
-} from "~/nv/orchestrator/sidebarPartition";
 import { ProfileThreadRows } from "~/nv/profiles/ProfileThreadRows";
 import { SidebarProfileOrb } from "~/nv/profiles/SidebarProfileOrb";
 import {
@@ -337,8 +319,6 @@ import {
   useDraftTerminalLabels,
   useSidebarDrafts,
 } from "./sidebar/SidebarDraftBlock";
-import { SidebarBotBlock } from "./sidebar/SidebarBotBlock";
-import { SidebarWorkersBlock } from "./sidebar/SidebarWorkersBlock";
 import {
   SidebarProjectFolderHeader,
   sidebarFolderRowId,
@@ -457,9 +437,6 @@ const REVEAL_ROW_CLASS_NAME =
 const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
 const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
 const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
-// Explicit fold choices by leader key; a group without one folds when its Bot mutes workers.
-const WORKER_FOLDS_KEY = "t3code:sidebar:worker-folds";
-const WorkerFolds = Schema.Record(Schema.String, Schema.Boolean);
 
 const inboxReturns = createInboxReturnTracker();
 const sortSettled = createMemoizedSettledThreadSorter<EnvironmentThreadShell>();
@@ -479,8 +456,6 @@ type SidebarOptimisticDrop = {
 
 interface SidebarThreadPartitionInput {
   readonly threads: readonly EnvironmentThreadShell[];
-  /** Listed as Bot rows above the threads; their workers are reached from the Bot. */
-  readonly botGroups: BotGroups<EnvironmentThreadShell>;
   readonly scopedProjectKeys: ReadonlySet<string> | null;
   /** Tasks linked environments run for a listed thread; they show under it. */
   readonly delegatedUnderParent: ReadonlySet<string>;
@@ -579,7 +554,6 @@ function useSidebarThreads(input: {
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly optimisticDrop: SidebarOptimisticDrop | null;
   readonly threads: readonly EnvironmentThreadShell[];
-  readonly botGroups: BotGroups<EnvironmentThreadShell>;
   readonly delegatedUnderParent: ReadonlySet<string>;
   readonly routeRowThreadKey: string | null;
   readonly departingThreadKey: string | null;
@@ -595,7 +569,6 @@ function useSidebarThreads(input: {
     connectedEnvironmentIds,
     optimisticDrop,
     threads,
-    botGroups,
     delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
@@ -627,7 +600,6 @@ function useSidebarThreads(input: {
     false,
     Schema.Boolean,
   );
-  const [workerFolds, setWorkerFolds] = useLocalStorage(WORKER_FOLDS_KEY, {}, WorkerFolds);
   // Shared with the old per-project sidebar, so folders keep their open state.
   const projectExpandedById = useUiStateStore((store) => store.projectExpandedById);
   const setProjectExpanded = useUiStateStore((store) => store.setProjectExpanded);
@@ -646,7 +618,6 @@ function useSidebarThreads(input: {
 
   const partition = partitionSidebarThreads({
     threads,
-    botGroups,
     scopedProjectKeys,
     delegatedUnderParent,
     serverConfigs,
@@ -752,10 +723,6 @@ function useSidebarThreads(input: {
             ...snoozedThreads,
             ...settledThreads,
           ],
-    isWorkersFolded: (leaderKey: string) =>
-      workerFolds[leaderKey] ?? partition.workerGroups.get(leaderKey)?.muted === true,
-    toggleWorkersFold: (leaderKey: string, folded: boolean) =>
-      setWorkerFolds((current) => ({ ...current, [leaderKey]: !folded })),
     settledVisibleCount,
     settledCount,
     olderSettledShelf,
@@ -799,7 +766,6 @@ function useSidebarThreads(input: {
 function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
   const {
     threads,
-    botGroups,
     scopedProjectKeys,
     delegatedUnderParent,
     serverConfigs,
@@ -808,14 +774,9 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     sortActiveBySend,
   } = input;
   const preciseNow = new Date().toISOString();
-  const grouping = groupThreads(
-    filterVisibleThreadListThreads(threads, { scopedProjectKeys, delegatedUnderParent }).filter(
-      (thread) => !botGroups.botAndWorkerKeys.has(threadShellKey(thread)),
-    ),
-  );
   const inboxObservation = inboxReturns.observe(workingShelfEnabled ? threads : null);
   // Availability gates dragging only; sorting stays consistent across clients.
-  const partition = partitionListedThreads(grouping, optimisticDrop?.key ?? null, {
+  const partition = partitionThreadList({
     threads,
     now: preciseNow,
     scopedProjectKeys,
@@ -897,7 +858,6 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     snoozedThreads: partition.snoozedThreads,
     settledThreads: partition.settledThreads,
     visibleThreads: partition.visibleThreads,
-    workerGroups: grouping.groupByLeaderKey,
     searchableThreads: partition.searchableThreads,
     snoozeNow: preciseNow,
     inboxReturnAt: inboxObservation.returnedAt,
@@ -1166,7 +1126,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
-  const groupingActions = useThreadGroupingActions();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const clearSelection = useThreadSelectionStore((s) => s.clearSelection);
   const toggleThreadSelection = useThreadSelectionStore((s) => s.toggleThread);
@@ -1314,10 +1273,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
-  const botGroups = listOrchestratorWorkers(
-    groupBots(listedThreads),
-    useAtomValue(localEnvironmentIdAtom),
-  );
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
@@ -1348,9 +1303,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     scopedProjectKeys: chosenProjectScope.scopedProjectKeys,
     delegatedUnderParent,
     // An unsent draft's key names no thread, so it never scans the list.
-    // Bots list whatever the scope; their workers list as ordinary threads.
     findThread: (key) =>
-      key === routeRowThreadKey && !botGroups.botAndWorkerKeys.has(key)
+      key === routeRowThreadKey
         ? threads.find((candidate) => threadShellKey(candidate) === key)
         : undefined,
   });
@@ -1567,7 +1521,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     inboxReturnAt,
     workingShelfEnabled,
     snoozeNow,
-    searchableThreads: listedSearchableThreads,
+    searchableThreads,
     settledVisibleCount,
     settledCount,
     olderSettledShelf,
@@ -1588,9 +1542,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     visibleWorkingThreads,
     orderedThreadKeys: allOrderedThreadKeys,
     threadByKey,
-    workerGroups,
-    isWorkersFolded,
-    toggleWorkersFold,
     settledThreadKeys,
     snoozedThreadKeys,
     sectionByThreadKey,
@@ -1603,7 +1554,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     connectedEnvironmentIds,
     optimisticDrop,
     threads: listedThreads,
-    botGroups,
     delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
@@ -1616,11 +1566,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     keepEmptyFolders: (group) =>
       scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
   });
-  const searchableThreads = withGroupedSearchableThreads(
-    listedSearchableThreads,
-    workerGroups,
-    botGroups,
-  );
 
   const setThreadGroups = useSetThreadGroups();
   const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
@@ -3191,7 +3136,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           canMarkLatestRunUnread(thread.latestRun, thread.source) &&
           threadRuntimeCanArchive(thread.runtime),
       );
-      const groupLeader = resolveBulkGroupLeader(selectedThreads);
       // Presets sync across environments, so the first selected thread's stand for all.
       const menuOpenedAt = new Date();
       const snoozePresets = resolveSnoozePresets(
@@ -3267,15 +3211,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     messages,
                   )
                 : []),
-              ...(groupLeader
-                ? [
-                    {
-                      id: "group-under-leader",
-                      label: gt`Group under ${{ title: groupLeader.title }}`,
-                      disabled: !canOperateThreads(selectedThreads),
-                    },
-                  ]
-                : []),
             ],
             [
               {
@@ -3337,14 +3272,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         if (preset) {
           await snoozeThreads(selectedThreads, preset);
         }
-        return;
-      }
-      if (clicked.value === "group-under-leader" && groupLeader) {
-        clearSelection();
-        await groupingActions.groupUnder(
-          scopeThreadRef(groupLeader.environmentId, groupLeader.id),
-          selectedThreads.map((thread) => scopeThreadRef(thread.environmentId, thread.id)),
-        );
         return;
       }
       if (clicked.value === "unpin") {
@@ -3581,7 +3508,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   readCanMoveThreads(threadRef.environmentId),
                 canTurnIntoProject: canTurnThreadIntoProject(threadRef),
                 canRename: !fromSearch,
-                grouping: threadGroupingMenuState(thread),
                 canSplit,
                 isInSplit: wasInSplit,
                 // With Labs off, an open window still offers its way back.
@@ -3612,10 +3538,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           !checkThreadOperations([thread], isThreadTriageAction(clicked.value), messages)
         )
           return;
-        if (isThreadGroupingAction(clicked.value)) {
-          await groupingActions.run(clicked.value, threadRef);
-          return;
-        }
         if (clicked.value?.startsWith("snooze:")) {
           const preset =
             clicked.value === "snooze:custom"
@@ -4029,14 +3951,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
-          {showThreadList ? (
-            <SidebarBotBlock
-              botGroups={botGroups}
-              routeThreadKey={routeThreadKey}
-              onNavigate={navigateToThread}
-              onContextMenu={handleThreadContextMenu}
-            />
-          ) : null}
           {showRecentSearches ? (
             <>
               <SidebarRecentSearches
@@ -4240,7 +4154,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           : isCard
                             ? "card"
                             : "slim";
-                      const row = (
+                      return (
                         <MemoSortableThreadRow
                           key={threadKey}
                           sortableId={threadKey}
@@ -4345,22 +4259,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           onAcknowledgeWoke={acknowledgeWoke}
                           onFileDropThreads={handleFileDrop}
                         />
-                      );
-                      const workerGroup = workerGroups.get(threadKey);
-                      if (workerGroup === undefined) return row;
-                      return (
-                        <Fragment key={threadKey}>
-                          {row}
-                          <SidebarWorkersBlock
-                            leaderKey={threadKey}
-                            group={workerGroup}
-                            folded={isWorkersFolded(threadKey)}
-                            routeThreadKey={routeThreadKey}
-                            onToggle={toggleWorkersFold}
-                            onNavigate={navigateToThread}
-                            onContextMenu={handleThreadContextMenu}
-                          />
-                        </Fragment>
                       );
                     };
                     const from =
