@@ -388,6 +388,36 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
     }).pipe(Effect.provide(layerKeybindings())),
   );
 
+  it.effect("gives Cmd+T to new threads in configs that saved it for the right panel", () =>
+    Effect.gen(function* () {
+      const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+      yield* writeKeybindingsConfig(keybindingsConfigPath, [
+        { key: "mod+shift+n", command: "chat.newLocal", when: "!terminalFocus" },
+        { key: "mod+t", command: "rightPanel.new", when: "rightPanelOpen && !terminalFocus" },
+      ]);
+
+      const keybindings = yield* Keybindings.Keybindings;
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+
+      const persisted = yield* readKeybindingsConfig(keybindingsConfigPath);
+      assert.deepEqual(
+        persisted.filter((entry) => entry.key === "mod+t"),
+        [
+          {
+            key: "mod+t",
+            command: "chat.newLocal",
+            when: "isDesktop && !previewFocus && !terminalFocus",
+          },
+          {
+            key: "mod+t",
+            command: "rightPanel.new",
+            when: "rightPanelOpen && !terminalFocus && (previewFocus || !isDesktop)",
+          },
+        ],
+      );
+    }).pipe(Effect.provide(layerKeybindings())),
+  );
+
   it.effect("skips conflicting default keybindings on startup and logs a detailed warning", () => {
     const messages: string[] = [];
     const logger = Logger.make(({ message }) => {
