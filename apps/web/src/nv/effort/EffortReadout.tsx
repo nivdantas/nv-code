@@ -23,10 +23,12 @@ export function EffortReadout({
   ref,
   scale,
   turn,
+  bars,
 }: {
   ref: Ref<EffortReadoutHandle>;
   scale: EffortScale | null;
   turn: EffortRunningTurn | null;
+  bars: boolean;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -80,7 +82,7 @@ export function EffortReadout({
         >
           {problem ?? (
             <div className="flex items-center gap-2">
-              {fitsEffortMeter(scale) ? (
+              {bars && fitsEffortMeter(scale) ? (
                 <span className="flex h-3.75 items-end gap-0.75">
                   {scale.levels.map((level, index) => (
                     <EffortBar

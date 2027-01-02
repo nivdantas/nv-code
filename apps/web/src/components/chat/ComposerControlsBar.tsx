@@ -173,7 +173,9 @@ export function ComposerControlsBar(props: {
         picked: { instanceId: selectedInstanceId, model: selectedModel },
       }
     : null;
-  const hasEffortMeter = !composerControlsCollapsed && fitsEffortMeter(effortScale);
+  const showsEffortBars = props.effortDisplay === "bars";
+  const hasEffortMeter =
+    showsEffortBars && !composerControlsCollapsed && fitsEffortMeter(effortScale);
   const effortMeterHidden = hasEffortMeter && measuredHiddenBlockCount > 0;
   const {
     accessDisplay,
@@ -323,6 +325,7 @@ export function ComposerControlsBar(props: {
         ref={effortReadoutRef}
         scale={effortScale}
         turn={effortTurn}
+        bars={showsEffortBars}
       />
 
       <>
