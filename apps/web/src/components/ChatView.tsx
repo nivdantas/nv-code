@@ -1016,6 +1016,7 @@ export default function ChatView(props: ChatViewProps) {
   }, [isWorkspaceFileDragActive]);
   const prefersPlanSidebarSheet = useRightPanelSheetLayout();
   const isMobileViewport = useMediaQuery("max-sm");
+  const [composerControlsHost, setComposerControlsHost] = useState<HTMLDivElement | null>(null);
   // Focusing the composer without a tap raises the on-screen keyboard on touch devices.
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
   const [workspaceLayoutElement, setWorkspaceLayoutElement] = useState<HTMLDivElement | null>(null);
@@ -2840,6 +2841,8 @@ export default function ChatView(props: ChatViewProps) {
       workspaceModesOffered,
       showEnvironmentIndicator: showComposerEnvironmentIndicator,
     });
+  // Desktop widths keep model, effort and permissions in a tray under the message box.
+  const showComposerTray = !embedded && !isMobileViewport && composerMounted;
   const rememberedWorktreeRepositories = useRememberedWorktreeRepositories(activeProject ?? null);
   const sendEnvMode = resolveSendEnvMode({
     requestedEnvMode: envMode,
@@ -4342,6 +4345,37 @@ export default function ChatView(props: ChatViewProps) {
     keybindings,
     "rightPanel.toggleMaximized",
   );
+  // A new thread names its permissions at the end of the row under the message box. With the
+  // tray, the composer portals its model, effort and permissions controls in ahead of them.
+  const draftStripPermissions = isServerThread ? undefined : (
+    <ComposerContextPermissions
+      environmentId={environmentId}
+      runtimeMode={runtimeMode}
+      supportedRuntimeModes={draftSupportedRuntimeModes(
+        activeProviderStatus?.supportedRuntimeModes,
+        multipleModelSelections,
+        providerStatuses,
+      )}
+      instanceId={draftRuntimeModeLimitsInstance(
+        activeProviderStatus?.instanceId,
+        multipleModelSelections,
+      )}
+      cwd={gitCwd}
+      onRuntimeModeChange={handleRuntimeModeChangeStable}
+    />
+  );
+  const composerStripTrailing = showComposerTray ? (
+    <div
+      data-composer-tray-controls
+      className="ml-auto flex min-w-48 flex-1 items-center justify-end gap-0.5"
+      inert={queuedRunEdit.isSaving}
+    >
+      <div ref={setComposerControlsHost} className="contents" />
+      {draftStripPermissions}
+    </div>
+  ) : (
+    draftStripPermissions
+  );
   const panelToggleControls = (
     <PanelLayoutControls
       {...panelToggleControlProps}
@@ -4461,7 +4495,17 @@ export default function ChatView(props: ChatViewProps) {
           </header>
         )}
 
-        <div className="relative flex min-h-0 min-w-0 flex-1">
+        <div
+          className="relative flex min-h-0 min-w-0 flex-1"
+          // Themes fade the conversation out where the message box starts.
+          style={
+            composerTimelineInset > 0
+              ? ({
+                  "--chat-composer-overlay-height": `${composerTimelineInset}px`,
+                } as CSSProperties)
+              : undefined
+          }
+        >
           <ThreadFindCanvas
             findOptions={{
               skills: timelineSkills,
@@ -4756,7 +4800,7 @@ export default function ChatView(props: ChatViewProps) {
                     )}
                     <div className="relative">
                       <ComposerSurface.Shell
-                        contextRow={showComposerContextStrip}
+                        contextRow={showComposerContextStrip || showComposerTray}
                         data-nv-draft={isDraftHeroState && !embedded ? "" : undefined}
                       >
                         <ComposerSurface.Host
@@ -4940,6 +4984,8 @@ export default function ChatView(props: ChatViewProps) {
                                 permissionsShownInStrip={
                                   showComposerContextStrip && !isServerThread
                                 }
+                                newThread={isDraftHeroState}
+                                controlsHost={showComposerTray ? composerControlsHost : undefined}
                                 promptRef={promptRef}
                                 composerImagesRef={composerImagesRef}
                                 composerFilesRef={composerFilesRef}
@@ -5042,30 +5088,18 @@ export default function ChatView(props: ChatViewProps) {
                                       : undefined
                                   }
                                   availableEnvironments={logicalProjectEnvironments}
-                                  {...(isServerThread
-                                    ? {}
-                                    : {
-                                        trailing: (
-                                          <ComposerContextPermissions
-                                            environmentId={environmentId}
-                                            runtimeMode={runtimeMode}
-                                            supportedRuntimeModes={draftSupportedRuntimeModes(
-                                              activeProviderStatus?.supportedRuntimeModes,
-                                              multipleModelSelections,
-                                              providerStatuses,
-                                            )}
-                                            instanceId={draftRuntimeModeLimitsInstance(
-                                              activeProviderStatus?.instanceId,
-                                              multipleModelSelections,
-                                            )}
-                                            cwd={gitCwd}
-                                            onRuntimeModeChange={handleRuntimeModeChangeStable}
-                                          />
-                                        ),
-                                      })}
+                                  tray={showComposerTray}
+                                  trailing={composerStripTrailing}
                                 />
                               </div>
                             )}
+                            {showComposerTray && !showComposerContextStrip ? (
+                              <div className="pointer-events-auto">
+                                <ComposerSurface.ContextStrip className="text-xs">
+                                  {composerStripTrailing}
+                                </ComposerSurface.ContextStrip>
+                              </div>
+                            ) : null}
                           </div>
                         </div>
                       </ComposerSurface.Shell>

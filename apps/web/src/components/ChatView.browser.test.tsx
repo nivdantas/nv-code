@@ -78,6 +78,7 @@ import {
   saveVoiceRecording,
 } from "~/lib/voiceRecordingStore";
 import { useRightPanelStore } from "~/rightPanelStore";
+import { useSplitViewStore } from "~/nv/splitView/splitViewStore";
 import {
   addPreparingComposerImages,
   removePreparingComposerImages,
@@ -2263,4 +2264,78 @@ it("attaches a desktop SnapShot to the chat in use, beside or over the main one"
 
   expect(imageNames(sideChatRef)).toEqual(["closed.png", "side.png", "maximized.png"]);
   expect(imageNames(parentRef)).toEqual(["main.png"]);
+});
+
+/** The app's styles until disposed, for the tests that measure layout. */
+async function appStyles(): Promise<Disposable> {
+  const style = document.createElement("style");
+  style.textContent = (await import("~/index.css?inline")).default;
+  document.head.append(style);
+  return { [Symbol.dispose]: () => style.remove() };
+}
+
+it("keeps one line beside the buttons, and stays stacked until the text is empty", async () => {
+  const thread = threadWithHistory("thread-one-line", 1);
+  using _styles = await appStyles();
+  using _environment = installFakeEnvironment([thread]);
+  await page.viewport(1200, 800);
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+
+  const surface = () => document.querySelector('[data-chat-composer-surface="true"]')!;
+  const rect = (part: string) => surface().querySelector(part)!.getBoundingClientRect();
+  const layout = () => surface().getAttribute("data-simple-composer");
+  await vi.waitFor(() => {
+    expect(layout()).toBe("inline");
+    const line = rect("[data-chat-composer-body]");
+    expect(rect("[data-composer-attach]").right).toBeLessThanOrEqual(line.left);
+    expect(rect("[data-composer-submit-actions]").left).toBeGreaterThanOrEqual(line.right);
+    expect(rect("[data-composer-submit-actions]").bottom).toBeCloseTo(line.bottom, 0);
+  });
+
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("first{Shift>}{Enter}{/Shift}second");
+  await vi.waitFor(() => expect(layout()).toBe("stacked"));
+  expect(rect("[data-composer-submit-actions]").top).toBeGreaterThanOrEqual(
+    rect("[data-chat-composer-body]").bottom,
+  );
+
+  // Back on one line of text, the box holds still.
+  await userEvent.keyboard("{Backspace>7/}");
+  const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  await vi.waitFor(() => expect(readComposerDraftPrompt(threadRef)).toBe("first"));
+  expect(layout()).toBe("stacked");
+
+  await userEvent.keyboard("{Backspace>5/}");
+  await vi.waitFor(() => expect(layout()).toBe("inline"));
+});
+
+it("gives each split pane its own tray of controls", async () => {
+  const first = threadWithHistory("thread-pane-first", 1);
+  const second = threadWithHistory("thread-pane-second", 1);
+  using _environment = installFakeEnvironment([first, second]);
+  await page.viewport(1800, 900);
+  useSplitViewStore.getState().resetForTest();
+  using _split = { [Symbol.dispose]: () => useSplitViewStore.getState().resetForTest() };
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${first.id}`);
+  await expect.element(page.getByText(`Answer 0 for ${first.id}.`)).toBeVisible();
+  useSplitViewStore
+    .getState()
+    .openSecondary(
+      scopeThreadRef(ENVIRONMENT_ID, second.id),
+      scopeThreadRef(ENVIRONMENT_ID, first.id),
+    );
+
+  await vi.waitFor(() => {
+    const shells = Array.from(document.querySelectorAll('[data-slot="composer-shell"]'));
+    expect(shells).toHaveLength(2);
+    for (const shell of shells) {
+      expect(
+        shell.querySelectorAll(".composer-context-tray [data-chat-provider-model-picker]"),
+      ).toHaveLength(1);
+      expect(
+        shell.querySelector("[data-chat-composer-surface] [data-chat-provider-model-picker]"),
+      ).toBeNull();
+    }
+  });
 });

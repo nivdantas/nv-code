@@ -168,6 +168,9 @@ interface BranchToolbarProps {
   composerTarget?: ComposerThreadTarget | undefined;
   /** Shown at the end of the composer strip, such as the new thread's permissions. */
   trailing?: ReactNode;
+  /** The tray under the message box: environment and branch sit together so `trailing` can fill
+   * the rest. */
+  tray?: boolean;
   availableEnvironments?: readonly EnvironmentOption[];
   onEnvironmentChange?: (environmentId: EnvironmentId) => void;
 }
@@ -674,7 +677,13 @@ function useLabelsOverflow(): readonly [
       let groups = 0;
       for (const child of current.children) {
         if (!(child instanceof HTMLElement)) continue;
-        const width = contentWidth(child);
+        // A group that stretches, such as the tray's controls, keeps its minimum width.
+        const width = Math.max(
+          contentWidth(child),
+          child.hasAttribute("data-composer-tray-controls")
+            ? Number.parseFloat(getComputedStyle(child).minWidth) || 0
+            : 0,
+        );
         if (width <= 1) continue;
         groups += 1;
         needed += width;
@@ -766,6 +775,7 @@ export const BranchToolbar = memo(function BranchToolbar({
   availableEnvironments,
   onEnvironmentChange,
   trailing,
+  tray = false,
 }: BranchToolbarProps) {
   const m = useMessages();
   const branchSelectorRef = useRef<BranchToolbarBranchSelectorHandle>(null);
@@ -932,7 +942,7 @@ export const BranchToolbar = memo(function BranchToolbar({
           className={cn(
             "min-h-7 min-w-10 items-center gap-1 sm:min-h-6",
             showGitControls ? "hidden @xl/composer-surface:flex" : "flex",
-            "flex-1",
+            tray ? "flex-initial" : "flex-1",
           )}
         >
           {showEnvironmentIndicator && availableEnvironments && (
@@ -980,7 +990,10 @@ export const BranchToolbar = memo(function BranchToolbar({
       {!showGitControls ? null : !showBranchControls ? (
         startsNewWorktree ? (
           <span
-            className="min-w-0 flex-initial truncate px-1.75 @xl/composer-surface:ml-auto"
+            className={cn(
+              "min-w-0 flex-initial truncate px-1.75",
+              !tray && "@xl/composer-surface:ml-auto",
+            )}
             data-composer-context-control
           >
             {plainProjectBaseBranch === ""
@@ -994,7 +1007,10 @@ export const BranchToolbar = memo(function BranchToolbar({
         <BranchToolbarBranchSelector
           forceNewWorktree={forceNewWorktree}
           ref={branchSelectorRef}
-          className="min-w-0 flex-initial justify-end @xl/composer-surface:ml-auto"
+          className={cn(
+            "min-w-0 flex-initial justify-end",
+            !tray && "@xl/composer-surface:ml-auto",
+          )}
           environmentId={environmentId}
           threadId={threadId}
           {...(draftId ? { draftId } : {})}

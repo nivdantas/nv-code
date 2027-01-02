@@ -62,6 +62,8 @@ export function ComposerControlsBar(props: {
   turnRunning: boolean;
   /** The strip under a new thread names the permissions, so the row does not repeat them. */
   permissionsShownInStrip: boolean;
+  /** In the tray under the card, which always names the permissions. */
+  inTray: boolean;
   compatibleRuntimeMode: RuntimeMode;
   defaultRuntimeMode: RuntimeMode | undefined;
   compatibleRuntimeModeOptions: ReadonlyArray<RuntimeModeOption>;
@@ -181,12 +183,12 @@ export function ComposerControlsBar(props: {
     overflowShowsPermissions,
     pickerOwnsModeShortcut,
   } = resolveComposerControlsOwnership({
-    matchesDefault: accessMatchesDefault || props.permissionsShownInStrip,
+    matchesDefault: (accessMatchesDefault && !props.inTray) || props.permissionsShownInStrip,
     collapsed: composerControlsCollapsed,
     // The effort meter is the trailing block, so it is the first to go.
     measuredHiddenBlockCount: measuredHiddenBlockCount - (effortMeterHidden ? 1 : 0),
   });
-  const controlSize = composerControlsCollapsed ? "xs" : "sm";
+  const controlSize = composerControlsCollapsed || props.inTray ? "xs" : "sm";
   const effort = describeComposerEffort(
     traitsInput,
     props.effortDisplay,

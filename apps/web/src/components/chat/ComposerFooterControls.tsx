@@ -6,6 +6,7 @@ import { T, useGT, useMessages } from "gt-react";
 import { type ComponentProps, memo, use, useId, useRef, useState } from "react";
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { cn } from "~/lib/utils";
 import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ComposerControl, ComposerControlIcon } from "./ComposerControl";
@@ -178,18 +179,32 @@ export function ComposerPermissionsSection(props: {
         </span>
       ))}
       <div className="grid gap-0.5" aria-hidden="true">
+        {/* Every mode's name and description share one cell, so the tallest sets the menu's
+            height in any language and previewing never moves it. */}
         <span
-          className={
-            shownMode === props.runtimeMode
-              ? "text-foreground text-sm"
-              : "text-muted-foreground text-sm"
-          }
+          className={cn(
+            "grid text-sm",
+            shownMode === props.runtimeMode ? "text-foreground" : "text-muted-foreground",
+          )}
         >
-          {shown.label}
+          {props.runtimeModeOptions.map((option) => (
+            <span
+              key={option.mode}
+              className={cn("col-start-1 row-start-1", option.mode !== shown.mode && "invisible")}
+            >
+              {option.label}
+            </span>
+          ))}
         </span>
-        {/* Two lines reserved so the menu does not shift while you preview modes. */}
-        <span className="min-h-8 text-muted-foreground text-xs leading-4">
-          {shown.disabledReason ?? shown.description}
+        <span className="grid text-muted-foreground text-xs leading-4">
+          {props.runtimeModeOptions.map((option) => (
+            <span
+              key={option.mode}
+              className={cn("col-start-1 row-start-1", option.mode !== shown.mode && "invisible")}
+            >
+              {option.disabledReason ?? option.description}
+            </span>
+          ))}
         </span>
       </div>
     </div>

@@ -1,1 +1,104 @@
-/* Composer visual polish — populated in Wave 2C. */
+/* One-line message box: a single line of text sits between the attach and send buttons.
+   `inline` and `stacked` are set by ChatComposer. Narrow columns keep the two-row layout. */
+@container composer-surface (min-width: 30rem) {
+  [data-simple-composer] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: end;
+    /* Same space above and below, so the line sits on the card's centre. */
+    padding: 0.3125rem 0.5rem;
+    column-gap: 0.375rem;
+
+    & [data-chat-composer-body] {
+      grid-area: 1 / 2;
+      min-width: 0;
+      padding: 0 0.25rem;
+    }
+
+    /* One line is exactly as tall as the buttons, with the text centred in it. */
+    & .composer-tiptap {
+      margin-block: 0;
+      min-height: 2.25rem;
+      padding-block: calc((2.25rem - 1lh) / 2);
+    }
+
+    & [data-chat-composer-body] .text-placeholder {
+      padding-block: calc((2.25rem - 1lh) / 2);
+    }
+
+    /* A suggested prompt wraps instead: cutting it would hide the key that accepts it. */
+    & [data-chat-composer-body] .text-placeholder:not(:has(button)) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & [data-chat-composer-footer],
+    & [data-chat-composer-actions="right"] {
+      display: contents;
+    }
+
+    & [data-composer-attach] {
+      grid-area: 1 / 1;
+      display: flex;
+      align-items: center;
+      align-self: end;
+      height: 2.25rem;
+      margin: 0;
+    }
+
+    & [data-composer-submit-actions] {
+      position: relative;
+      grid-area: 1 / 3;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 2.25rem;
+    }
+
+    /* Embedded chats have no tray: the controls take their own row under the box. */
+    & [data-chat-composer-footer-controls] {
+      grid-area: 2 / 1 / auto / -1;
+      margin-top: 0.125rem;
+    }
+  }
+
+  /* Several lines, attachments or a new chat: the text takes the full width, above the buttons. */
+  [data-simple-composer="stacked"] {
+    & [data-chat-composer-body] {
+      grid-area: 1 / 1 / auto / -1;
+      padding: 0.5rem 0.5rem 0.125rem;
+    }
+
+    & [data-composer-attach] {
+      grid-area: 2 / 1;
+    }
+
+    & [data-composer-submit-actions] {
+      grid-area: 2 / 3;
+    }
+
+    & [data-chat-composer-footer-controls] {
+      grid-area: 3 / 1 / auto / -1;
+    }
+  }
+}
+
+/* The row under the card is a tray tucked under it (rounded bottom, inset sides, same outline).
+   Phones keep the plain strip. */
+@media (min-width: 40rem) {
+  .composer-context-tray {
+    width: auto;
+    margin: -0.875rem 0.75rem 0;
+    padding: 1.125rem 0.5rem 0.25rem;
+    border: 1px solid var(--chat-composer-contrast-outline);
+    border-top: 0;
+    border-radius: 0 0 0.875rem 0.875rem;
+    background: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--chat-composer-glass-surface) 55%, var(--background))
+        var(--glass-opacity),
+      transparent
+    );
+  }
+}
