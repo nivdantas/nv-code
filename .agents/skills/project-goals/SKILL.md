@@ -40,12 +40,11 @@ page on product scope, this page wins. `README.md` and `FORK.md` describe the fo
   feature added because others might want it.
 - **Diverging from upstream.** No rewrites or reorganizing of upstream code. A general bug in
   upstream code gets the smallest local fix that will merge away when upstream fixes it.
-- **A fork-only mobile app.** `apps/mobile` and `apps/mobile-nitro` carry upstream's code; fork
-  features target web and desktop unless the owner asks for more. Upstream's every-client rule
-  still applies to changes in upstream's own features.
+- **Mobile for fork-only features.** Features that exist only in this fork skip
+  `apps/mobile` and `apps/mobile-nitro` unless the owner asks for them. Upstream features, fixes,
+  and everything else still ship on every client per `AGENTS.md`.
 - **Replacing a feature upstream now has.** When upstream ships its own version, prefer it and
-  remove ours. The Orchestrator is going this way, in favor of upstream's captain threads: do not
-  extend it.
+  remove ours. Captain threads come from upstream; do not bring back a fork-only orchestrator.
 - **Telemetry.** Product analytics and relay tracing are off unless the owner opts in.
 - **Signed public distribution.** Releases are not notarized, and there is no update feed.
 - **New providers, auth methods or source control hosts.** Those come from upstream.

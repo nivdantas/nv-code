@@ -114,7 +114,9 @@ Package test groups: `ci.yml` runs the package tests on up to four runners, grou
 
 Local checks: `scripts/check-changed.ts` also considers each remote’s default branch as its base, so a branch cut from `nv-code` is checked for its own changes and not for the whole fork.
 
-Agent skills: `.agents/skills/design-principles/SKILL.md`, `.agents/skills/project-goals/SKILL.md` and `.agents/skills/empirical-research/SKILL.md`. `.agents/skills/improve-animations/` is Emil Kowalski's MIT-licensed motion review and audit skill (from github.com/emilkowalski/skills), used for UI diffs only and kept pending a blind A/B test.
+Agent skills: `.agents/skills/design-principles/SKILL.md`, `.agents/skills/project-goals/SKILL.md` and `.agents/skills/empirical-research/SKILL.md`. `.agents/skills/improve-animations/` is Emil Kowalski's MIT-licensed motion review and audit skill (from github.com/emilkowalski/skills), used for UI diffs only and kept pending a blind A/B test. Its files are `.agents/skills/improve-animations/AUDIT.md`, `.agents/skills/improve-animations/FIND.md`, `.agents/skills/improve-animations/INTERRUPT.md`, `.agents/skills/improve-animations/LICENSE`, `.agents/skills/improve-animations/PERFORMANCE.md`, `.agents/skills/improve-animations/PLAN-TEMPLATE.md`, `.agents/skills/improve-animations/REMOVE.md`, `.agents/skills/improve-animations/REVIEW.md`, `.agents/skills/improve-animations/RULES.md` and `.agents/skills/improve-animations/SKILL.md`.
+
+Agent instructions: `AGENTS.md` says fork-only features skip both mobile clients.
 
 ## Theme hooks
 
