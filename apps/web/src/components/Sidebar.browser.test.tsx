@@ -46,7 +46,13 @@ import {
 } from "../state/entities";
 import { projectFaviconUrlAtom } from "../state/assets";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
-import { useEnvironmentIdentities } from "../state/environments";
+import { useEnvironmentIdentities, usePrimaryEnvironmentId } from "../state/environments";
+import { readLocalApi } from "../localApi";
+import { dictationOwnerTracker } from "../nv/speech/dictationOwners";
+import {
+  MACHINE_COLORS_STORAGE_KEY,
+  SHOW_MACHINE_NAMES_STORAGE_KEY,
+} from "../nv/sidebar/machineColors";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -1529,6 +1535,8 @@ describe("sidebar thread card layout", () => {
       heights: [62, 62, 62, 62, 62],
     },
     // Threads on two machines show the environment; the long thread lives on the second one.
+    // NV-CODE replaces `environment` with the machine icon left of the title, so `plain`'s empty
+    // bottom line folds to 64px.
     {
       name: "two environments, wide environment on the bottom line",
       layout: {
@@ -1536,7 +1544,7 @@ describe("sidebar thread card layout", () => {
         middle: ["title"],
         bottom: ["environment:wide", "branch", "spacer", "pullRequest", "issues", "agents"],
       },
-      heights: [82, 82, 82, 82, 82],
+      heights: [64, 82, 82, 82, 82],
       environments: 2,
     },
     {
@@ -2118,5 +2126,212 @@ describe("sidebar thread project name", () => {
     await expect
       .element(screen.getByRole("button", { name: "Thread 0, storefront" }))
       .toBeInTheDocument();
+  });
+});
+
+describe("NV sidebar thread rows", () => {
+  it("shows machine icons, Machine colors menu, and optional machine names with multiple machines", async () => {
+    using stack = new DisposableStack();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    stack.defer(() => {
+      localStorage.removeItem(MACHINE_COLORS_STORAGE_KEY);
+      localStorage.removeItem(SHOW_MACHINE_NAMES_STORAGE_KEY);
+    });
+    const localId = EnvironmentId.make("local");
+    const remoteId = EnvironmentId.make("vps");
+    const localProj = project("web");
+    const remoteProj = { ...project("api"), environmentId: remoteId };
+
+    vi.mocked(usePrimaryEnvironmentId).mockReturnValue(localId);
+    vi.mocked(useEnvironmentIdentities).mockReturnValue([
+      { environmentId: localId, label: "My Mac" },
+      { environmentId: remoteId, label: "Studio VPS" },
+    ]);
+    vi.mocked(useProjects).mockReturnValue([localProj, remoteProj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      makeThreadFixture({
+        environmentId: localId,
+        id: ThreadId.make("local-thread"),
+        projectId: localProj.id,
+        title: "Local work",
+      }),
+      makeThreadFixture({
+        environmentId: remoteId,
+        id: ThreadId.make("remote-thread"),
+        projectId: remoteProj.id,
+        title: "Remote work",
+      }),
+    ]);
+    stack.defer(() => {
+      vi.mocked(usePrimaryEnvironmentId).mockRestore();
+      vi.mocked(useEnvironmentIdentities).mockRestore();
+      vi.mocked(useProjects).mockRestore();
+      vi.mocked(useQuietThreadShells).mockRestore();
+    });
+
+    await using screen = await render(
+      <SharedTooltipProvider>
+        <SidebarProvider>
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </SidebarProvider>
+      </SharedTooltipProvider>,
+    );
+
+    const localRow = screen.getByRole("button", { name: /Local work.*My Mac/ });
+    const remoteRow = screen.getByRole("button", { name: /Remote work.*Studio VPS/ });
+    await expect.element(localRow).toBeVisible();
+    await expect.element(remoteRow).toBeVisible();
+    expect(localRow.element().querySelector('[data-nv-machine-icon="local"]')).not.toBeNull();
+    expect(remoteRow.element().querySelector('[data-nv-machine-icon="remote"]')).not.toBeNull();
+    expect(remoteRow.element().querySelector("[data-nv-machine-name]")).toBeNull();
+
+    await screen.getByRole("combobox", { name: "Projects", exact: true }).click();
+    await page.getByRole("button", { name: "Machine colors" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Show machine names" }).click();
+
+    await expect
+      .poll(() => remoteRow.element().querySelector("[data-nv-machine-name]")?.textContent)
+      .toBe("Studio VPS");
+    expect(localRow.element().querySelector("[data-nv-machine-name]")).toBeNull();
+  });
+
+  it("shows Archive beside Un-settle on settled rows without shifting the title", async () => {
+    using stack = new DisposableStack();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, confirmThreadArchive: true });
+
+    const proj = project("web");
+    const settled = makeThreadFixture({
+      environmentId: proj.environmentId,
+      id: ThreadId.make("settled-archive"),
+      projectId: proj.id,
+      title: "Finished task",
+      settledOverride: "settled",
+      settledAt: "2026-01-01T00:00:00.000Z",
+    });
+    const confirm = vi.fn().mockResolvedValue(true);
+    const runCommand = vi.fn().mockResolvedValue(AsyncResult.success(undefined));
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([settled]);
+    vi.mocked(readThreadShell).mockImplementation((ref) =>
+      ref.threadId === settled.id ? settled : null,
+    );
+    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(new Set([proj.environmentId]));
+    for (const scope of [vi.mocked(readEnvironmentScope), vi.mocked(useEnvironmentScope)]) {
+      scope.mockReturnValue(true);
+      stack.defer(() => scope.mockRestore());
+    }
+    vi.mocked(useOrchestrationCommand).mockReturnValue(runCommand);
+    vi.mocked(readLocalApi).mockReturnValue({
+      dialogs: { confirm },
+    } as never);
+    stack.defer(() => {
+      vi.mocked(useProjects).mockRestore();
+      vi.mocked(useQuietThreadShells).mockRestore();
+      vi.mocked(readThreadShell).mockRestore();
+      vi.mocked(useServerConfigEnvironmentIds).mockRestore();
+      vi.mocked(useOrchestrationCommand).mockRestore();
+      vi.mocked(readLocalApi).mockRestore();
+    });
+
+    await using screen = await render(
+      <SharedTooltipProvider>
+        <SidebarProvider>
+          <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+            <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+          </div>
+        </SidebarProvider>
+      </SharedTooltipProvider>,
+    );
+
+    const settledToggle = screen.getByRole("button", { name: /^Settled/ });
+    if (settledToggle.element().getAttribute("aria-expanded") !== "true") {
+      await settledToggle.click();
+    }
+    await expect.element(screen.getByText("Finished task")).toBeVisible();
+    const title = screen.getByText("Finished task").element();
+    const before = title.getBoundingClientRect();
+    await userEvent.hover(screen.getByRole("button", { name: /Finished task/ }));
+
+    const archiveButton = screen.getByRole("button", { name: "Archive thread" });
+    await expect.element(screen.getByRole("button", { name: "Un-settle thread" })).toBeVisible();
+    await expect.element(archiveButton).toBeVisible();
+    expect(title.getBoundingClientRect()).toEqual(before);
+
+    await archiveButton.click();
+    await vi.waitFor(() => {
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(runCommand).toHaveBeenCalledWith({
+        environmentId: settled.environmentId,
+        input: { threadId: settled.id },
+      });
+    });
+  });
+
+  it("shows the red microphone badge on the recording row and skips Done flash on the viewed row", async () => {
+    using stack = new DisposableStack();
+    const proj = project("web");
+    const openThread = {
+      ...threadShell(proj.id, 0),
+      id: ThreadId.make("open-viewed"),
+      title: "Open viewed",
+      lastVisitedAt: "2026-01-02T00:00:00.000Z",
+      latestRun: {
+        runId: RunId.make("run-open"),
+        status: "completed" as const,
+        requestedAt: "2026-01-02T00:00:00.000Z",
+        startedAt: "2026-01-02T00:00:00.000Z",
+        completedAt: "2026-01-02T00:01:00.000Z",
+        assistantMessageId: null,
+      },
+    };
+    const otherThread = {
+      ...threadShell(proj.id, 1),
+      id: ThreadId.make("other-dictating"),
+      title: "Other dictating",
+    };
+    const openRef = scopeThreadRef(openThread.environmentId, openThread.id);
+    const otherKey = scopedThreadKey(scopeThreadRef(otherThread.environmentId, otherThread.id));
+
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([openThread, otherThread]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef: openRef });
+    stack.defer(() => {
+      dictationOwnerTracker.sync([]);
+      vi.mocked(useProjects).mockRestore();
+      vi.mocked(useQuietThreadShells).mockRestore();
+      vi.mocked(useThreadRouteTarget).mockRestore();
+    });
+
+    await using screen = await render(
+      <SharedTooltipProvider>
+        <SidebarProvider>
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </SidebarProvider>
+      </SharedTooltipProvider>,
+    );
+
+    // Viewed open thread stays in Done without flashing the unread "Done" label on its row.
+    await expect
+      .element(screen.getByTestId("sidebar-inbox-done-toggle"))
+      .toHaveTextContent("Done1");
+    const openRow = screen.getByRole("button", { name: /Open viewed/ });
+    expect(openRow.element().getAttribute("aria-label")).not.toContain("Done");
+
+    await act(() => dictationOwnerTracker.sync([otherKey]));
+    await expect.element(screen.getByRole("img", { name: "Recording voice input" })).toBeVisible();
+
+    await act(() => dictationOwnerTracker.sync([]));
+    await expect
+      .element(screen.getByRole("img", { name: "Recording voice input" }))
+      .not.toBeInTheDocument();
   });
 });
