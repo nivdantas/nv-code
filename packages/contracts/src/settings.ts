@@ -481,8 +481,6 @@ export const ClientSettingsSchema = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed("red-green" as const)),
   ),
   chatWidth: ChatWidth.pipe(Schema.withDecodingDefault(Effect.succeed("comfortable" as const))),
-  // NV-CODE: which Tako-theme pet is shown; apps/web/src/nv/tako/pets.ts reads it.
-  nvPet: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("all"))),
   // NV-CODE: show macOS traffic-light window controls; hidden by default.
   nvShowWindowControls: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   // NV-CODE: one line per thread in the sidebar. Off, threads in play get cards.

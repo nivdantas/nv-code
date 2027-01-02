@@ -392,7 +392,6 @@ import {
   type ComposerPromptHistory,
 } from "./chat/composerPromptHistory";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
-import { TakoStage } from "~/nv/tako/TakoStage";
 import { DraftUsageWidgets } from "~/nv/usage/DraftUsageWidgets";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import { pendingDraftWork } from "./chat/pendingDraftWork";
@@ -4580,14 +4579,6 @@ export default function ChatView(props: ChatViewProps) {
               }}
               className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip bg-background"
             >
-              {!embedded ? (
-                <TakoStage
-                  threadKey={activeThreadKey}
-                  isWorking={isWorking}
-                  latestRunId={activeLatestRun?.runId ?? null}
-                  latestRunStatus={activeLatestRun?.status ?? null}
-                />
-              ) : null}
               <ThreadWorkspaceMutationIdProvider workspace={threadWorkspace}>
                 <ThreadTimeline
                   turnNavigationRef={turnNavigationRef}

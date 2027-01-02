@@ -514,7 +514,6 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Diff colors`]
       : []),
     ...(settings.chatWidth !== DEFAULT_UNIFIED_SETTINGS.chatWidth ? [gt`Chat width`] : []),
-    ...(settings.nvPet !== DEFAULT_UNIFIED_SETTINGS.nvPet ? [gt`Pet`] : []),
     ...(settings.nvTraceDensity !== DEFAULT_UNIFIED_SETTINGS.nvTraceDensity
       ? [gt`Activity density`]
       : []),
@@ -756,7 +755,6 @@ export function useSettingsRestore(onRestored?: () => void) {
       appearanceContrast: DEFAULT_UNIFIED_SETTINGS.appearanceContrast,
       diffColorScheme: DEFAULT_UNIFIED_SETTINGS.diffColorScheme,
       chatWidth: DEFAULT_UNIFIED_SETTINGS.chatWidth,
-      nvPet: DEFAULT_UNIFIED_SETTINGS.nvPet,
       nvTraceDensity: DEFAULT_UNIFIED_SETTINGS.nvTraceDensity,
       nvShowWindowControls: DEFAULT_UNIFIED_SETTINGS.nvShowWindowControls,
       nvCompactSidebar: DEFAULT_UNIFIED_SETTINGS.nvCompactSidebar,

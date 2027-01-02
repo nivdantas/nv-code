@@ -41,7 +41,6 @@ import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
 import { CompactSidebarSettingsRow } from "../../nv/sidebar/CompactSidebarSettingsRow";
 import { HideEmptyProjectsSettingsRow } from "../../nv/sidebar/HideEmptyProjectsSettingsRow";
-import { PetSettingsRow } from "../../nv/tako/PetSettingsRow";
 import { TraceDensitySettingsRow } from "../../nv/trace/TraceDensitySettingsRow";
 import { WindowControlsSettingsRow } from "../../nv/windowControls/WindowControlsSettingsRow";
 
@@ -182,7 +181,6 @@ export function AppearanceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection {...subsection("appearance-interface")}>
-        <PetSettingsRow />
         <TraceDensitySettingsRow />
         <WindowControlsSettingsRow />
         <SettingsRow

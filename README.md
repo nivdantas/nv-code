@@ -19,7 +19,7 @@ The web and desktop clients include these features, inspired by [T3Plus](https:/
 - **Compact sidebar and task progress.** One line per thread in the inbox (toggle in **Settings > Appearance**). A bar above the composer tracks step lists with a single time-left estimate and hover range. See [Task progress](./docs/user/task-progress.md).
 - **Redesigned composer and slash menu.** One-line message box with model, effort, and permissions in a tray; skills-first `/` menu with your most-used skills up front.
 - **Image gallery.** Open attachments, sent images, or agent-read thumbnails in a sliding viewer with arrows and swipe.
-- **J3 and Tako Ink themes.** **J3** is a built-in light and dark palette for the redesign. **Tako Ink** is the Phthalocyanine Green default: a dithered tako and its Hachiware friend in the chat gutter, pixel-grain glow, and stronger usage rows. Pick themes in **Settings > Appearance**; set text sizes in **Settings > Typography**.
+- **J3 themes.** **J3** is a built-in light and dark palette for the redesign. **J3 Ink** and a J3 theme for each built-in palette use that look with those colours. Pick themes in **Settings > Appearance**; set text sizes in **Settings > Typography**.
 - **NV-CODE look.** The NV icon, the app name across the web and desktop apps, and a pixel-grain glow behind the new-thread composer.
 
 Profiles are saved in the local app client, so they do not follow you to other devices.

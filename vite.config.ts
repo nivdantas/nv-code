@@ -351,8 +351,6 @@ export default defineConfig({
   fmt: {
     ignorePatterns: [
       "apps/server/src/nv/opSession/skill/**",
-      // theme:nv:check compares this file byte for byte with the generator's output.
-      "apps/web/src/nv/theme/takoInk.css.generated.ts",
       ".repos/**",
       "infra/task-cache/vendor/**",
       // Macroscope requires one glob per line; Markdown formatting corrupts it.
