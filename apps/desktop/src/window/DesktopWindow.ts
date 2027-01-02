@@ -62,6 +62,10 @@ import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
 import { resolveSpellCheckerLanguages } from "./SpellCheckerLanguages.ts";
 import { applyMacWindowControls, readMacWindowControlsVisible } from "../nv/nvWindowControls.ts";
+import {
+  initialMainWindowBoundsFromWorkArea,
+  isSavedMainWindowSizeChosen,
+} from "../nv/defaultMainWindowBounds.ts";
 import { holdBackgroundThrottlingOff } from "./backgroundThrottling.ts";
 import { renderHtml } from "../DesktopHtml.ts";
 import connectingTemplate from "./connecting.html?raw";
@@ -671,13 +675,17 @@ export const make = Effect.gen(function* () {
             cause: displayBoundsResult.cause,
           }).pipe(Effect.as<readonly Electron.Rectangle[]>([]));
     const initialBounds = resolveInitialMainWindowBounds(persistedBounds, displayBounds);
+    const primaryWorkArea = Electron.screen.getPrimaryDisplay().workArea;
+    const openedBounds = isSavedMainWindowSizeChosen(initialBounds)
+      ? initialBounds
+      : initialMainWindowBoundsFromWorkArea(primaryWorkArea);
     const restoredPersistedBounds = persistedBounds !== null && initialBounds === persistedBounds;
     if (persistedBounds !== null && initialBounds === DesktopAppSettings.DEFAULT_MAIN_WINDOW_SIZE) {
       yield* logWindowWarning("saved main window bounds could not be restored; using defaults");
     }
     if (yield* Ref.get(desktopState.quitting)) return Option.none();
     const window = yield* electronWindow.create({
-      ...initialBounds,
+      ...openedBounds,
       minWidth: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.width,
       minHeight: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.height,
       show: false,
