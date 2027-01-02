@@ -29,7 +29,6 @@ import { type EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state
 import {
   formatWorkingDurationLabel,
   resolveThreadProviderStack,
-  threadRuntimeCanArchive,
   workingDurationShownMs,
 } from "@t3tools/client-runtime/state/models";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -2415,11 +2414,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       <Undo2Icon aria-hidden className="size-3.5" />
                     </SharedTooltipTrigger>
                     {canOperateThread ? (
-                      <SettledRowArchiveButton
-                        threadRef={threadRef}
-                        threadTitle={thread.title}
-                        disabled={!threadRuntimeCanArchive(thread.runtime)}
-                      />
+                      <SettledRowArchiveButton threadRef={threadRef} thread={thread} />
                     ) : null}
                   </span>
                 ) : (
