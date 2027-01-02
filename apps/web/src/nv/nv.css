@@ -5,6 +5,7 @@
 @import "./images/images.css";
 @import "./motion/motion.css";
 @import "./details/details.css";
+@import "./icons/icons.css";
 
 .nv-draft-glow {
   position: absolute;

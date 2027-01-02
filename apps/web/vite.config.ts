@@ -20,6 +20,7 @@ import { testWorkerLimit } from "../../packages/shared/src/testing/workerLimit";
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
 import { queueBroadTestRun } from "../../scripts/nv-heavy-slot";
 import { desktopFrontendPlugin } from "./vite/desktopFrontend";
+import { interfaceIconsPlugin } from "./vite/nvInterfaceIcons";
 import { tailwindPlugins } from "./vite/tailwind";
 import { warmBundledDevPlugin } from "./vite/warmBundledDev";
 import { formatAppDisplayName, resolveWebAppStageLabel } from "./src/branding.logic";
@@ -476,6 +477,7 @@ export default defineConfig(({ command, mode }) => {
     },
     assetsInclude: ["**/*.wasm"],
     plugins: [
+      interfaceIconsPlugin(),
       bootstrapTitlePlugin(),
       configuredHostedAppChannel ? hostedConnectionPlugin() : undefined,
       devCompressionPlugin(),

@@ -1,0 +1,8 @@
+/* Lucide icons are colored through their stroke; Phosphor drawings are filled shapes. */
+svg.nv-phosphor {
+  stroke: none;
+
+  &.stroke-muted-foreground {
+    color: var(--muted-foreground);
+  }
+}

@@ -4,6 +4,7 @@ import { type M, mSource, msg } from "gt-react";
 import { watchBack } from "./components/ui/open-popups";
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
 import { windowControlsOverlayHeight } from "./lib/windowControlsOverlay";
+import { MENU_DRAWINGS } from "./nv/icons/menuDrawings";
 import { lastInputThreadPopout, onInputWindowChange } from "./threadPopoutStore";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -217,16 +218,17 @@ const ICON_PATHS: Record<string, ReadonlyArray<{ tag: string; attrs: Record<stri
 };
 
 function createIconElement(name: string, tone: "neutral" | "destructive"): SVGSVGElement | null {
-  const paths = ICON_PATHS[name];
+  const drawing = MENU_DRAWINGS[name];
+  const paths = drawing ? [{ tag: "path", attrs: { d: drawing } }] : ICON_PATHS[name];
   if (!paths || typeof document.createElementNS !== "function") {
     return null;
   }
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("xmlns", SVG_NS);
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("viewBox", drawing ? "0 0 256 256" : "0 0 24 24");
+  svg.setAttribute("fill", drawing ? "currentColor" : "none");
+  svg.setAttribute("stroke", drawing ? "none" : "currentColor");
   svg.setAttribute("stroke-width", "2");
   svg.setAttribute("stroke-linecap", "round");
   svg.setAttribute("stroke-linejoin", "round");
