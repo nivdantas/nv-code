@@ -82,6 +82,10 @@ import {
   resolveDisplayedThreadPr,
   useThreadDisplayedPullRequest,
 } from "./ThreadStatusIndicators";
+import {
+  dismissAgentWorktree,
+  useDisplayedAgentWorktree,
+} from "../nv/worktree/useAgentWorktreeFollow";
 
 import { ComboboxItem, ComboboxTrigger } from "./ui/combobox";
 import { ComposerControl } from "./chat/ComposerControl";
@@ -187,10 +191,11 @@ export function BranchToolbarBranchSelector({
     activeThreadBranchOverride !== undefined
       ? activeThreadBranchOverride
       : (serverThread?.branch ?? draftThread?.branch ?? null);
+  const displayedAgentWorktree = useDisplayedAgentWorktree(threadRef);
   const activeWorktreePath = forceNewWorktree
     ? null
     : serverThread
-      ? serverThread.worktreePath
+      ? (serverThread.worktreePath ?? displayedAgentWorktree)
       : (draftThread?.worktreePath ?? null);
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const branchCwd = activeWorktreePath ?? activeProjectCwd;
@@ -341,7 +346,9 @@ export function BranchToolbarBranchSelector({
     activeProjectCwd !== null &&
     isWorktreeChangeBlocked({
       runtime: serverSession,
-      currentWorktreePath: serverThread ? serverThread.worktreePath : activeWorktreePath,
+      currentWorktreePath: serverThread
+        ? (serverThread.worktreePath ?? displayedAgentWorktree)
+        : activeWorktreePath,
       nextWorktreePath: isSelectingWorktreeBase
         ? null
         : resolveBranchSelectionTarget({
@@ -550,6 +557,7 @@ export function BranchToolbarBranchSelector({
 
   const selectBranch = async (listedRef: VcsRef) => {
     if (!canUpdateThreadBranch || !branchCwd || !activeProjectCwd || isBranchActionPending) return;
+    if (isWorktreeChangeBlockedForRef(listedRef)) return;
     const isCurrentPick = beginBranchPick();
     const projectCheckoutRoot = activeProjectCheckoutRoot;
     const projectRefName = projectStatusQuery.data?.refName ?? null;
@@ -587,6 +595,7 @@ export function BranchToolbarBranchSelector({
       })
     )
       return;
+    if (hasServerThread) dismissAgentWorktree(threadRef);
 
     if (
       selectionTarget.reuseExistingWorktree &&
@@ -670,6 +679,7 @@ export function BranchToolbarBranchSelector({
     if (!canChangeThreadBranch) return;
     const name = sanitizeNewRefName(rawName);
     if (!branchCwd || !name || isBranchActionPending) return;
+    if (hasServerThread) dismissAgentWorktree(threadRef);
     const isCurrentPick = beginBranchPick();
 
     handleOpenChange(false);

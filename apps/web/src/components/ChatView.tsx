@@ -526,6 +526,7 @@ import {
   useSystemComposerBanners,
 } from "./chat/useSystemComposerBanners";
 import { useDraftHeroLayoutTransition } from "./chat/useDraftHeroLayoutTransition";
+import { useAgentWorktreeFollow } from "../nv/worktree/useAgentWorktreeFollow";
 import { useLocalDispatchState } from "./chat/useLocalDispatchState";
 import { draftFanoutSelectionsAtom, draftSendState } from "./chat/chatViewSend";
 import {
@@ -4144,6 +4145,27 @@ export default function ChatView(props: ChatViewProps) {
   const threadOwesWorkStable = useStableCallback(
     () => hasQueuedTurns || backgroundWorkHoldsCompletion(pendingBackgroundTasks),
   );
+  useAgentWorktreeFollow({
+    threadRef: routeThreadRef,
+    detailRef:
+      isServerThread &&
+      canOperateThread &&
+      isGitRepo &&
+      activeWorktreePath === null &&
+      activeThreadShell?.captain == null &&
+      activeThreadShell?.lineage.relationshipToParent !== "subagent"
+        ? routeThreadDetailRef
+        : null,
+    projectCwd: activeProjectCwd,
+    runtime: activeRuntime,
+    hasBackgroundWork:
+      pendingBackgroundTasks.length > 0 ||
+      hasQueuedTurns ||
+      activePendingApproval !== null ||
+      pendingUserInputs.length > 0 ||
+      (activeThreadShell?.runningSubagentCount ?? 0) > 0 ||
+      activeThreadShell?.blockedOnThreadWait === true,
+  });
   const scrollToEndSummary =
     [
       childInputNow?.waitingLabel ?? null,
