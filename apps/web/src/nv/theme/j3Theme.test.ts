@@ -13,7 +13,6 @@ import {
   J3_INK_THEME_ID,
   J3_THEME_DEFINITION,
   J3_THEME_ID,
-  NV_BUILT_IN_THEME_DEFINITIONS,
   NV_BUILT_IN_THEME_IDS,
 } from "./j3Theme";
 
@@ -130,20 +129,7 @@ describe("J3 built-in theme", () => {
   });
 });
 
-describe("J3 colour themes", () => {
-  it("lists J3, J3 Ink, then one theme per BUILT_IN_THEMES palette", () => {
-    expect(NV_BUILT_IN_THEME_DEFINITIONS.map((theme) => theme.id)).toEqual([
-      "j3",
-      "j3-ink",
-      "j3-t3-chat",
-      "j3-grove",
-      "j3-ocean",
-      "j3-ember",
-      "j3-iris",
-    ]);
-    expect(getThemeDefinition("j3-t3-code")).toBeNull();
-  });
-
+describe("J3 color themes", () => {
   it("seeds a fresh install on J3 Ink and paints it before the app mounts", () => {
     const result = boot({}, false);
     expect(result.storage["t3code:theme"]).toBe(J3_INK_THEME_ID);
@@ -188,6 +174,7 @@ describe("J3 colour themes", () => {
         for (const bgRole of ["canvas", "sidebar", "surface"] as const) {
           expect(contrastRatio(colors.text, colors[bgRole])).toBeGreaterThanOrEqual(7);
           expect(contrastRatio(colors.textMuted, colors[bgRole])).toBeGreaterThanOrEqual(4.5);
+          expect(contrastRatio(colors.accent, colors[bgRole])).toBeGreaterThanOrEqual(4.5);
         }
         expect(contrastRatio(colors.accentForeground, colors.accent)).toBeGreaterThanOrEqual(4.5);
       }

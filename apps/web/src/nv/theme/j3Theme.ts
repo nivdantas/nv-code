@@ -208,8 +208,12 @@ const CANVAS_ROLES: ReadonlySet<ThemeColorRole> = new Set([
   "chrome",
   "toolbar",
   "terminalBackground",
+  "accentForeground",
+  "messageActionForeground",
+  "updateForeground",
 ]);
 
+/** These keep J3's lightness, so text stands out the same on every canvas. */
 const TEXT_ROLES: ReadonlySet<ThemeColorRole> = new Set([
   "text",
   "toolbarForeground",
@@ -230,76 +234,35 @@ const TEXT_ROLES: ReadonlySet<ThemeColorRole> = new Set([
   "sidebarMutedForeground",
 ]);
 
-const ACCENT_ROLES: ReadonlySet<ThemeColorRole> = new Set([
-  "accent",
-  "focus",
-  "update",
-  "terminalCursor",
-  "accentForeground",
-  "messageActionForeground",
-  "updateForeground",
-]);
-
-function canonicalColor(value: string): string {
-  const canonical = toCanonicalThemeColor(value);
-  if (!canonical) throw new Error(`invalid theme color: ${value}`);
-  return canonical;
-}
-
-function tintLadderColor(value: string, hue: number, chroma: number, deltaL: number): string {
+function parseColor(value: string) {
   const parsed = parseThemeColor(value);
   if (!parsed) throw new Error(`invalid theme color: ${value}`);
-  return canonicalColor(
-    themeRgbToHexColor(
-      themeOklchToRgb({
-        L: Math.min(1, Math.max(0, parsed.color.L + deltaL)),
-        C: chroma,
-        h: hue,
-      }),
-    ),
-  );
+  return parsed.color;
 }
 
-/** J3's lightness ladder, tinted with `canvas`, plus `accent` and status colours from the vivid generator. */
-export function createJ3ThemeColors(
+/** J3's steps of lightness between surfaces, in the colors of another palette. */
+function createJ3ThemeColors(
   appearance: ThemeAppearance,
   canvas: string,
   accent: string,
 ): ThemeColors {
-  const sourceCanvas = parseThemeColor(canvas);
-  if (!sourceCanvas) throw new Error(`invalid theme color: ${canvas}`);
-  const canvasColor = canonicalColor(canvas);
-  const accentColor = canonicalColor(accent);
-  const ladder = appearance === "dark" ? J3_DARK_OVERRIDES : J3_LIGHT_OVERRIDES;
-  const j3Canvas = parseThemeColor(appearance === "dark" ? J3_DARK_CANVAS : J3_LIGHT_CANVAS);
-  if (!j3Canvas) throw new Error("invalid J3 canvas");
-  const deltaL = sourceCanvas.color.L - j3Canvas.color.L;
-  const hue = sourceCanvas.color.h;
-  const chroma = sourceCanvas.color.C;
-  const overrides: Partial<Record<ThemeColorRole, string>> = {};
-  for (const [role, value] of Object.entries(ladder) as Array<[ThemeColorRole, string]>) {
-    if (ACCENT_ROLES.has(role)) continue;
-    if (CANVAS_ROLES.has(role)) {
-      overrides[role] = canvasColor;
-      continue;
-    }
-    overrides[role] = tintLadderColor(value, hue, chroma, TEXT_ROLES.has(role) ? 0 : deltaL);
+  const isDark = appearance === "dark";
+  const tint = parseColor(canvas);
+  const lift = tint.L - parseColor(isDark ? J3_DARK_CANVAS : J3_LIGHT_CANVAS).L;
+  const colors = { ...createVividThemeColors(appearance, canvas, accent) };
+  const ladder = Object.entries(isDark ? J3_DARK_OVERRIDES : J3_LIGHT_OVERRIDES);
+  for (const [role, value] of ladder as Array<[ThemeColorRole, string]>) {
+    const L = parseColor(value).L + (TEXT_ROLES.has(role) ? 0 : lift);
+    colors[role] = CANVAS_ROLES.has(role)
+      ? canvas
+      : themeRgbToHexColor(themeOklchToRgb({ ...tint, L: Math.min(1, Math.max(0, L)) }));
   }
-  const onAccent = canonicalColor(readableThemeColorOn(canvasColor, accentColor, 4.5));
-  const onAction = canonicalColor(
-    readableThemeColorOn(canvasColor, overrides.messageAction ?? canvasColor, 4.5),
-  );
-  return {
-    ...createVividThemeColors(appearance, canvas, accent),
-    ...overrides,
-    accent: accentColor,
-    focus: accentColor,
-    update: accentColor,
-    terminalCursor: accentColor,
-    accentForeground: onAccent,
-    updateForeground: onAccent,
-    messageActionForeground: onAction,
-  };
+  // J3 also writes in its accent, which some palettes only meant for filled buttons.
+  const readableAccent = readableThemeColorOn(accent, colors.surface, 4.5);
+  for (const role of ["accent", "focus", "update", "terminalCursor"] as const) {
+    colors[role] = readableAccent;
+  }
+  return { ...colors, ...canonicalizeOverrides(colors) };
 }
 
 function j3ThemeCss(themeId: string): string {

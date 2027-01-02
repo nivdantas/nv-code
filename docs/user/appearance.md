@@ -5,7 +5,7 @@ In **Settings → Appearance** choose light, dark or system mode and a theme for
 - Enable **Composer context** on web or desktop to keep branch controls after the first message.
 - Enable **Render math** for LaTeX in replies and Markdown previews. Escape literal dollar signs with `\$`.
 - Set **Panel animations** to zero for instant transitions.
-- On NV-CODE for web and desktop, pick the **J3** built-in theme for the redesigned light and dark palettes inspired by [J3 Code](https://github.com/jeremy-prt/j3-code) (MIT). **J3 Ink** and the other **J3** colour themes use that look with another palette's colours.
+- On NV-CODE for web and desktop, pick the **J3** built-in theme for the redesigned light and dark palettes inspired by [J3 Code](https://github.com/jeremy-prt/j3-code) (MIT). **J3 Ink**, **J3 Ocean** and the others have the same look in other colors.
 - NV-CODE for web and desktop draws its icons with [Phosphor](https://phosphoricons.com) (MIT), as J3 Code does.
 - **Compact sidebar** (on by default) shows each thread on one line instead of cards. Turn it off to use your sidebar thread row layout from **Settings → Threads**.
 - On NV-CODE for web and desktop, replies fade in word by word and the chat glides as it grows, in every theme. Turn on reduced motion in your system settings to stop it.
