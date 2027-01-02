@@ -38,7 +38,7 @@ const continueListForEnter = (value: string, start: number, end: number) =>
 
 /**
  * The composer's key handling inside the editor: send shortcuts, the slash/mention menu,
- * prompt history on ArrowUp/ArrowDown, plan-mode toggle, accepting prompt suggestions, and list continuation.
+ * prompt history on ArrowUp/ArrowDown, accepting prompt suggestions, list continuation, and slash-menu pick.
  * Returns the editor's key handler; it reads the inputs captured by the render that built it.
  */
 export function composerCommandKeyHandler(input: {

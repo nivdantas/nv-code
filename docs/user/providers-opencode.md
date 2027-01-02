@@ -18,4 +18,4 @@ T3 Code passes unparseable `OPENCODE_CONFIG_CONTENT` (such as an unquoted `{env:
 
 Restart external servers yourself and refresh provider status after updates or credential changes.
 
-OpenCode 2's experimental list tool is on by default, so web and desktop threads show its [progress](./plan-mode.md#follow-an-agents-progress). Set `OPENCODE_FLAGS=-todo` in the instance's **Environment variables** to turn it off. External servers need `OPENCODE_FLAGS=todo` at startup for lists.
+OpenCode 2's experimental list tool is on by default, so web and desktop threads show its [progress](./task-progress.md#follow-an-agents-progress). Set `OPENCODE_FLAGS=-todo` in the instance's **Environment variables** to turn it off. External servers need `OPENCODE_FLAGS=todo` at startup for lists.

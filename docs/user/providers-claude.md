@@ -21,7 +21,7 @@ Add a second Claude instance with **Add provider** in **Settings → Providers**
 
 Send `/compact` or set **Auto-compact after** on the instance. For threads over 200k tokens use **Settings → Providers → Advanced → Compact idle threads**. Choose **Keep** at send time for full history, or **Never** to disable idle and scheduled compaction. **Settings → Labs → Background compaction** can use tokens even for unused summaries. Set `"precomputeCompactionEnabled": false` in Claude settings to skip them.
 
-Claude's list tool is on by default, so web and desktop threads show its [progress](./plan-mode.md#follow-an-agents-progress). Set `CLAUDE_CODE_ENABLE_TODO_TOOLS=0` in the instance's **Environment variables** to turn it off.
+Claude's list tool is on by default, so web and desktop threads show its [progress](./task-progress.md#follow-an-agents-progress). Set `CLAUDE_CODE_ENABLE_TODO_TOOLS=0` in the instance's **Environment variables** to turn it off.
 
 ## Skills and MCP sign-in
 

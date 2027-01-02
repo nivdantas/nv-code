@@ -39,8 +39,9 @@ Type `/` for commands or `$` for [skills](./tools.md). Use `:skill-name` to inse
 
 - `/compact` reduces context where supported. `/clear` starts a new session with earlier messages still visible.
 - `/fork` starts another thread through the last completed reply. Use [side chats](./thread-sidebar.md#side-chats) for a quick question.
-- `/plan` has the agent [write a plan](./plan-mode.md) for you to approve before it starts the work (web and desktop).
 - If a tool change hasn't applied, run **Restart agent session** from the command palette.
+
+On web and desktop, the `/` menu shows your most-used [skills](./tools.md) and a few commands first; choose **All skills** or **All commands** for the rest. Type to filter: the first match is highlighted and you can press Enter or Tab to take it. A bare `/` selects nothing until you type. The message box stays one line until your text wraps; model, effort, and permissions sit in a tray below it.
 
 ## Goals
 
@@ -67,9 +68,11 @@ On web and desktop, each step lists live during a turn, then folds into one summ
 
 Expand a step to inspect commands and output or **Open diff**. **Edits** show the folder and line counts; **commands** show success, duration, and the end of their output (failed commands also show an exit code). **Declined** or **Blocked** marks a step that never ran. Failures stay red only while unresolved; ones the agent fixed later are gray. Similar edits in a row share one line—open it for each file. When a failed command stays failed at turn end, choose **Fix this** to fill the composer with the command, output, and a repair request without sending.
 
-Use the command palette or [Agent trace jumps](./keybindings.md#agent-trace-jumps-web-and-desktop) to move between edits and failed steps. **Follow edits** above the steps opens each edited file in the side panel until you use the panel yourself (off by default).
+Use the command palette or [Agent trace jumps](./keybindings.md#agent-trace-jumps-web-and-desktop) to move between edits and failed steps.
 
 **Settings → Appearance → Activity density** sets how much opens by default: **Compact**, **Balanced**, or **Detailed** (one line per edit).
+
+Tap or click an image in the thread or on an attachment to open the gallery: move between images with arrows or a swipe, and see your position in the set. Images the agent read during a turn appear as thumbnails on its work lines.
 
 Under **Settings → Chat → Tool calls in chat** (**Appearance** on mobile), hide successful calls or select **Zen** to hide intermediate messages too. Approvals, questions and errors remain visible.
 
