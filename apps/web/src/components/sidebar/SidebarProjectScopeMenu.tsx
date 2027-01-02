@@ -21,6 +21,7 @@ import { shortcutLabelForCommand } from "~/keybindings";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { textDirection } from "~/textDirection";
 import { SidebarEnvironmentFilter } from "./SidebarEnvironmentFilter";
+import { MachineColorsMenu } from "~/nv/sidebar/MachineIndicator";
 import { ProjectRowActions } from "../ProjectComboboxRow";
 import { ProjectEnvironmentBadge, ProjectOfflineLabel } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
@@ -493,6 +494,10 @@ export function SidebarProjectScopeMenu({
             onChange={onChangeEnvironmentFilter}
           />
         ) : null}
+        <MachineColorsMenu
+          environments={environments}
+          primaryEnvironmentId={primaryEnvironmentId}
+        />
       </ComboboxPopup>
     </Combobox>
   );

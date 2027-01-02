@@ -32,6 +32,7 @@ import * as Schema from "effect/Schema";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { toastManager } from "../components/ui/toast";
+import { dictationOwnerTracker } from "../nv/speech/dictationOwners";
 import { readPreparedConnection } from "../state/session";
 import { chooseRecordingMicrophone } from "./browserMicrophones";
 import {
@@ -473,6 +474,7 @@ export class VoiceInputSession {
   private publish(snapshot: VoiceInputSessionSnapshot): void {
     this.snapshot = snapshot;
     for (const listener of this.listeners) listener();
+    syncDictatingOwners();
   }
 
   private publishActivity(activity: VoiceInputSessionActivity): void {
@@ -489,6 +491,16 @@ export class VoiceInputSession {
 
 const sessions = new Map<VoiceInputSession, number>();
 const registryListeners = new Set<() => void>();
+
+function syncDictatingOwners(): void {
+  const active: string[] = [];
+  for (const session of sessions.keys()) {
+    if (session.ownerKey !== null && voiceInputBlocksSubmission(session.state)) {
+      active.push(session.ownerKey);
+    }
+  }
+  dictationOwnerTracker.sync(active);
+}
 
 export function hasActiveVoiceInput(ownerKey: string): boolean {
   for (const session of sessions.keys()) {
@@ -540,6 +552,7 @@ function retainVoiceInputSession(key: SessionKey): () => void {
     }
     sessions.delete(session);
     session.dispose();
+    syncDictatingOwners();
     for (const listener of registryListeners) listener();
   };
 }
@@ -654,6 +667,16 @@ export function useVoiceOwnerPresented(ownerKey: string | null): boolean {
   return useSyncExternalStore(
     subscribePresentation,
     () => ownerKey !== null && presentedOwners.has(ownerKey),
+  );
+}
+
+/** Whether `ownerKey` currently has an active dictation session, re-rendering only that owner. */
+export function useVoiceOwnerDictating(ownerKey: string | null): boolean {
+  return useSyncExternalStore(
+    (listener) =>
+      ownerKey === null ? () => {} : dictationOwnerTracker.subscribe(ownerKey, listener),
+    () => ownerKey !== null && dictationOwnerTracker.isDictating(ownerKey),
+    () => false,
   );
 }
 
