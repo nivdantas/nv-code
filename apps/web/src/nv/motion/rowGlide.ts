@@ -34,7 +34,7 @@ export function createRowGlide(
   let rows = new Map<string, Row>();
   let scrollTop = 0;
   let scrollHeight = 0;
-  let width = 0;
+  let size = "";
   let gestureAt = Number.NEGATIVE_INFINITY;
   const glides = new Map<HTMLElement, Glide>();
 
@@ -92,7 +92,11 @@ export function createRowGlide(
     rows = read();
     scrollTop = scroller.scrollTop;
     scrollHeight = scroller.scrollHeight;
-    width = scroller.clientWidth;
+    size = `${scroller.clientWidth}x${scroller.clientHeight}`;
+  };
+
+  const cancel = () => {
+    for (const box of glides.keys()) drop(box);
   };
 
   /** Call after the list moved, added or removed rows, before the browser paints. */
@@ -100,11 +104,16 @@ export function createRowGlide(
     const before = rows;
     const beforeTop = scrollTop;
     const beforeHeight = scrollHeight;
-    const beforeWidth = width;
+    const beforeSize = size;
     capture();
-    // A resized pane rewraps every row, and a scrolling reader moves them all.
-    if (!options.allowed() || width !== beforeWidth) return;
-    if (view.performance.now() - gestureAt < GESTURE_MS) return;
+    if (size !== beforeSize) {
+      // A resized pane rewraps every row, and the list pins its end in this same frame. A row
+      // still on its way would stretch the scrolled area past that end.
+      cancel();
+      return;
+    }
+    // A scrolling reader moves every row.
+    if (!options.allowed() || view.performance.now() - gestureAt < GESTURE_MS) return;
     const height = scroller.clientHeight;
     const shrank = scrollHeight < beforeHeight - 0.5;
     const scrolled = scrollTop - beforeTop;
@@ -139,10 +148,6 @@ export function createRowGlide(
   scroller.addEventListener("wheel", onGesture, { passive: true });
   scroller.addEventListener("touchmove", onGesture, { passive: true });
 
-  const cancel = () => {
-    for (const box of glides.keys()) drop(box);
-  };
-
   return {
     capture,
     update,
@@ -152,7 +157,7 @@ export function createRowGlide(
     reset: () => {
       cancel();
       rows = new Map();
-      width = 0;
+      size = "";
     },
     dispose: () => {
       cancel();
