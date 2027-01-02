@@ -12,6 +12,7 @@ import { textDirection } from "~/textDirection";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useUiStateStore } from "../../uiStateStore";
+import { threadNeedsUser } from "../../nv/sidebar/inbox.logic";
 import { resolveSidebarFolderDot, resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
@@ -76,19 +77,16 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
   const rowId = sidebarFolderRowId(group.projectKey);
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const hasHiddenThreads = hiddenThreads.length > 0;
-  const dot = hasHiddenThreads
-    ? resolveSidebarFolderDot(
-        hiddenThreads.map((thread) => ({
-          ...thread,
-          lastVisitedAt: resolveThreadLastVisitedAt(
-            thread.lastVisitedAt,
-            localLastVisitedAtById[
-              scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))
-            ],
-          ),
-        })),
-      )
-    : null;
+  const hiddenVisited = hiddenThreads.map((thread) => ({
+    ...thread,
+    lastVisitedAt: resolveThreadLastVisitedAt(
+      thread.lastVisitedAt,
+      localLastVisitedAtById[scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))],
+    ),
+  }));
+  const dot = hasHiddenThreads ? resolveSidebarFolderDot(hiddenVisited) : null;
+  // NV-CODE: a closed folder says how many of its threads need the user.
+  const waiting = collapsed ? hiddenVisited.filter(threadNeedsUser).length : 0;
   const hasCount = collapsed && hiddenThreads.length > 0;
   return (
     <li
@@ -170,7 +168,11 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
             className="size-3 shrink-0 text-sidebar-muted-foreground"
           />
         ) : null}
-        {dot ? (
+        {waiting > 0 ? (
+          <span className="shrink-0 rounded-md bg-warning/15 px-1.5 text-2xs font-medium whitespace-nowrap text-warning-foreground tabular-nums">
+            {gt`${{ count: waiting }} waiting`}
+          </span>
+        ) : dot ? (
           <span className={cn("size-1.5 shrink-0 rounded-full", FOLDER_DOT_CLASS_NAME[dot])}>
             <span className="sr-only">{m(FOLDER_DOT_LABEL[dot])}</span>
           </span>

@@ -988,6 +988,54 @@ describe("sidebar thread click", () => {
   });
 });
 
+describe("sidebar inbox sections", () => {
+  it("keeps the open thread under Done once read, and hides a collapsed section's rows", async () => {
+    using stack = new DisposableStack();
+    stack.defer(() => localStorage.removeItem("nv-code:sidebar:collapsed-inbox-sections"));
+    const proj = project("t3code");
+    const finished = (index: number, lastVisitedAt: string) => ({
+      ...threadShell(proj.id, index),
+      latestRun: {
+        runId: RunId.make(`run-${index}`),
+        status: "completed" as const,
+        requestedAt: "2026-01-02T00:00:00.000Z",
+        startedAt: "2026-01-02T00:00:00.000Z",
+        completedAt: "2026-01-02T00:01:00.000Z",
+        assistantMessageId: null,
+      },
+      lastVisitedAt,
+    });
+    const unread = "2026-01-02T00:00:00.000Z";
+    const asking = { ...threadShell(proj.id, 2), hasPendingApprovals: true };
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([finished(0, unread), asking]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue({
+      kind: "server",
+      threadRef: { environmentId: proj.environmentId, threadId: ThreadId.make("thread-0") },
+    });
+    const sidebar = (
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>
+    );
+    await using screen = await render(sidebar);
+    const done = screen.getByTestId("sidebar-inbox-done-toggle");
+    await expect.element(done).toHaveTextContent("Done1");
+
+    // Opening it marks it read on the server; the row stays until another thread is open.
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      finished(0, "2026-01-02T00:02:00.000Z"),
+      asking,
+    ]);
+    await screen.rerender(sidebar);
+    await expect.element(done).toHaveTextContent("Done1");
+
+    await screen.getByTestId("sidebar-inbox-needs-you-toggle").click();
+    await expect.element(screen.getByText("Thread 2")).not.toBeInTheDocument();
+    await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
+  });
+});
+
 describe("sidebar rename", () => {
   it("keeps the row while it is renamed, and ends the rename when the row leaves", async () => {
     using stack = new DisposableStack();

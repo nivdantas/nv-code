@@ -264,6 +264,9 @@ import {
   restrictBelowSidebarLabel,
   restrictCarriedRowsToScrollContent,
 } from "./Sidebar.drag";
+import { type InboxSectionId, scopeInboxItems } from "../nv/sidebar/inbox.logic";
+import { useInboxHeadings, useInboxSections } from "../nv/sidebar/InboxSections";
+import { SidebarViewSwitch } from "../nv/sidebar/SidebarViewSwitch";
 import { SidebarPointerSensor } from "./Sidebar.pointer";
 import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
@@ -431,6 +434,7 @@ function SidebarSortableContext({
   routeThreadKey,
   snoozedThreadCount,
   compactRows,
+  inboxSectionOf,
 }: Required<
   Omit<Parameters<typeof createSidebarSortingStrategy>[0], "cardHeight" | "slimHeight">
 > & {
@@ -447,6 +451,7 @@ function SidebarSortableContext({
         routeThreadKey,
         snoozedThreadCount,
         compactRows,
+        inboxSectionOf,
       })
     : IDLE_SORTING_STRATEGY;
   return (
@@ -672,8 +677,15 @@ function useSidebarThreads(input: {
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
-    partition;
+  const { pinnedThreads, workingThreads, snoozedThreads, settledThreads } = partition;
+  const inbox = useInboxSections({
+    enabled: folderGroups === null,
+    activeThreads: partition.activeThreads,
+    threads,
+    routeThreadKey: routeRowThreadKey,
+    renamingKey: renamingRow?.key ?? null,
+  });
+  const { activeThreads, foldedKeys } = inbox;
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: resolveOlderSettledScopes({
@@ -755,6 +767,8 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    activeThreads,
+    inbox,
     workingShelfEnabled,
     threads,
     searchableThreads:
@@ -797,7 +811,7 @@ function useSidebarThreads(input: {
     renderedSettledThreads,
     visibleSnoozedThreads,
     visibleWorkingThreads,
-    orderedThreadKeys: orderedThreads.map(threadShellKey),
+    orderedThreadKeys: orderedThreads.map(threadShellKey).filter((key) => !foldedKeys.has(key)),
     threadByKey: new Map(orderedThreads.map((thread) => [threadShellKey(thread), thread] as const)),
     settledThreadKeys: new Set(settledThreads.map(threadShellKey)),
     snoozedThreadKeys: new Set(snoozedThreads.map(threadShellKey)),
@@ -1170,6 +1184,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     (settings) => settings.sidebarProjectSortOrder === "manual",
   );
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
+  const hideEmptyProjects = useClientSettings((settings) => settings.nvHideEmptyProjects);
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
@@ -1568,6 +1583,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     pinnedThreads,
     draggableThreadKeys,
     activeThreads,
+    inbox,
     workingThreads,
     snoozedThreads,
     settledThreads,
@@ -1620,8 +1636,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : scopedProjectGroups
       : null,
     keepEmptyFolders: (group) =>
-      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
+      scopedProjectGroups.length > 0 || (!group.archived && (group.pinned || !hideEmptyProjects)),
   });
+  const addInboxHeadings = useInboxHeadings(inbox);
 
   const setThreadGroups = useSetThreadGroups();
   const setThreadCaptain = useSetThreadCaptain();
@@ -2771,10 +2788,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
         const outline = outlines.get(key);
         const captain = thread.captain ? { captain: true as const } : {};
-        if (!outline) return [{ kind: "thread", key, section, ...captain }];
+        // A collapsed inbox section lists no row.
+        const folded = inbox.foldedKeys.has(key);
+        if (!outline) return folded ? [] : [{ kind: "thread", key, section, ...captain }];
         const group = outline.group.id;
         return [
-          ...(outline.members[0] === thread
+          ...(outline.members[0] === thread &&
+          outline.members.some((member) => !inbox.foldedKeys.has(threadShellKey(member)))
             ? [
                 {
                   kind: "group" as const,
@@ -2884,6 +2904,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       )
       .join("\n") ?? "",
     draftIds.join("\n"),
+    // A row can change inbox section and keep its place, which still moves the headings.
+    inbox.sections?.map((section) => `${section.id}:${section.threads.length}`).join(",") ?? "",
   ].join("\0");
   const listMotionAnimate = dragState === null && sidebarListItems.length + draftIds.length > 0;
   // Cache on both fields so layout-key changes trigger the effect even when animate is unchanged.
@@ -2893,6 +2915,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     snoozedShelfExpanded,
     settledShelfExpanded,
     showEmptyState,
+    inbox.collapsed.join(","),
   ].join(":");
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
@@ -2903,9 +2926,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     previousShelfLayoutKeyRef.current = shelfLayoutKey;
     listMotionRef.current?.update(listMotionPass.animate && shelvesUnchanged);
   }, [listMotionPass, shelfLayoutKey]);
+  // NV-CODE: under the inbox headings a drag sorts within its own section (nv/sidebar).
+  const inboxSectionOfKey =
+    inbox.sectionOf === undefined
+      ? undefined
+      : (key: string): InboxSectionId | undefined => {
+          const thread = groupOutlines.get(key)?.members[0] ?? threadByKey.get(key);
+          return thread && inbox.sectionOf?.(thread);
+        };
   const handleThreadDragOver = (event: DragOverEvent) => {
     const target = event.over
-      ? resolveSidebarDropTarget(sidebarListItems, String(event.active.id), String(event.over.id))
+      ? resolveSidebarDropTarget(
+          scopeInboxItems(sidebarListItems, String(event.active.id), inboxSectionOfKey),
+          String(event.active.id),
+          String(event.over.id),
+        )
       : null;
     const targetSection = target?.section ?? null;
     const targetGroup = target?.group ?? null;
@@ -2942,8 +2977,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const dragActivationY = dragState?.activationY;
   // What dropping the dragged row on `overId` does. Null when the drop changes nothing.
   const planDrop = (activeKey: string, overId: string) => {
-    const target = resolveSidebarDropTarget(sidebarListItems, activeKey, overId);
+    const target = resolveSidebarDropTarget(
+      scopeInboxItems(sidebarListItems, activeKey, inboxSectionOfKey),
+      activeKey,
+      overId,
+    );
     if (target === null) return null;
+    // The Active order the drop is planned against: the rows the dragged one can sort among.
+    const sortedKeys =
+      inboxSectionOfKey === undefined
+        ? activeKeys
+        : activeKeys.filter(
+            (key) =>
+              !inbox.foldedKeys.has(key) && inboxSectionOfKey(key) === inboxSectionOfKey(activeKey),
+          );
     const outline = groupOutlines.get(activeKey);
     const listed = outline?.section ?? sectionByThreadKey.get(activeKey);
     // Between folders, only a drag within Pinned changes the list.
@@ -2952,7 +2999,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (outline) {
       const pinned = target.section === "pinned";
       const order = pinned ? target.pinnedOrder : target.activeOrder;
-      const current = pinned ? pinnedKeys : activeKeys;
+      const current = pinned ? pinnedKeys : sortedKeys;
       if (order.every((key, index) => key === current[index])) return null;
       // Unpinned members of a pinned group follow its pinned members and hold no place of their own.
       const members = outline.members.filter((member) => !pinned || member.pinnedAt != null);
@@ -2995,7 +3042,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       pinnedOrder: pinnedKeys,
       pinnedKeysById,
       reorderableKeys,
-      activeOrder: activeKeys,
+      activeOrder: sortedKeys,
       activeKeysById,
     });
     // A pin with no key goes to the top of Pinned, and the thread's group would go with it.
@@ -3020,7 +3067,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       // No plan also means the order could not be written. Only a drop that keeps the order and
       // leaves the group's first place alone can change the group with no key write.
       const order = target.section === "pinned" ? target.pinnedOrder : target.activeOrder;
-      const current = target.section === "pinned" ? pinnedKeys : activeKeys;
+      const current = target.section === "pinned" ? pinnedKeys : sortedKeys;
       if (
         group === undefined ||
         target.section !== source ||
@@ -3068,6 +3115,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       )
     )
       return;
+    // A drop sorts one inbox section, but the held order must still name every Active thread.
+    const activeDropOrder = [
+      ...target.activeOrder,
+      ...activeKeys.filter((key) => !target.activeOrder.includes(key)),
+    ];
     const drop = {
       key: activeKey,
       sourceSection: planned.source,
@@ -3080,11 +3132,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       order:
         plan.kind === "settle"
           ? null
-          : plan.kind !== "none"
-            ? plan.order
-            : target.section === "pinned"
-              ? target.pinnedOrder
-              : target.activeOrder,
+          : target.section === "active"
+            ? activeDropOrder
+            : plan.kind !== "none"
+              ? plan.order
+              : target.pinnedOrder,
       // Stored keys, not sort keys: an unpinned row gaining its implied key is not a foreign write.
       keysAtDrop:
         target.section === "active"
@@ -4170,6 +4222,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               searchHighlight={searchHighlight}
               onClearSearch={clearThreadSearch}
             />
+            {projects.length > 0 && showThreadList ? <SidebarViewSwitch /> : null}
             {scopedProjectGroups.length > 0 && !showEmptyState ? (
               <div className="mt-1 flex px-2">
                 <SharedTooltipTrigger
@@ -4357,6 +4410,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 routeThreadKey={routeRowThreadKey}
                 snoozedThreadCount={snoozedThreads.length}
                 compactRows={compactInboxRows}
+                inboxSectionOf={inboxSectionOfKey}
               >
                 <ul
                   ref={attachTreeRef}
@@ -4445,7 +4499,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             folderRow ??
                             (section === "working" || section === "snoozed" || section === "settled"
                               ? `shelf:${section}`
-                              : undefined)
+                              : section === "active" && inbox.sectionByKey.has(threadKey)
+                                ? `shelf:inbox-${inbox.sectionByKey.get(threadKey)}`
+                                : undefined)
                           }
                           variantAction={
                             section === "snoozed"
@@ -4541,7 +4597,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         onFileDropDraft={handleFileDrop}
                       />,
                     ];
+                    const inboxHeadings = addInboxHeadings();
                     for (const item of sidebarListItems) {
+                      if (item.kind !== "marker" && item.section === "active") {
+                        const first = groupOutlines.get(item.key)?.members[0];
+                        inboxHeadings.before(items, first ? threadShellKey(first) : item.key);
+                      } else if (item.kind === "marker" && item.marker.endsWith("-header")) {
+                        // Collapsed sections at the end list no row to put their heading before.
+                        if (item.marker !== "pinned-header") inboxHeadings.rest(items);
+                      }
                       if (item.kind === "group") {
                         const outline = groupOutlines.get(item.key);
                         if (!outline) continue;
