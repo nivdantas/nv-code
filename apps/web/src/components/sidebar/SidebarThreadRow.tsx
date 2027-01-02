@@ -1607,6 +1607,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className={cn(
         "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
         sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
+        // NV-CODE: a nested row is narrower, so its title gives way before the time is cut off.
+        props.subchat && "min-w-0",
         // A wrapped title keeps one weight: a heavier selected one can take a second line.
         shouldRecede || titleWraps ? "font-normal" : "font-medium",
         isRegeneratingTitle
