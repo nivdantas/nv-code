@@ -2,9 +2,11 @@
 
 ## Start a thread
 
-Choose **New thread** and a project. On web or desktop, Shift-click to use the current project. Mobile reuses the last project unless you turn off **Settings → General → Use last project**.
+Choose **New thread** and a project. On web or desktop, Shift-click to use the current project. On NV-CODE, selecting the project name above a chat also lists the projects to start one in. Mobile reuses the last project unless you turn off **Settings → General → Use last project**.
 
 Threads in one checkout share files and a branch. Choose **New worktree** for isolation, or **New thread in this worktree** in the branch toolbar to share one. On web and desktop, Shift-click several models in a new Git thread to give each the same prompt in its own worktree.
+
+On NV-CODE for web and desktop, a thread follows its agent: when the agent makes one worktree with `git worktree add`, the branch toolbar shows it at once, and the thread moves there when the turn and its background commands end. Pick another branch to go back, and it stays there. An agent that makes several worktrees in one turn moves nothing.
 
 Press `Cmd/Ctrl+Enter` to send and open another draft or, from an idle thread, advance to the next thread. Add Shift if that's already your send shortcut.
 
@@ -23,6 +25,8 @@ For a missing workspace, restore it and choose **Check again**, **Choose folder*
 - Search by title, branch, PR, project or message with `Cmd/Ctrl+K` or mobile thread search. Quote an exact phrase. Missing results? On web or desktop check **Projects → All environments** beside Search. Drag the left window edge to restore a hidden sidebar.
 - **Copy reference** prefers the PR. Use **Copy link** (**Copy thread** on mobile) for the conversation or **Copy other → Thread ID** for scripts.
 - Pin or drag threads to reorder them. On mobile use **Arrange threads**. **Settings → General → Working section** moves busy threads out of Active until they finish or need you. **Boring sidebar (group by project)** disables this and manual thread ordering.
+- On NV-CODE for web and desktop, switch between **Inbox** and **Projects** under the sidebar search. Inbox sorts Active threads under **Needs you**, **Done** and **Already read**, and the open thread stays where it is until you leave it. A drag reorders within one of these. Projects groups threads by project, and a closed folder counts its threads waiting for you. **Settings → Appearance → Hide empty projects** leaves out folders with no open threads.
+- A thread that an agent started from another thread is listed under it. Select the arrow on the parent, or press `Left` and `Right`, to close and open its threads. A closed parent says how many it holds and whether one needs you.
 - Enable **Settings → Labs → Thread groups** on each machine. From the thread menu choose **Add to group**, **Move to group** or **Remove from group** (long-press → **More** on mobile). Use the group menu to start a thread, edit or ungroup. Reopen a settled member to find a fully settled group. Joining an entirely snoozed group can snooze the new member too.
 
 ## Settle, snooze, and archive
@@ -31,7 +35,7 @@ Use the thread menu. On web and desktop, `mod+z` undoes a change while the notic
 
 - **Snooze** until a preset time, **Custom…** or **Indefinitely**. Work continues. Input requests, errors and messages can wake it early. Expand **Snoozed** in the sidebar and choose **Wake thread**. Edit presets in **Settings → Threads → Snooze options**.
 - **Settle** keeps the thread searchable. Reopen from **Settled** or send a message. Idle terminals close and [settle actions](./t3-json.md) can run. Check [worktree cleanup](./project-settings.md#storage-cleanup) before leaving uncommitted work. On NV-CODE for web and desktop, **Archive all** on the **Settled** header archives the settled threads the sidebar has loaded. It asks first and says how many older ones stay.
-- **Archive** removes it from search and blocks messages, including scheduled tasks. Restore in **Settings → Archive**.
+- **Archive** removes it from search and blocks messages, including scheduled tasks. Restore in **Settings → Archive**. On NV-CODE for web and desktop, `mod+shift+backspace` archives the open thread.
 
 On web and desktop, drag from **Settle**, **Un-settle** or **Wake** across several rows. Press `Esc` to cancel.
 
@@ -52,7 +56,7 @@ Choose **Resume** in an empty composer after reset. If the provider gives a rese
 
 ## Thread details (web and desktop)
 
-The thread details card shows **Usage** and **Context** unless you hide them. The ring beside **Context** fills as the window does. Select a provider or **Machine** row to see its details.
+The thread details card shows **Usage** and **Context** unless you hide them. The ring beside **Context** is full when the conversation is about to be compacted, or at the model's limit if it never is. Select a provider or **Machine** row to see its details.
 
 Right-panel tabs close from the right edge; when a pane has no tabs left, the add button hides until you open something again.
 

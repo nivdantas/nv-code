@@ -1,6 +1,6 @@
 # Voice input
 
-Press the microphone or `mod+shift+d` on web or desktop. **Stop** lets you review the draft. **Send** finishes and submits immediately. Escape discards. Browser recording needs HTTPS or localhost. Use desktop for remote HTTP hosts.
+Press the microphone or `mod+shift+d` on web or desktop. On NV-CODE for Mac, tap the right `Cmd` key on its own to start and stop once dictation is set up. **Stop** lets you review the draft. **Send** finishes and submits immediately. Escape discards. Browser recording needs HTTPS or localhost. Use desktop for remote HTTP hosts.
 
 ## Choose where audio goes
 
