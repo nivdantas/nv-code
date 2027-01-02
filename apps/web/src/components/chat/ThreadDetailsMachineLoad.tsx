@@ -191,6 +191,22 @@ export function ThreadDetailsMachineLoad({
     snapshot.totalMemoryBytes > 0 ? percentOf(usedMemory / snapshot.totalMemoryBytes) : null;
   const cpuLabel = gt({ context: "machine load row label" })`CPU`;
   const cpuFill = snapshot.cpuUtilization === null ? null : percentOf(snapshot.cpuUtilization);
+  const memoryLabel = gt({ context: "machine load row label" })`Memory`;
+  const diskLabel = gt({ context: "machine load row label" })`Disk`;
+  const ioLabel = gt({ context: "machine load row label" })`Disk I/O`;
+  const memoryTone = toneOf(pressure?.memory);
+  const diskTone = toneOf(pressure?.disk);
+  const gauges = [
+    { label: cpuLabel, fill: cpuFill, tone: cpuTone },
+    { label: memoryLabel, fill: memoryFill, tone: memoryTone },
+    { label: diskLabel, fill: storage?.primary.usedPercent ?? null, tone: diskTone },
+    { label: ioLabel, fill: null, tone: ioTone },
+  ];
+  // Collapsed, the row names whatever is in trouble, or the CPU while nothing is.
+  const summary =
+    gauges.find(({ tone }) => tone === "error") ??
+    gauges.find(({ tone }) => tone === "warning") ??
+    gauges[0]!;
   return (
     <ThreadDetailsSection
       headingId="thread-details-machine-load-heading"
@@ -203,19 +219,24 @@ export function ThreadDetailsMachineLoad({
           <CpuIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
           <span className="flex min-w-0 items-baseline gap-1.5">
             <span className="truncate">{gt`Machine`}</span>
-            <span className="truncate text-xs font-normal text-muted-foreground group-aria-expanded/load:hidden">
-              {cpuLabel}
+            <span
+              className={cn(
+                "truncate text-xs font-normal group-aria-expanded/load:hidden",
+                summary.tone === null ? "text-muted-foreground" : limitValueColor(summary.tone),
+              )}
+            >
+              {summary.label}
             </span>
           </span>
           <span className="ms-auto flex shrink-0 items-center gap-2">
-            {cpuFill === null ? null : (
+            {summary.fill === null ? null : (
               <span
                 className={cn(
                   "text-xs tabular-nums group-aria-expanded/load:hidden",
-                  limitValueColor(cpuTone),
+                  limitValueColor(summary.tone),
                 )}
               >
-                {cpuFill}%
+                {summary.fill}%
               </span>
             )}
             <ChevronDownIcon
@@ -256,9 +277,9 @@ export function ThreadDetailsMachineLoad({
             />
             <UsageRow
               stacked
-              label={gt({ context: "machine load row label" })`Memory`}
+              label={memoryLabel}
               fill={memoryFill}
-              tone={toneOf(pressure?.memory)}
+              tone={memoryTone}
               muted
               value={`${formatBytes(usedMemory)} / ${formatBytes(snapshot.totalMemoryBytes)}`}
               tooltip={
@@ -272,9 +293,9 @@ export function ThreadDetailsMachineLoad({
             {storage !== null ? (
               <UsageRow
                 stacked
-                label={gt({ context: "machine load row label" })`Disk`}
+                label={diskLabel}
                 fill={storage.primary.usedPercent}
-                tone={toneOf(pressure?.disk)}
+                tone={diskTone}
                 muted
                 value={`${formatBytes(storage.primary.usedBytes)} / ${formatBytes(storage.primary.totalBytes)}`}
                 ariaValue={gt`${{ used: formatBytes(storage.primary.usedBytes) }} of ${{ total: formatBytes(storage.primary.totalBytes) }} used, ${{ free: formatBytes(storage.primary.freeBytes) }} free`}
@@ -290,7 +311,7 @@ export function ThreadDetailsMachineLoad({
             {ioTone !== null ? (
               <UsageRow
                 stacked
-                label={gt({ context: "machine load row label" })`Disk I/O`}
+                label={ioLabel}
                 fill={null}
                 tone={ioTone}
                 value={

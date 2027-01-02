@@ -43,21 +43,13 @@ export type ThreadDetailsItemId = (typeof THREAD_DETAILS_ITEMS)[number]["id"];
 export type ThreadDetailsVisibility = Readonly<Record<ThreadDetailsItemId, boolean>>;
 
 type ThreadDetailsItem = (typeof THREAD_DETAILS_ITEMS)[number];
-type ThreadDetailsItemSettings = Pick<
-  ClientSettings,
-  "threadDetailsItems" | "threadDetailsUsageEnabled"
->;
+// NV-CODE shows Usage and Context by default, so the retired Labs flag for them is not read.
+type ThreadDetailsItemSettings = Pick<ClientSettings, "threadDetailsItems">;
 
 // Items split out of an older one start as that one was set, until changed here.
 const SPLIT_FROM = { repositories: "gitActions", workspace: "environment" } as const;
 
-// People who never changed the details items see Usage and Context. A saved map keeps the
-// retired Labs flag as the default for those two, so a customised card does not grow new rows.
 function defaultVisible(item: ThreadDetailsItem, settings: ThreadDetailsItemSettings) {
-  if (item.id === "usage" || item.id === "context") {
-    if (Object.keys(settings.threadDetailsItems).length === 0) return true;
-    return settings.threadDetailsUsageEnabled;
-  }
   if (item.id === "repositories" || item.id === "workspace")
     return settings.threadDetailsItems[SPLIT_FROM[item.id]] ?? true;
   return item.defaultVisible;
@@ -158,7 +150,6 @@ export function isDefaultThreadDetailsOrder(order: ReadonlyArray<ThreadDetailsBl
   return order.join() === DEFAULT_BLOCK_ORDER.join();
 }
 
-/** Clears saved item choices so Usage and Context follow the current default. */
 export const RESET_THREAD_DETAILS_ITEMS = {
   threadDetailsItems: {},
   threadDetailsOrder: [],

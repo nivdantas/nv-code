@@ -77,9 +77,11 @@ export function ThreadDetailsBlocks(props: {
     setHiddenWhileDragging(new Set());
     setDragged(null);
     if (event.over === null || event.active.id === event.over.id) return;
+    // A section sits where its first block is, so hidden blocks must not decide that here.
+    const shown = sections.flatMap((section) => section.blocks.map((block) => block.id));
     updateClientSettings({
       threadDetailsOrder: moveDetailsBlock(
-        props.order,
+        [...shown, ...props.order.filter((id) => !shown.includes(id))],
         event.active.id as ThreadDetailsBlockId,
         event.over.id as ThreadDetailsBlockId,
       ),
@@ -167,7 +169,11 @@ export function ThreadDetailsBlocks(props: {
                 {title === null ? (
                   rows
                 ) : (
-                  <ThreadDetailsSection headingId={`thread-details-${id}-heading`} title={m(title)}>
+                  // Blocks inside have headings of their own, one of them also called Usage.
+                  <ThreadDetailsSection
+                    headingId={`thread-details-group-${id}-heading`}
+                    title={m(title)}
+                  >
                     <div className="flex flex-col">{rows}</div>
                   </ThreadDetailsSection>
                 )}

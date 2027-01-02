@@ -7,7 +7,6 @@ export function ThreadDetailsSection({
   title,
   actions,
   nested = false,
-  separated: _separated = true,
   showHeading = true,
   children,
   ...props
@@ -17,7 +16,6 @@ export function ThreadDetailsSection({
   actions?: ReactNode;
   /** Already inside a titled section, so this one draws no frame of its own. */
   nested?: boolean;
-  separated?: boolean;
   showHeading?: boolean;
 }) {
   return (
@@ -30,12 +28,13 @@ export function ThreadDetailsSection({
       // collapses. Nested sections skip the outer frame so the card stays one surface.
       className={cn(
         "has-[>div:last-child:empty]:hidden has-[>div:last-child>div:only-child:empty]:hidden",
-        nested ? "px-0 py-0" : "mx-1.5 mb-1.5 rounded-xl bg-foreground/[0.035] p-1",
+        !nested && "mx-2 mb-2",
       )}
     >
       <div
         className={cn(
-          "flex min-h-7 min-w-0 items-center justify-between gap-2 px-2.5",
+          // Lines the title up with the icons of the rows under it.
+          "flex min-h-8 min-w-0 items-center justify-between gap-2 ps-3.25 pe-2",
           !showHeading && "hidden",
         )}
       >
@@ -49,7 +48,7 @@ export function ThreadDetailsSection({
       </div>
       <div
         className={
-          nested ? undefined : "rounded-lg bg-foreground/[0.05] p-0.5 [&_.rounded-lg]:rounded-md"
+          nested ? undefined : "rounded-lg bg-foreground/[0.04] p-0.5 [&_.rounded-lg]:rounded-md"
         }
       >
         {children}

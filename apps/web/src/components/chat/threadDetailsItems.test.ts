@@ -9,52 +9,37 @@ import {
 } from "./threadDetailsItems";
 
 describe("thread details items", () => {
-  it("shows Usage and Context when the details items were never changed", () => {
+  it("shows Usage and Context by default and keeps every other item where it was", () => {
     const visibility = resolveThreadDetailsVisibility({
-      threadDetailsItems: {},
-      threadDetailsUsageEnabled: false,
+      threadDetailsItems: { context: false, retired: false, gitActions: false },
     });
-    expect(visibility.usage).toBe(true);
-    expect(visibility.context).toBe(true);
-    expect(visibility.machineLoad).toBe(false);
-  });
-
-  it.each([
-    {
-      legacy: true,
-      items: { usage: false },
-      usage: false,
-      context: true,
-      repositories: true,
-    },
-    {
-      legacy: false,
-      items: { usage: true, retired: false, gitActions: false },
+    expect(visibility).toMatchObject({
       usage: true,
       context: false,
+      machineLoad: false,
+      servers: true,
+      gitActions: false,
+      branch: true,
+      changes: true,
+      // It was split from Git actions, so it starts as that was set.
       repositories: false,
-    },
-  ])(
-    "keeps a customised card's Usage and Context from overrides and the retired Labs flag: %o",
-    (row) => {
-      const visibility = resolveThreadDetailsVisibility({
-        threadDetailsItems: row.items,
-        threadDetailsUsageEnabled: row.legacy,
-      });
-      expect(visibility.usage).toBe(row.usage);
-      expect(visibility.context).toBe(row.context);
-      expect(visibility.servers).toBe(true);
-      expect(visibility.gitActions).toBe(false);
-      expect(visibility.branch).toBe(true);
-      expect(visibility.changes).toBe(true);
-      expect(visibility.repositories).toBe(row.repositories);
-    },
-  );
+    });
+  });
+
+  it("hides one item without touching the others, and shows it again", () => {
+    const usage = THREAD_DETAILS_ITEMS.find((item) => item.id === "usage")!;
+    const hidden = setThreadDetailsItem({ threadDetailsItems: {} }, usage, false);
+    expect(resolveThreadDetailsVisibility({ threadDetailsItems: hidden })).toMatchObject({
+      usage: false,
+      context: true,
+    });
+    expect(setThreadDetailsItem({ threadDetailsItems: hidden }, usage, true)).toEqual({});
+  });
 
   it.each([{}, { gitActions: false }, { gitActions: true, repositories: false }])(
     "keeps Repositories where it was when Git actions changes: %o",
     (items) => {
-      const settings = { threadDetailsItems: items, threadDetailsUsageEnabled: false };
+      const settings = { threadDetailsItems: items };
       const before = resolveThreadDetailsVisibility(settings);
       const gitActions = THREAD_DETAILS_ITEMS.find((item) => item.id === "gitActions")!;
       const after = resolveThreadDetailsVisibility({
