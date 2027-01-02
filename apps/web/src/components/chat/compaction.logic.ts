@@ -13,9 +13,7 @@ function providerSupportsManualCompaction(
   return provider?.snapshot.slashCommands.some((command) => command.name === "compact") ?? false;
 }
 
-const COMPACTION_RESERVE_TOKENS = 33_000;
-
-/** Conversation limit before auto-compaction when that kicks in below the model window. */
+/** NV-CODE: how far the conversation can grow before it is compacted, or the model's own limit. */
 export function effectiveContextWindow(
   maxTokens: number | null,
   autoCompactThreshold: number | null,
@@ -23,7 +21,7 @@ export function effectiveContextWindow(
   if (maxTokens === null || autoCompactThreshold === null || autoCompactThreshold <= 0) {
     return maxTokens;
   }
-  return Math.min(maxTokens, autoCompactThreshold + COMPACTION_RESERVE_TOKENS);
+  return Math.min(maxTokens, autoCompactThreshold);
 }
 
 export function hasAvailableCompactionProvider(input: {

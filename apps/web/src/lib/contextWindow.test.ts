@@ -211,9 +211,9 @@ describe("formatContextWindowTokens", () => {
 });
 
 describe("effectiveContextWindow", () => {
-  it("caps the limit at compaction threshold plus reserve", () => {
-    expect(effectiveContextWindow(1_000_000, 367_000)).toBe(400_000);
-    expect(effectiveContextWindow(200_000, 180_000)).toBe(200_000);
+  it("stops at the size where the conversation is compacted", () => {
+    expect(effectiveContextWindow(1_000_000, 367_000)).toBe(367_000);
+    expect(effectiveContextWindow(200_000, 400_000)).toBe(200_000);
     expect(effectiveContextWindow(1_000_000, null)).toBe(1_000_000);
     expect(effectiveContextWindow(null, 367_000)).toBeNull();
   });

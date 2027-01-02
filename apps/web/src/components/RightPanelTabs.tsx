@@ -1301,7 +1301,7 @@ function RightPanelTab(
       ref={setNodeRef}
       style={{ transform: translation, transition }}
       className={cn(
-        "cursor-pointer group/tab relative isolate flex h-6 max-w-36 items-center gap-2 rounded-md px-1.5 text-xs",
+        "cursor-pointer group/tab relative isolate flex h-6 max-w-36 items-center gap-1 rounded-md px-1.5 text-xs",
         props.ownsDesktopTitleBar && "[-webkit-app-region:no-drag]",
         props.active ? "min-w-24" : "min-w-16",
         props.active

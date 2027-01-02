@@ -337,17 +337,7 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
     maxTokens !== null
       ? Math.round(Math.max(0, Math.min(100, (usage.usedTokens / maxTokens) * 100)))
       : null;
-  const compactsBelowModelMax =
-    modelMaxTokens !== null &&
-    maxTokens !== null &&
-    threshold !== null &&
-    threshold > 0 &&
-    maxTokens < modelMaxTokens;
   const { inputTokens = null, cachedInputTokens = null, outputTokens = null } = usage;
-  const tick =
-    maxTokens !== null && threshold !== null && threshold > 0 && threshold < maxTokens
-      ? (threshold / maxTokens) * 100
-      : null;
   const gt = useGT();
   const m = useMessages();
   const locale = useFormattingLocale();
@@ -390,13 +380,10 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
           gauge
           fill={used}
           tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
-          tick={tick}
           muted
           value={
             maxTokens !== null
-              ? compactsBelowModelMax
-                ? `${usedTokens} / ${formatContextWindowTokens(maxTokens, locale)} before compacting`
-                : `${usedTokens} / ${formatContextWindowTokens(maxTokens, locale)}`
+              ? `${usedTokens} / ${formatContextWindowTokens(maxTokens, locale)}`
               : usedTokens
           }
           ariaValue={used !== null ? gt`${{ used }}% used` : gt`${{ usedTokens }} tokens used`}
