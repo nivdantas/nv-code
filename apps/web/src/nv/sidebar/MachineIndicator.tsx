@@ -3,7 +3,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { useGT, useMessages } from "gt-react";
 import { ChevronRightIcon, CloudIcon } from "lucide-react";
-import type { CSSProperties, SVGProps } from "react";
+import type { CSSProperties } from "react";
 
 import { EnvironmentMachineIcon } from "../../components/EnvironmentMachineIcon";
 import {
@@ -41,15 +41,6 @@ function presetColorStyle(preset: MachineColorPreset): CSSProperties {
     "--nv-machine-light": preset.light,
     "--nv-machine-dark": preset.dark,
   } as CSSProperties;
-}
-
-/** Filled cloud icon for remote machines so the color reads clearly at 14px. */
-export function CloudFilledIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
-      <path d="M17.5 20H9A8 8 0 1 1 16.4 9h1.1a5.5 5.5 0 1 1 0 11Z" />
-    </svg>
-  );
 }
 
 function ColorSwatch({ preset }: { readonly preset: MachineColorPreset }) {
@@ -97,7 +88,7 @@ export function RowMachineIcon(props: {
           className="size-3.5 shrink-0"
         />
       ) : (
-        <CloudFilledIcon aria-hidden className="size-3.5 shrink-0" />
+        <CloudIcon aria-hidden className="size-3.5 shrink-0 fill-current" />
       )}
     </SharedTooltipTrigger>
   );

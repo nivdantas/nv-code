@@ -22,11 +22,7 @@ import {
   type ShortcutMatchContext,
 } from "./keybindings";
 
-export {
-  detectComposerTrigger,
-  type ComposerTrigger,
-  type ComposerTriggerKind,
-} from "@t3tools/shared/composerTrigger";
+export { type ComposerTrigger, type ComposerTriggerKind } from "@t3tools/shared/composerTrigger";
 
 /** `/` already lists skills, so `$` stays plain text and does not open a menu. */
 export function withoutDollarMenu(

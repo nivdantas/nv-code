@@ -16,7 +16,7 @@ export interface RightCommandSpeechLike {
   readonly setup?: { readonly open: boolean; readonly downloading?: boolean } | undefined;
 }
 
-export const isRightCommandDictationAvailable = (): boolean => isMacPlatform(navigator.platform);
+const isRightCommandDictationAvailable = (): boolean => isMacPlatform(navigator.platform);
 
 export const isStandaloneRightCommandDown = (event: KeyboardEvent): boolean =>
   isRightCommandDictationAvailable() &&
