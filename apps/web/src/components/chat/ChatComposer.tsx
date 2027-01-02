@@ -1709,7 +1709,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         ? selectedProviderSkills.filter(providerSkillHasFile)
         : selectedProviderSkills,
     selectedProviderSlashCommands,
-    showSkillsInSlashMenu: settings.showSkillsInSlashMenu,
+    // Web/desktop always list skills under `/`; the stored setting is mobile-only.
+    showSkillsInSlashMenu: true,
     workspaceSkillsScanning,
     questionAttachmentTarget,
     modelMentions: { instanceEntries: providerInstanceEntries, modelOptionsByInstance },

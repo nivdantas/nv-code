@@ -1073,12 +1073,6 @@ const SETTINGS_ROWS = [
     ],
   },
   {
-    id: "skills-in-slash-menu",
-    title: msg("Show skills in slash menu"),
-    to: "/settings/chat",
-    searchTerms: [msg("command menu dollar $ slash /")],
-  },
-  {
     id: "composer-rich-text",
     title: msg("Rich text composer"),
     to: "/settings/chat",
@@ -1936,12 +1930,7 @@ const SETTINGS_SUBSECTIONS = {
   display: { title: msg("Display"), rows: ["usage-limits-show-used", "language", "time-format"] },
   composer: {
     title: msg("Composer"),
-    rows: [
-      "composer-rich-text",
-      "send-shortcut",
-      "resize-image-attachments",
-      "skills-in-slash-menu",
-    ],
+    rows: ["composer-rich-text", "send-shortcut", "resize-image-attachments"],
   },
   "file-links": { title: msg("File links"), rows: ["file-link-open-target"] },
   activity: { title: msg("Activity"), rows: ["tool-call-visibility"] },
