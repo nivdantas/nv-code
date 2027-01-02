@@ -543,7 +543,7 @@ function applyContextChipVariables(root: HTMLElement, colors: ThemeColors): void
   }
 }
 
-export function isReservedThemeId(themeId: string): boolean {
+function isReservedThemeId(themeId: string): boolean {
   return isSharedReservedThemeId(themeId) || NV_BUILT_IN_THEME_IDS.has(themeId);
 }
 

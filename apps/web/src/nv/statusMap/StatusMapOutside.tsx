@@ -170,7 +170,7 @@ export function OutsideText({ item }: { readonly item: StatusMapOutsideItem }) {
   }
 }
 
-export function isOutsideError(item: StatusMapOutsideItem): boolean {
+function isOutsideError(item: StatusMapOutsideItem): boolean {
   return (
     item.kind === "runFailed" ||
     item.kind === "subagentFailed" ||
