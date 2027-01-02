@@ -72,7 +72,9 @@ export function ArchiveSettled({
             event.stopPropagation();
             void archiveAll();
           }}
-          className="absolute inset-y-1 end-12"
+          className="absolute inset-y-1"
+          // Clears the chevron and the count, however many digits it has.
+          style={{ insetInlineEnd: `${2.25 + String(total).length * 0.5}rem` }}
         />
       }
     >

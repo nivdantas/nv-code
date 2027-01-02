@@ -49,7 +49,7 @@
 }
 
 /* Thread titles in a folder start at the same 36px as inbox titles. */
-[data-thread-item] [data-sidebar-row][data-in-folder] {
+[data-thread-item] [data-sidebar-row][data-in-folder]:not([data-testid="sidebar-row-outline"]) {
   padding-inline-start: 36px;
 }
 

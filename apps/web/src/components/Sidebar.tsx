@@ -4374,6 +4374,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           thread={thread}
                           variant={rowVariant}
+                          compact={compactInboxRows}
                           lastInGroup={
                             outline?.collapsed === true || outline?.members.at(-1) === thread
                           }

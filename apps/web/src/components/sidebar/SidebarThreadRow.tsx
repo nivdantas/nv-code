@@ -952,6 +952,8 @@ type SidebarThreadRowProps = {
   // "folder-multiline" adds the card's top and bottom line items under it.
   // "outline" is a row under a thread group.
   variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
+  /** NV-CODE: outline rows keep to one line. */
+  compact?: boolean | undefined;
   /** Outline rows: the last row ends the group's connector line. */
   lastInGroup?: boolean | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
@@ -1241,7 +1243,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         });
   // One-line rows have no room for it; their hover card has the status.
   const captainLine =
-    isCaptainCard || (isCaptain && (variant === "folder-multiline" || variant === "outline"))
+    isCaptainCard ||
+    (isCaptain &&
+      (variant === "folder-multiline" || (variant === "outline" && props.compact !== true)))
       ? captainRowLine(thread, captainNeeds, messages)
       : null;
   const captainThreads = isCaptain ? captainCounts(thread, captainNeeds) : null;
@@ -2076,8 +2080,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
 
   if (variant !== "card") {
     const outline = variant === "outline";
-    const multiline = variant === "folder-multiline" || outline;
-    const inFolder = variant === "folder" || multiline;
+    const compactOutline = outline && props.compact === true;
+    const multiline = variant === "folder-multiline" || (outline && !compactOutline);
+    const inFolder = variant === "folder" || multiline || outline;
     // Outside folders, compact rows put threads still in play on one line too.
     const inboxRow =
       variant === "slim" && props.section !== "settled" && props.section !== "snoozed";
@@ -2141,7 +2146,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               <span className="absolute inset-y-0 start-0 border-s border-current" />
             )}
             {/* Meets the middle of the title line at any interface font size. */}
-            <span className="absolute start-0 top-0 h-[calc(--spacing(4.5)+1px)] w-full rounded-es border-s border-b border-current" />
+            <span
+              className={cn(
+                "absolute start-0 top-0 w-full rounded-es border-s border-b border-current",
+                compactOutline ? "h-1/2" : "h-[calc(--spacing(4.5)+1px)]",
+              )}
+            />
           </span>
         ) : null}
         <ThreadHoverCardTrigger
@@ -2220,7 +2230,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {pinIndicator}
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
-            {inboxRow && shows("pullRequest") ? prBadge : null}
+            {(inboxRow || compactOutline) && shows("pullRequest") ? prBadge : null}
             {multiline || !shows("issues") ? null : issueBadge}
             {multiline || !shows("subagents") ? null : subagentsBadge}
             {isRegeneratingTitle ? (
