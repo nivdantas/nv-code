@@ -10,6 +10,7 @@ import {
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
 } from "@t3tools/contracts/chatAttachment";
 import {
+  collectInlineContextIds,
   type ComposerContextReference,
   firstLaterAttachmentPosition,
   stripInlineContextReferences,
@@ -82,7 +83,7 @@ export interface LocalFilePathFallbackEntry {
 
 /**
  * Takes files into the draft: validates and reserves slots, compresses images, inserts
- * their inline chips, folds large pastes into text attachments, and confirms removing a referenced image.
+ * their inline chips, and folds large pastes into text attachments.
  */
 export function useComposerAttachmentIntake(input: {
   /** Another command has the Paste as Text keys, so the large-paste toast must not suggest them. */
@@ -760,7 +761,13 @@ export function useComposerAttachmentIntake(input: {
         changeQuestionAttachmentPreparation(questionAttachmentTarget, -1);
       return;
     }
+    const image = composerImagesRef.current.find((candidate) => candidate.id === imageId);
+    const referenced =
+      image !== undefined &&
+      collectInlineContextIds(promptRef.current).includes(imageContextReference(image).contextId);
     removeComposerImageFromDraft(imageId);
+    // Its chip leaves the prompt too; put the caret back where the user was writing.
+    if (referenced) composerEditorRef.current?.focus();
   };
 
   const foldPastedText = (
