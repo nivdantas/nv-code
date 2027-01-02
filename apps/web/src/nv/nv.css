@@ -1,5 +1,11 @@
 @import "./profiles/profileOrb.css";
 @import "./floatingComposer/floatingComposer.css";
+@import "./sidebar/sidebar.css";
+@import "./composer/composer.css";
+@import "./images/images.css";
+@import "./motion/motion.css";
+@import "./details/details.css";
+@import "./effort/effort.css";
 
 .nv-draft-glow {
   position: absolute;
@@ -173,4 +179,71 @@
   80% {
     transform: scale(1.06, 0.92);
   }
+}
+
+/* Global typography, opaque overlay surfaces, and conversation bottom fade across all themes. */
+:is(
+  [data-slot="popover-popup"],
+  [data-slot="menu-popup"],
+  [data-slot="select-popup"],
+  [data-slot="combobox-popup"],
+  [data-slot="tooltip-popup"],
+  [data-slot="preview-card-popup"],
+  [data-composer-command-drawer]
+) {
+  --glass-opacity: 98%;
+}
+
+[data-composer-command-drawer]::before {
+  background-color: color-mix(in srgb, var(--popover) var(--glass-opacity), transparent);
+}
+
+.chat-markdown,
+[data-user-message-bubble] {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+[data-slot="sidebar-inner"] :is(.text-sm, input) {
+  font-size: 13px;
+}
+
+/* Fade scrolling conversation content cleanly above the composer overlay while keeping
+   both the optional topbar fade and the right-hand scrollbar lane intact. */
+[data-chat-canvas]:has([data-chat-composer-overlay]) .messages-timeline-scroll {
+  --nv-bottom-fade:
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgb(0 0 0 / 10%) 10%,
+      rgb(0 0 0 / 30%) 24%,
+      rgb(0 0 0 / 58%) 42%,
+      rgb(0 0 0 / 82%) 62%,
+      rgb(0 0 0 / 96%) 82%,
+      black 100%
+    ),
+    linear-gradient(
+      to bottom,
+      black calc(100% - var(--chat-composer-overlay-height, 98px) - 32px),
+      transparent calc(100% - var(--chat-composer-overlay-height, 98px) + 8px)
+    ),
+    linear-gradient(black, black);
+  -webkit-mask-image: var(--nv-bottom-fade);
+  mask-image: var(--nv-bottom-fade);
+  -webkit-mask-position: top, bottom, right;
+  mask-position: top, bottom, right;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+[data-chat-canvas]:has([data-chat-composer-overlay])
+  .messages-timeline-scroll:not(.topbar-scroll-fade) {
+  -webkit-mask-size:
+    100% 0,
+    100% 100%,
+    var(--app-scrollbar-width) 100%;
+  mask-size:
+    100% 0,
+    100% 100%,
+    var(--app-scrollbar-width) 100%;
 }

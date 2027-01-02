@@ -165,6 +165,21 @@
           if (!id.startsWith("tako-"))
             BUILT_IN_THEME_PALETTES[`tako-${id}`] = BUILT_IN_THEME_PALETTES[id];
         }
+        // NV-CODE: J3 built-in (src/nv/theme/j3Theme.ts); added after the Tako loop so no tako-j3 alias is created.
+        BUILT_IN_THEME_PALETTES.j3 = {
+          dark: {
+            background: "oklch(0.213423 0 0)",
+            foreground: "oklch(0.952131 0 0)",
+            accent: "oklch(0.719906 0.121405 251.165)",
+            chrome: "oklch(0.213423 0 0)",
+          },
+          light: {
+            background: "oklch(0.987809 0.001318 106.424)",
+            foreground: "oklch(0.239292 0 0)",
+            accent: "oklch(0.529145 0.136457 254.556)",
+            chrome: "oklch(0.987809 0.001318 106.424)",
+          },
+        };
         const BUILT_IN_THEME_MODES = Object.fromEntries(
           Object.entries(BUILT_IN_THEME_PALETTES).map(([id, palettes]) => [
             id,
@@ -180,6 +195,7 @@
           "ocean",
           "ember",
           "iris",
+          "j3",
           ...Object.keys(BUILT_IN_THEME_PALETTES).filter((id) => id.startsWith("tako-")),
           "t3-chat-dark",
           "t3-grove",
@@ -293,7 +309,7 @@
           const isThemed = isKnownTheme && themeModes !== null;
           const baseAppearance = customTheme
             ? customTheme.appearance
-            : themeId === "tako-ink"
+            : themeId === "tako-ink" || themeId === "j3"
               ? "dark"
               : "light";
           const systemMode = prefersDark ? "dark" : "light";

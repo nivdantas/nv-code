@@ -72,6 +72,7 @@ import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
+import { J3_THEME_DEFINITION, J3_THEME_ID } from "./nv/theme/j3Theme";
 import { NV_BUILT_IN_THEME_IDS, nvBuiltInThemeDefinitions } from "./nv/theme/takoInk";
 
 export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, T3_CHAT_THEME, THEME_COLOR_ROLES };
@@ -544,15 +545,22 @@ function applyContextChipVariables(root: HTMLElement, colors: ThemeColors): void
 }
 
 function isReservedThemeId(themeId: string): boolean {
-  return isSharedReservedThemeId(themeId) || NV_BUILT_IN_THEME_IDS.has(themeId);
+  return (
+    isSharedReservedThemeId(themeId) ||
+    NV_BUILT_IN_THEME_IDS.has(themeId) ||
+    themeId === J3_THEME_ID
+  );
 }
 
-// NV-CODE: Tako Ink ships as a built-in (src/nv/theme).
-export const NV_BUILT_IN_THEME_DEFINITIONS = nvBuiltInThemeDefinitions({
-  environmentThemeDefinition,
-  createVividThemeColors,
-  getStandardThemeColors,
-});
+// NV-CODE: Tako Ink and J3 ship as built-ins (src/nv/theme).
+export const NV_BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = [
+  ...nvBuiltInThemeDefinitions({
+    environmentThemeDefinition,
+    createVividThemeColors,
+    getStandardThemeColors,
+  }),
+  J3_THEME_DEFINITION,
+];
 const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = [
   ...BUILT_IN_THEMES,
   ...NV_BUILT_IN_THEME_DEFINITIONS,
