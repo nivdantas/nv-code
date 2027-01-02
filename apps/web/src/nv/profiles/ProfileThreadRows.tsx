@@ -11,7 +11,7 @@ import {
 import { type SidebarProfileSwitch, useNvStore } from "../nvStore";
 
 // The shortest row, so the rows of the first commit fill the sidebar whatever their mix is.
-const SHORTEST_ROW_PX = 36;
+const SHORTEST_ROW_PX = 32;
 const ROWS_PER_STEP = 24;
 
 const SWITCH_TIMING: KeyframeAnimationOptions = {

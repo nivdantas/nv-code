@@ -2084,9 +2084,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             "[contain-intrinsic-size:auto_--spacing(15)]",
           ][linesUnderTitle]
         : [
-            "[contain-intrinsic-size:auto_--spacing(9)]",
-            "[contain-intrinsic-size:auto_--spacing(13.5)]",
-            "[contain-intrinsic-size:auto_--spacing(18)]",
+            "[contain-intrinsic-size:auto_--spacing(8)]",
+            "[contain-intrinsic-size:auto_--spacing(12.5)]",
+            "[contain-intrinsic-size:auto_--spacing(17)]",
           ][linesUnderTitle],
     );
     // Outline rows show no time, so the hover controls take their own room instead of covering
@@ -2141,6 +2141,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               tabIndex={0}
               data-sidebar-row={threadKey}
               data-sidebar-parent={props.navigationParent}
+              data-in-folder={inFolder ? "" : undefined}
               aria-label={accessibility.label}
               aria-current={accessibility.current}
               data-testid={
@@ -2176,8 +2177,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
             {inFolder || !shows("projectIcon") ? null : (
               <span
+                data-project-icon=""
                 className={cn(
-                  "flex shrink-0 items-center transition-opacity",
+                  "flex size-4 shrink-0 items-center transition-opacity",
                   (!props.isActive || variantAction === "unsettle") &&
                     DIMMED_PROJECT_ICON_CLASS_NAME,
                 )}
@@ -2206,6 +2208,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
             {multiline || !shows("issues") ? null : issueBadge}
+            {multiline || !shows("subagents") ? null : subagentsBadge}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -2215,23 +2218,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               dragDestination
             ) : (
               <span
+                data-sidebar-trailing=""
                 className={cn(
                   "relative flex h-6 shrink-0 items-center justify-end",
-                  outline ? "-ml-2.5 *:not-empty:ml-2.5" : "ml-auto min-w-8",
+                  outline ? "-ml-2.5 *:not-empty:ml-2.5" : "ml-auto",
                   props.sweepAction !== null && "hidden",
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                 )}
               >
                 <span
+                  data-sidebar-time=""
                   className={cn(
                     "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
                     hoverControlRenders && "group-any-hover/sidebar-row:opacity-0",
-                    // Snooze and Settle are wider than the time, so they take its place instead of
-                    // covering the title. Hidden, it must not take their clicks.
                     hoverControlRenders &&
-                      ((variantAction === "settle" && showSnoozeButton) || outline) &&
                       "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0",
-                    // The open menu takes the row's hover, so it holds the label where hover put it.
                     snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                   )}
                 >
@@ -2309,10 +2310,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   <span
                     className={cn(
                       "pointer-events-none absolute inset-y-0 right-0 -mr-2 flex items-stretch self-stretch opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
-                      showSnoozeButton && "group-any-hover/sidebar-row:static",
                       controlsTakeRoom,
-                      showSnoozeButton && "has-[:focus-visible]:static",
-                      snoozeMenuOpen && "pointer-events-auto static opacity-100",
+                      snoozeMenuOpen && "pointer-events-auto opacity-100",
                     )}
                   >
                     {showSnoozeButton ? (

@@ -1281,16 +1281,9 @@ describe("sidebar thread card layout", () => {
   const RUNNING_TERMINALS = ["term-1"];
   // Heights per thread state, in the order above, including the li's py-0.5.
   it.each([
-    { name: "default", layout: {}, heights: [82, 82, 82, 82, 82] },
-    // Heights are measured back at the 16px default, so the card must scale with its contents.
-    {
-      name: "default, 20px interface font",
-      layout: {},
-      fontSize: 20,
-      heights: [82, 82, 82, 82, 82],
-    },
     {
       name: "everything on one line",
+      fontSize: 16,
       layout: {
         top: [
           "projectIcon",
@@ -1663,6 +1656,33 @@ describe("sidebar thread card layout", () => {
     }
   });
 
+  it("uses one-line inbox rows for the default layout", async () => {
+    await using _viewport = await useDesktopViewport();
+    using stack = new DisposableStack();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    const activeProject = project("web");
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([threadShell(activeProject.id, 0)]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    await using screen = await render(
+      <SidebarProvider>
+        <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+    const row = screen.container.querySelector<HTMLElement>("[data-testid=sidebar-row-slim]");
+    expect(row).not.toBeNull();
+    expect(screen.container.querySelector("[data-testid=sidebar-row-card]")).toBeNull();
+    expect(Math.round(row!.getBoundingClientRect().height)).toBe(30);
+  });
+
   it("shows the running subagents badge on a Working thread with no pending background tasks", async () => {
     await using _viewport = await useDesktopViewport();
     using stack = new DisposableStack();
@@ -1880,6 +1900,45 @@ describe("sidebar thread group rows", () => {
     await expect.poll(groupedRow).not.toBeNull();
 
     expect(groupedRow()!.querySelector('[data-slot="project-monogram"]')).toBeNull();
+  });
+});
+
+describe("sidebar compact row hover", () => {
+  it("keeps the title's x position when the row is hovered", async () => {
+    await using _viewport = await useDesktopViewport();
+    using stack = new DisposableStack();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    const activeProject = project("web");
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      makeThreadFixture({
+        environmentId: activeProject.environmentId,
+        id: ThreadId.make("hover-title"),
+        projectId: activeProject.id,
+        title: "Hover title stays put",
+      }),
+    ]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(
+      new Set([activeProject.environmentId]),
+    );
+    await using screen = await render(
+      <SidebarProvider>
+        <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+    const title = screen.getByText("Hover title stays put").element();
+    const before = title.getBoundingClientRect().x;
+    await userEvent.hover(screen.getByRole("button", { name: /Hover title stays put/ }));
+    expect(title.getBoundingClientRect().x).toBe(before);
   });
 });
 

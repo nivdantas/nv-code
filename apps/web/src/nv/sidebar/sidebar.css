@@ -1,1 +1,77 @@
-/* Sidebar visual polish — populated in Wave 2S. */
+/* Compact sidebar: 30px rows, 2px between them, 8px corners. Fine pointers only;
+   coarse pointers keep the existing 36px targets. */
+
+[data-thread-item] [data-sidebar-row],
+[data-sidebar-row^="folder:"],
+[data-testid="sidebar-draft-row"] {
+  border-radius: 8px;
+}
+
+@media (pointer: coarse) {
+  [data-thread-item] [data-sidebar-row]:not([data-testid="sidebar-row-card"]):not(.flex-col),
+  [data-testid="sidebar-draft-row"] {
+    height: 36px;
+    min-height: 36px;
+  }
+}
+
+@media (pointer: fine) {
+  [data-thread-item] [data-sidebar-row]:not([data-testid="sidebar-row-card"]):not(.flex-col),
+  [data-sidebar-row^="folder:"]:not([data-sidebar-row$=":more"]),
+  [data-testid="sidebar-draft-row"] {
+    height: 30px;
+    min-height: 30px;
+  }
+
+  li[data-thread-item]:has(
+      > [data-sidebar-row]:not([data-testid="sidebar-row-card"]):not(.flex-col)
+    ),
+  li:has(> [data-testid="sidebar-draft-row"]),
+  li[data-testid="sidebar-project-folder"] {
+    padding-block: 1px;
+  }
+
+  [data-thread-item]:has(
+    > [data-sidebar-row]:not([data-testid="sidebar-row-card"]):not(.flex-col)
+  ) {
+    contain-intrinsic-size: auto 32px;
+  }
+}
+
+[data-sidebar-row^="folder:"] {
+  gap: 10px;
+  padding-inline: 10px;
+}
+
+[data-sidebar-row^="folder:"]:not([data-sidebar-row$=":more"]) > :first-child {
+  width: 16px;
+  height: 16px;
+}
+
+/* Thread titles in a folder start at the same 36px as inbox titles. */
+[data-thread-item] [data-sidebar-row][data-in-folder] {
+  padding-inline-start: 36px;
+}
+
+[data-sidebar-row] [data-project-icon] {
+  width: 16px;
+  height: 16px;
+}
+
+/* One reserved trailing width so the time and Settle/Archive swap without moving the title. */
+[data-sidebar-row]:not([data-testid="sidebar-row-card"]) [data-sidebar-trailing] {
+  box-sizing: border-box;
+  width: 3.5rem;
+  min-width: 3.5rem;
+  max-width: 3.5rem;
+}
+
+[data-sidebar-row] [data-sidebar-trailing] > [data-sidebar-time] {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+[data-testid="sidebar-draft-row"] {
+  display: flex;
+  align-items: center;
+}
