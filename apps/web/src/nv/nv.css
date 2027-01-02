@@ -194,18 +194,21 @@
   --glass-opacity: 98%;
 }
 
-[data-composer-command-drawer]::before {
-  background-color: color-mix(in srgb, var(--popover) var(--glass-opacity), transparent);
-}
-
 .chat-markdown,
 [data-user-message-bubble] {
   font-size: 0.875rem;
   line-height: 1.5;
 }
 
-[data-slot="sidebar-inner"] :is(.text-sm, input) {
-  font-size: 13px;
+[data-slot="sidebar-inner"] .text-sm {
+  font-size: 0.8125rem;
+}
+
+/* Touch browsers zoom the page when a focused input is under 16px. */
+@media (pointer: fine) {
+  [data-slot="sidebar-inner"] input {
+    font-size: 0.8125rem;
+  }
 }
 
 /* Fade scrolling conversation content cleanly above the composer overlay while keeping

@@ -1,6 +1,5 @@
 import { secondTick, toServerClock } from "@t3tools/client-runtime/clock";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { NvTimeRange } from "@t3tools/contracts/nv/eta";
 import { useGT } from "gt-react";
 import { useSyncExternalStore } from "react";
 
@@ -8,7 +7,7 @@ import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { visibleClock } from "~/lib/visibleClock";
-import { formatTimeRange, type TimeLeft, timeLeftTexts } from "./timeLeft";
+import { type TimeLeft, timeLeftTexts } from "./timeLeft";
 
 /** How long the rest of a step list should take. Renders again only when its text changes. */
 export function TimeLeftText({
@@ -42,17 +41,5 @@ export function TimeLeftText({
     >
       {isUnderAMinute ? gt`<${{ range: left }} left` : gt`~${{ range: left }} left`}
     </SharedTooltipTrigger>
-  );
-}
-
-/** How long building a plan should take. */
-export function BuildTimeText({ time }: { readonly time: NvTimeRange }) {
-  const gt = useGT();
-  const range = formatTimeRange(time, useFormattingLocale());
-  return (
-    <span
-      data-nv-build-time=""
-      className="shrink-0 text-xs text-muted-foreground tabular-nums"
-    >{gt`~${{ range }} to build`}</span>
   );
 }

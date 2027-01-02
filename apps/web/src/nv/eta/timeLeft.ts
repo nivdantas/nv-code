@@ -180,7 +180,7 @@ export function timeLeftTexts(timeLeft: TimeLeft, nowMs: number, locale: string 
 }
 
 /** "5–15 min" in the reader's language, rounded outward and more coarsely the longer it is. */
-export function formatTimeRange(range: NvTimeRange, locale: string | undefined): string {
+function formatTimeRange(range: NvTimeRange, locale: string | undefined): string {
   const { round, format } = minutesOrHours(range.highMs > LONGEST_IN_MINUTES * MINUTE_MS, locale);
   const low = round(range.lowMs, Math.floor);
   const high = round(range.highMs, Math.ceil);

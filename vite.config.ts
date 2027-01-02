@@ -588,7 +588,6 @@ export default defineConfig({
           ...legacyMockSoupAllowlist,
           // NV-CODE legacy mock tests (kept out of upstream's JSON allowlist to avoid merge conflicts).
           "apps/web/src/nv/windowControls/windowControls.browser.test.tsx",
-          "apps/web/src/nv/screenshot/ScreenshotMode.browser.test.tsx",
           "apps/desktop/src/nv/nvWindowControls.test.ts",
           "packages/shared/src/otelEnvironment.test.ts",
           "apps/server/src/mcp/toolkits/core.test.ts",

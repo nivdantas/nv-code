@@ -871,7 +871,8 @@ describe("thread stream text-delta contract", () => {
     expect(list.kind).toBe("todo_list");
     if (list.kind === "todo_list") {
       expect(list.steps).toEqual([{ id: "1", text: "Ship it", status: "completed" }]);
-      expect(list.eta?.planSteps).toBe(3);
+      expect(list.eta?.estimates).toEqual([]);
+      expect(list.eta).not.toHaveProperty("planSteps");
     }
   });
 

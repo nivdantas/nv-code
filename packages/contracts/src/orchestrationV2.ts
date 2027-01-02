@@ -67,7 +67,7 @@ import {
   OrchestrationGetTurnDiffResult,
 } from "./checkpointDiff.ts";
 import { ModelSelection } from "./modelSelection.ts";
-import { NvStepListEta, NvTimeRange } from "./nv/eta.ts";
+import { NvStepListEta } from "./nv/eta.ts";
 import { ThreadIssueKey, ThreadIssueLink, ThreadIssueLinkSource } from "./issue.ts";
 import {
   ThreadLinkedPullRequest,
@@ -1975,8 +1975,6 @@ export const OrchestrationV2PlanArtifact = Schema.Union([
     ...OrchestrationV2PlanArtifactBaseFields,
     kind: Schema.Literal("proposed_plan"),
     markdown: Schema.String,
-    /** NV-CODE: how long building it should take. */
-    eta: Schema.optional(NvTimeRange),
   }),
   Schema.Struct({
     ...OrchestrationV2PlanArtifactBaseFields,
