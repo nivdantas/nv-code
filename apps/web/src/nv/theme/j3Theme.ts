@@ -156,6 +156,19 @@ const J3_THEME_CSS = `/* Neutral hover veil and sleek 10px scrollbar scoped to t
   border-radius: 5px;
   background-clip: padding-box;
 }
+
+/* Flat surfaces: no dithered glow behind a new chat, and plain usage cards and bars. */
+:root[data-theme-id="j3"] .nv-draft-glow {
+  display: none;
+}
+
+:root[data-theme-id="j3"] [data-nv-draft] {
+  --glass-opacity: 100%;
+}
+
+:root[data-theme-id="j3"] :is(.nv-usage-card, .nv-grain-fill) {
+  background-image: none;
+}
 `;
 
 export const J3_THEME_DEFINITION: ThemeDefinition = {
