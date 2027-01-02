@@ -77,6 +77,7 @@ import {
   encodeComposerContextFragment,
 } from "@t3tools/shared/composerContextClipboard";
 import { newMessageId, newThreadId } from "~/lib/utils";
+import { endOneMessageEffort } from "~/nv/effort/oneMessageEffort";
 import { planAdvanceToNextThread } from "../../advanceToNextThread";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { readPendingWorkspaceDefault } from "../../lib/draftWorkspaceDefaults";
@@ -846,6 +847,8 @@ export function useComposerSend(input: ComposerSendInput) {
             useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.prompt ??
               promptAtSend,
           );
+        } else {
+          endOneMessageEffort(composerDraftTarget);
         }
         return;
       }
@@ -1643,6 +1646,7 @@ export function useComposerSend(input: ComposerSendInput) {
     const messageSent = new Promise<void>((resolve) => {
       markMessageSent = resolve;
     });
+    const resumeOneMessageEffort = endOneMessageEffort(composerDraftTarget);
     clearComposerDraftContent(composerDraftTarget, { keepSavedUntil: messageSent });
     writeToEditor("");
 
@@ -1901,6 +1905,7 @@ export function useComposerSend(input: ComposerSendInput) {
         );
         clearBackgroundDraftSubmissionByRef(scopeThreadRef(environmentId, threadIdForSend));
       }
+      resumeOneMessageEffort?.();
       // Only an acknowledged send replaces its optimistic row, so a failed one leaves here.
       setOptimisticUserMessages((existing) => {
         const next = existing.filter((message) => message.id !== messageIdForSend);
