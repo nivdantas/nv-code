@@ -480,6 +480,13 @@ const SETTINGS_ROWS = [
     searchTerms: [msg("one line per thread rows cards dense spacing sidebar")],
   },
   {
+    // NV-CODE: src/nv/sidebar/HideEmptyProjectsSettingsRow.tsx.
+    id: "nv-hide-empty-projects",
+    title: msg("Hide empty projects"),
+    to: "/settings/appearance",
+    searchTerms: [msg("sidebar projects view folders without threads")],
+  },
+  {
     id: "sidebar-row-layout",
     title: msg("Sidebar thread rows"),
     to: "/settings/appearance",
