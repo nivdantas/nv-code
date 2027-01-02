@@ -160,21 +160,43 @@ describe.skipIf(!NodeFS.existsSync("/usr/bin/plutil"))("app swap", () => {
     expect(install.version()).toBe(OLD);
   });
 
-  it("changes nothing when NV-CODE was opened again after it closed", () => {
-    const install = makeInstall();
-    install.sqlite(install.database, "CREATE TABLE work(name);");
-    const closed = NodeChildProcess.spawnSync("/usr/bin/true").pid;
-    const reopened = NodeChildProcess.spawn("/bin/cat", {
-      argv0: NodePath.join(install.app, "Contents/MacOS/NV-CODE"),
-      stdio: ["pipe", "ignore", "ignore"],
+  describe("when NV-CODE was opened again after it closed", () => {
+    /** Keeps a process with the app's command line, and returns the pid of one that has ended. */
+    const reopen = (app: string) => {
+      const reopened = NodeChildProcess.spawn("/bin/cat", {
+        argv0: NodePath.join(app, "Contents/MacOS/NV-CODE"),
+        stdio: ["pipe", "ignore", "ignore"],
+      });
+      onTestFinished(() => void reopened.kill());
+      return String(NodeChildProcess.spawnSync("/usr/bin/true").pid);
+    };
+
+    it("installs nothing", () => {
+      const install = makeInstall();
+      install.sqlite(install.database, "CREATE TABLE work(name);");
+
+      install.swap(
+        { NV_MODE: "install", NV_PID: reopen(install.app) },
+        `touch "$NV_BASE/update/started"`,
+      );
+
+      expect(install.version()).toBe(OLD);
+      expect(NodeFS.readdirSync(install.backups)).toEqual([]);
+      expect(NodeFS.existsSync(install.ready)).toBe(true);
     });
-    onTestFinished(() => void reopened.kill());
 
-    install.swap({ NV_MODE: "install", NV_PID: String(closed) }, `touch "$NV_BASE/update/started"`);
+    it("does not go back", () => {
+      const install = makeInstall();
+      install.sqlite(install.database, "CREATE TABLE work(name);");
+      install.swap({ NV_MODE: "install" }, `touch "$NV_BASE/update/started"`);
+      const [backup = "missing"] = NodeFS.readdirSync(install.backups);
+      install.sqlite(install.database, "INSERT INTO work VALUES('since');");
 
-    expect(install.version()).toBe(OLD);
-    expect(NodeFS.readdirSync(install.backups)).toEqual([]);
-    expect(NodeFS.existsSync(install.ready)).toBe(true);
+      install.swap({ NV_MODE: "back", NV_BACKUP: backup, NV_PID: reopen(install.app) }, "exit 0");
+
+      expect(install.version()).toBe(NEW);
+      expect(install.sqlite(install.database, "SELECT name FROM work;")).toBe("since");
+    });
   });
 
   it("changes nothing when the database cannot be saved", () => {

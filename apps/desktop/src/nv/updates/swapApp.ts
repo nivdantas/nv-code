@@ -89,6 +89,7 @@ go_back() {
   replaced="$NV_BASE/update/replaced.app"
   [ -n "$from" ] || give_up "the previous app is gone; nothing changed"
   [ -d "$1" ] || give_up "the saved database is gone; nothing changed"
+  ! reopened || give_up "NV-CODE was opened again; nothing changed"
   # The data goes first: a newer app upgrades old data again, but an old app refuses newer data.
   restore_data "$1" "$NV_BASE/backups/update-$(date +%Y%m%d-%H%M%S)-$to" ||
     give_up "could not restore the saved database"
@@ -123,11 +124,6 @@ while app_runs && ! reopened && [ "$waited" -lt 15 ]; do
   sleep 1
   waited=$((waited + 1))
 done
-# It would keep running the version that moves away, with the data of the one that takes its place.
-if reopened; then
-  log "NV-CODE was opened again; nothing changed"
-  exit 1
-fi
 take_lock
 
 if [ "$NV_MODE" = back ]; then
@@ -143,6 +139,11 @@ backup="update-$(date +%Y%m%d-%H%M%S)-$from"
 if ! save_data "$NV_BASE/backups/$backup"; then
   rm -rf "$NV_BASE/backups/$backup"
   give_up "could not save the database; nothing changed"
+fi
+# An open app would keep running from the folder it moves to, beside the version that replaced it.
+if reopened; then
+  rm -rf "$NV_BASE/backups/$backup"
+  give_up "NV-CODE was opened again; nothing changed"
 fi
 rm -rf "$previous"
 mkdir -p "$NV_BASE/previous"
