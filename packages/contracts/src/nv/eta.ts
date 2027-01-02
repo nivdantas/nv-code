@@ -5,7 +5,7 @@
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 
-import { IsoDateTime, NonNegativeInt, PositiveInt } from "../baseSchemas.ts";
+import { IsoDateTime, NonNegativeInt } from "../baseSchemas.ts";
 
 /** Working time: the agent's own, without the time it waited for the user. */
 export const NvTimeRange = Schema.Struct({ lowMs: NonNegativeInt, highMs: NonNegativeInt });
@@ -33,12 +33,12 @@ export const NvStepListEta = Schema.Struct({
       leftMs: NonNegativeInt,
       /** What the user saw. Absent while past lists say too little. */
       range: Schema.optional(NvTimeRange),
+      /** The median of each unfinished step, in the order of the list. */
+      stepMs: Schema.optional(Schema.Array(NonNegativeInt)),
+      /** How far a step strays from its median: the standard deviation of its logarithm. */
+      stepSpread: Schema.optional(Schema.Finite),
     }),
   ),
-  /** Its agent had finished too few lists, so some of these estimates come from every agent's. */
-  borrowed: Schema.optional(Schema.Literal(true)),
-  /** The steps of the plan this list builds, so past builds teach the estimate on the next plan. */
-  planSteps: Schema.optional(PositiveInt),
 });
 export type NvStepListEta = typeof NvStepListEta.Type;
 

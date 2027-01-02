@@ -37,7 +37,8 @@ function shareTimes(steps: ReadonlyArray<StepTime>): ReadonlyArray<StepTime> {
   });
 }
 
-function toStepList({ steps, eta }: typeof StoredList.Type): StepList | null {
+/** The times of a finished list's steps. Null while a step is left. */
+function finishedSteps({ steps, eta }: typeof StoredList.Type): ReadonlyArray<StepTime> | null {
   if (steps.length === 0 || steps.some((step) => step.status !== "completed")) return null;
   const times =
     eta === undefined
@@ -45,12 +46,7 @@ function toStepList({ steps, eta }: typeof StoredList.Type): StepList | null {
       : eta.steps.flatMap(({ tag, workedMs }) =>
           workedMs === undefined ? [] : [{ tag, workedMs }],
         );
-  return {
-    steps: shareTimes(times),
-    estimates: eta?.estimates,
-    borrowed: eta?.borrowed,
-    planSteps: eta?.planSteps,
-  };
+  return shareTimes(times);
 }
 
 /** The newest timed list of an agent in a thread. */
@@ -73,17 +69,26 @@ export const readLatestListId = Effect.fn("readLatestListId")(function* (
 });
 
 /**
- * The finished step lists of an agent, or of every agent, oldest first. Lists from before NV-CODE
- * timed them only know how long each step was open, so those of a turn that waited for the user
- * are left out.
+ * The finished step lists of every agent, oldest first. Lists from before NV-CODE timed them only
+ * know how long each step was open, so those of a turn that waited for the user are left out.
  */
-export const readStepLists = Effect.fn("readStepLists")(function* (driver = "%") {
+export const readStepLists = Effect.fn("readStepLists")(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const rows = yield* sql<{ readonly payload_json: string }>`
-    SELECT plan.payload_json
+  const rows = yield* sql<{
+    readonly plan_id: string;
+    readonly payload_json: string;
+    readonly model: string | null;
+  }>`
+    SELECT
+      plan.plan_id,
+      plan.payload_json,
+      json_extract(reporter.payload_json, '$.modelSelection.model') AS model
     FROM orchestration_v2_projection_plans AS plan
+    LEFT JOIN orchestration_v2_projection_runs AS reporter
+      ON reporter.run_id =
+        COALESCE(json_extract(plan.payload_json, '$.reportedByRunId'), plan.run_id)
     WHERE plan.kind = 'todo_list'
-      AND plan.plan_id LIKE ${`%:provider:${driver}:%`}
+      AND plan.plan_id LIKE '%:provider:%'
       AND (
         json_extract(plan.payload_json, '$.eta') IS NOT NULL
         OR NOT EXISTS (
@@ -102,8 +107,10 @@ export const readStepLists = Effect.fn("readStepLists")(function* (driver = "%")
   const lists: StepList[] = [];
   for (const row of rows.toReversed()) {
     const stored = yield* decodeStoredList(row.payload_json).pipe(Effect.orElseSucceed(() => null));
-    const list = stored === null ? null : toStepList(stored);
-    if (list !== null && list.steps.length > 0) lists.push(list);
+    const steps = stored === null ? null : finishedSteps(stored);
+    const driver = /:provider:([^:]+):/.exec(row.plan_id)?.[1];
+    if (steps === null || steps.length === 0 || driver === undefined) continue;
+    lists.push({ steps, driver, model: row.model ?? undefined });
   }
   return lists;
 });

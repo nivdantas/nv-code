@@ -35,6 +35,7 @@ import * as ThreadCommandExecutor from "../../orchestration-v2/ThreadCommandExec
 import * as SqlitePersistence from "../../persistence/Sqlite.ts";
 import * as ProviderInstanceRegistry from "../../provider/ProviderInstanceRegistry.ts";
 import * as GitVcsDriver from "../../vcs/GitVcsDriver.ts";
+import { readStepLists } from "./stepLists.ts";
 import * as TimeEstimates from "./TimeEstimates.ts";
 
 const threadId = ThreadId.make("thread:eta");
@@ -189,22 +190,36 @@ describe("time left", () => {
     }).pipe(Effect.provide(layer)),
   );
 
-  it.effect("goes by every agent's lists until an agent has enough of its own", () =>
+  it.effect("goes by everyone's lists for a new agent, then by what its own show", () =>
     Effect.gen(function* () {
       yield* createThread;
       yield* finishLists(2);
       const agent = ProviderDriverKind.make("opencode");
-      const borrowed = yield* report("first", 0, { agent });
-      assert.isDefined(borrowed.eta?.estimates[0]?.range);
+      const first = (yield* report("first", 0, { agent })).eta?.estimates[0];
+      assert(first?.range !== undefined);
+      assert.equal(first.stepMs?.length, STEPS.length);
 
-      // It turns out ten times slower, and what it borrowed must not stretch its own estimates.
+      // It turns out ten times slower.
       yield* finishLists(20, agent);
-      const own = yield* report("now", 0, { agent });
-      const range = own.eta?.estimates[0]?.range;
-      assert(range !== undefined);
-      assert.isBelow(range.lowMs, 80 * 60_000);
-      assert.isAbove(range.highMs, 80 * 60_000);
-      assert.isBelow(range.highMs, 160 * 60_000);
+      const own = (yield* report("now", 0, { agent })).eta?.estimates[0];
+      assert(own !== undefined);
+      assert.isAbove(own.leftMs, 3 * first.leftMs);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("learns each list's model from the run that reported it", () =>
+    Effect.gen(function* () {
+      yield* createThread;
+      const eventSink = yield* EventSink.EventSinkV2;
+      const run = makeRun(threadId, runId, yield* DateTime.now, { ordinal: 1, status: "running" });
+      yield* eventSink.write({ events: [runEvent("event:run", "run.created", run)] });
+      yield* report("done", 0);
+      yield* TestClock.adjust("2 minutes");
+      yield* report("done", 4);
+
+      const [list] = yield* readStepLists();
+      assert.equal(list?.driver, driver);
+      assert.equal(list?.model, run.modelSelection.model);
     }).pipe(Effect.provide(layer)),
   );
 

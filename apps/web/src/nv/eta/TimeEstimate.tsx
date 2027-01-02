@@ -4,10 +4,11 @@ import type { NvTimeRange } from "@t3tools/contracts/nv/eta";
 import { useGT } from "gt-react";
 import { useSyncExternalStore } from "react";
 
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { visibleClock } from "~/lib/visibleClock";
-import { countDown, formatTimeRange, type TimeLeft } from "./timeLeft";
+import { formatTimeRange, type TimeLeft, timeLeftTexts } from "./timeLeft";
 
 /** How long the rest of a step list should take. Renders again only when its text changes. */
 export function TimeLeftText({
@@ -20,14 +21,27 @@ export function TimeLeftText({
   const gt = useGT();
   const locale = useFormattingLocale();
   const clock = visibleClock(secondTick, useOwnerWindow());
-  const readRange = () =>
-    formatTimeRange(countDown(timeLeft, toServerClock(environmentId, clock.getSnapshot())), locale);
+  const read = () =>
+    timeLeftTexts(timeLeft, toServerClock(environmentId, clock.getSnapshot()), locale);
+  // One value per subscription, so a second that changes no text does not render.
+  const readIsUnder = () => read().isUnderAMinute;
+  const readLeft = () => read().left;
+  const readRange = () => read().range;
+  const isUnderAMinute = useSyncExternalStore(clock.subscribe, readIsUnder, readIsUnder);
+  const left = useSyncExternalStore(clock.subscribe, readLeft, readLeft);
   const range = useSyncExternalStore(clock.subscribe, readRange, readRange);
   return (
-    <span
-      data-nv-time-left=""
-      className="shrink-0 font-normal text-muted-foreground tabular-nums"
-    >{gt`~${{ range }} left`}</span>
+    <SharedTooltipTrigger
+      label={gt`~${{ range }}`}
+      render={
+        <span
+          data-nv-time-left=""
+          className="shrink-0 font-normal text-muted-foreground tabular-nums"
+        />
+      }
+    >
+      {isUnderAMinute ? gt`<${{ range: left }} left` : gt`~${{ range: left }} left`}
+    </SharedTooltipTrigger>
   );
 }
 

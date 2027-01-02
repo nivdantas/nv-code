@@ -12,7 +12,6 @@ import { readLatestListId, readStepLists } from "./stepLists.ts";
 import { learnStepTimes, type StepTime, type StepTimes } from "./stepTimes.ts";
 
 type TodoList = Extract<OrchestrationV2PlanArtifact, { readonly kind: "todo_list" }>;
-type ProposedPlan = Extract<OrchestrationV2PlanArtifact, { readonly kind: "proposed_plan" }>;
 
 interface PlanUpdate<Plan extends OrchestrationV2PlanArtifact> {
   readonly plan: Plan;
@@ -24,7 +23,7 @@ interface PlanUpdate<Plan extends OrchestrationV2PlanArtifact> {
   readonly driver: ProviderDriverKind;
 }
 
-/** Adds the time a step list or plan takes to what an agent reports. */
+/** Adds the time a step list takes to what an agent reports. */
 export class TimeEstimates extends Context.Reference<{
   readonly add: (
     update: PlanUpdate<OrchestrationV2PlanArtifact>,
@@ -33,41 +32,17 @@ export class TimeEstimates extends Context.Reference<{
   defaultValue: () => ({ add: ({ plan }) => Effect.succeed(plan) }),
 }) {}
 
-interface Learned {
-  readonly lists: StepTimes;
-  readonly builds: StepTimes;
-  /** Whether `lists` had to come from every agent. */
-  readonly isBorrowed: boolean;
-}
-
-/** Numbered steps, as in "1. Add a button" or "### Step 2: Test it". Else its bullets. */
-function countPlanSteps(markdown: string): number {
-  const count = (pattern: RegExp) => markdown.match(pattern)?.length ?? 0;
-  return count(/^(?:#+ +)?(?:step +)?\d+[.):] /gim) || count(/^[-*] /gm);
-}
-
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
-  const learned = new Map<ProviderDriverKind, Learned>();
+  /** Fitted to every finished list, until another one finishes. */
+  let learned: StepTimes | undefined;
 
-  /** From an agent's own lists. Until it has enough of them, from every agent's. */
-  const learn = Effect.fn("TimeEstimates.learn")(function* (driver: ProviderDriverKind) {
-    const known = learned.get(driver);
-    if (known !== undefined) return known;
-    const read = (agent?: ProviderDriverKind) =>
-      readStepLists(agent).pipe(Effect.provideService(SqlClient.SqlClient, sql));
-    const own = learnStepTimes(yield* read(driver));
-    const isBorrowed = !own.listErrors.hasEnough();
-    const hasBuilds = own.buildErrors.hasEnough();
-    const every = isBorrowed || !hasBuilds ? learnStepTimes(yield* read(), true) : own;
-    const times: Learned = {
-      isBorrowed,
-      lists: isBorrowed ? every : own,
-      builds: hasBuilds ? own : every,
-    };
-    learned.set(driver, times);
-    return times;
+  const learn = Effect.fn("TimeEstimates.learn")(function* () {
+    learned ??= learnStepTimes(
+      yield* readStepLists().pipe(Effect.provideService(SqlClient.SqlClient, sql)),
+    );
+    return learned;
   });
 
   const readRun = Effect.fn("TimeEstimates.readRun")(function* (list: TodoList) {
@@ -77,15 +52,6 @@ const make = Effect.gen(function* () {
       runIds: [runId],
     });
     return runs[0];
-  });
-
-  const countStepsOfBuiltPlan = Effect.fn("TimeEstimates.countStepsOfBuiltPlan")(function* (
-    list: TodoList,
-  ) {
-    const source = (yield* readRun(list))?.sourcePlanRef;
-    if (!source) return 0;
-    const plan = yield* projections.getPlan(source.threadId, source.planId);
-    return plan?.kind === "proposed_plan" ? countPlanSteps(plan.markdown) : 0;
   });
 
   /**
@@ -122,13 +88,13 @@ const make = Effect.gen(function* () {
     const now = DateTime.toEpochMillis(occurredAt);
     const stored = yield* findEarlier(plan, previous, driver);
     const before = stored?.eta;
+    const run = yield* readRun(plan);
     let since: number | null = null;
     if (before !== undefined && stored?.reportedByRunId === plan.reportedByRunId) {
       since = Date.parse(before.since);
     } else if (before !== undefined) {
       // Between two turns nobody works, so the clock starts again with the one that takes over.
-      const startedAt = (yield* readRun(plan))?.startedAt;
-      since = startedAt ? DateTime.toEpochMillis(startedAt) : null;
+      since = run?.startedAt ? DateTime.toEpochMillis(run.startedAt) : null;
     }
 
     const earlier = (stored?.steps ?? []).map((step, index) => ({
@@ -167,12 +133,9 @@ const make = Effect.gen(function* () {
       workedMs === undefined ? [] : [{ tag, workedMs }],
     );
     const done = timed.length - left.length;
-    const { lists, isBorrowed } = yield* learn(driver);
-    const leftMs = left.length === 0 ? null : lists.expectedMs(known, left);
-    const errors = lists.listErrors.range();
-    const planSteps = before === undefined ? yield* countStepsOfBuiltPlan(plan) : before.planSteps;
+    const estimate = (yield* learn())(known, left, { driver, model: run?.modelSelection.model });
     // The next estimate learns from this list, once it is stored.
-    if (left.length === 0) learned.clear();
+    if (left.length === 0) learned = undefined;
 
     const eta: NvStepListEta = {
       since: DateTime.formatIso(
@@ -184,54 +147,33 @@ const make = Effect.gen(function* () {
       })),
       estimates: [
         ...(before?.estimates.filter((estimate) => estimate.done < done) ?? []),
-        ...(leftMs === null
+        ...(estimate === null
           ? []
           : [
               {
                 done,
                 workedMs: known.reduce((total, step) => total + step.workedMs, 0),
-                leftMs: Math.round(leftMs),
-                ...(errors === null
-                  ? {}
-                  : {
-                      range: {
-                        lowMs: Math.round(leftMs * errors.low),
-                        highMs: Math.round(leftMs * errors.high),
-                      },
-                    }),
+                leftMs: Math.round(estimate.leftMs),
+                range: {
+                  lowMs: Math.round(estimate.range.lowMs),
+                  highMs: Math.round(estimate.range.highMs),
+                },
+                stepMs: estimate.stepMs.map((ms) => Math.round(ms)),
+                stepSpread: estimate.stepSpread,
               },
             ]),
       ],
-      ...(isBorrowed || before?.borrowed ? { borrowed: true as const } : {}),
-      ...(planSteps ? { planSteps } : {}),
     };
     return { ...plan, eta };
-  });
-
-  const timePlan = Effect.fn("TimeEstimates.timePlan")(function* ({
-    plan,
-    driver,
-  }: PlanUpdate<ProposedPlan>) {
-    const { builds } = yield* learn(driver);
-    const errors = builds.buildErrors.range();
-    if (errors === null) return plan;
-    const expectedMs = builds.expectedBuildMs(countPlanSteps(plan.markdown));
-    if (!expectedMs) return plan;
-    return {
-      ...plan,
-      eta: {
-        lowMs: Math.round(expectedMs * errors.low),
-        highMs: Math.round(expectedMs * errors.high),
-      },
-    };
   });
 
   return {
     add: Effect.fn("TimeEstimates.add")(
       function* ({ plan, ...update }: PlanUpdate<OrchestrationV2PlanArtifact>) {
-        if (plan.kind === "proposed_plan") return yield* timePlan({ ...update, plan });
         // Cursor's draft of an update can hold only the steps it changes.
-        return plan.status === "draft" ? plan : yield* timeList({ ...update, plan });
+        return plan.kind !== "todo_list" || plan.status === "draft"
+          ? plan
+          : yield* timeList({ ...update, plan });
       },
       // An estimate is not worth losing the list for.
       (added, { plan }) =>

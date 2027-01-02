@@ -6,157 +6,217 @@ export interface StepTime {
   readonly workedMs: number;
 }
 
-/** A finished list. */
-export interface StepList {
-  readonly steps: ReadonlyArray<StepTime>;
-  /** What was expected as it went. Lists from before NV-CODE estimated have none. */
-  readonly estimates?:
-    | ReadonlyArray<{ readonly workedMs: number; readonly leftMs: number }>
-    | undefined;
-  /** Whether they come from every agent's lists instead of its own agent's. */
-  readonly borrowed?: boolean | undefined;
-  /** The steps of the plan it built. */
-  readonly planSteps?: number | undefined;
+/** Who works through a list. */
+export interface StepAgent {
+  readonly driver: string;
+  readonly model?: string | undefined;
 }
 
-/** Until a kind of step has this many examples, every step counts for it. */
-const MIN_EXAMPLES = 8;
+/** A finished list. */
+export interface StepList extends StepAgent {
+  readonly steps: ReadonlyArray<StepTime>;
+}
+
+export interface Estimate {
+  /** For all the steps that are left. */
+  readonly leftMs: number;
+  /** The median of each step that is left, in order. */
+  readonly stepMs: ReadonlyArray<number>;
+  /** How far a step strays from its median, as the standard deviation of its logarithm. */
+  readonly stepSpread: number;
+  /** Six in ten past estimates fell between these. */
+  readonly range: { readonly lowMs: number; readonly highMs: number };
+}
+
+/** Steps an agent or model needs before its own times count as much as everyone's. */
+const AGENT_SHRINKAGE = 4;
+/** The same for a kind or size of step, which agents choose loosely. */
+const STEP_SHRINKAGE = 12;
+/** A list this many lists old counts half. */
+const HALF_LIFE = 60;
+/** Times outside these percentiles are pulled in to them. */
+const CLIP_LOW = 0.03;
+const CLIP_HIGH = 0.97;
 /** A list's own pace counts as much as this many typical steps, so one odd step does not rule. */
 const PACE_WEIGHT = 4;
 /** Lists to learn from before an estimate is worth judging. */
 const FIRST_LISTS = 6;
 /** Judged estimates before a range means anything. A list has several, which are wrong together. */
 const MIN_ESTIMATES = 20;
-/** A build has one, made from its plan. */
-const MIN_BUILDS = 8;
+/** Fitting costs the server's thread, so past estimates are judged with a fit this many lists old. */
+const REFIT_EVERY = 10;
+const SWEEPS = 15;
 /** Six in ten estimates fall between these. */
 const LOW = 0.2;
 const HIGH = 0.8;
-/** "2 to 12 minutes" still says something. */
-const WIDEST_RANGE = 6;
 
 const sum = (values: ReadonlyArray<number>) => values.reduce((total, value) => total + value, 0);
-const workedMs = (steps: ReadonlyArray<StepTime>) => sum(steps.map((step) => step.workedMs));
-
-function insert(sorted: number[], value: number) {
-  let low = 0;
-  let high = sorted.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if (sorted[middle]! < value) low = middle + 1;
-    else high = middle;
-  }
-  sorted.splice(low, 0, value);
-}
+const logMs = (ms: number) => Math.log(Math.max(ms, 1_000));
 
 /** Counts from n + 1, so that the next value stays below with this probability, even for few. */
-function quantile(sorted: ReadonlyArray<number>, fraction: number) {
+function quantile(sorted: ArrayLike<number>, fraction: number) {
   const position = Math.min(Math.max(fraction * (sorted.length + 1) - 1, 0), sorted.length - 1);
   const below = sorted[Math.floor(position)]!;
   return below + (sorted[Math.ceil(position)]! - below) * (position % 1);
 }
 
-/** How many times longer than expected things took, and how often a range drawn from that held. */
-function makeErrors(minCount: number) {
-  const ratios: number[] = [];
-  const range = () =>
-    ratios.length < minCount ? null : { low: quantile(ratios, LOW), high: quantile(ratios, HIGH) };
-  const errors = {
-    tries: 0,
-    hits: 0,
-    hasEnough: () => ratios.length >= minCount,
-    /** Null with too little history, or when it is too wide to help. */
-    range: () => {
-      const { low, high } = range() ?? { low: 0, high: 0 };
-      return low > 0 && high / low <= WIDEST_RANGE ? { low, high } : null;
-    },
-    /** Judges everything known at one moment before learning from any of it. */
-    add: (estimates: ReadonlyArray<{ readonly expectedMs: number; readonly tookMs: number }>) => {
-      const known = range();
-      const judged = estimates.filter(({ expectedMs, tookMs }) => expectedMs > 0 && tookMs > 0);
-      for (const { expectedMs, tookMs } of judged) {
-        const ratio = tookMs / expectedMs;
-        if (known !== null) {
-          errors.tries += 1;
-          if (ratio >= known.low && ratio <= known.high) errors.hits += 1;
-        }
-        insert(ratios, ratio);
-      }
-    },
-  };
-  return errors;
+/** What a step takes after, besides the time everything takes. */
+function levels({ driver, model = "" }: StepAgent, tag = "") {
+  const [kind = "", size = ""] = tag.split(" ");
+  return [driver, model, kind, size];
 }
+const SHRINKAGE = [AGENT_SHRINKAGE, AGENT_SHRINKAGE, STEP_SHRINKAGE, STEP_SHRINKAGE];
 
 /**
- * Learns from finished lists, oldest first, how long steps take and how wrong that is: each list
- * is estimated only from the ones before it, and compared with the time it really took.
- * `fromEveryAgent` says whether they are every agent's lists or one agent's.
+ * log(time) = everyone's + driver + model + kind + size, fitted by shrunken backfitting: one effect
+ * after the other takes up what the others leave unexplained.
  */
-export function learnStepTimes(lists: ReadonlyArray<StepList>, fromEveryAgent = false) {
-  const all: number[] = [];
-  const byTag = new Map<string, number[]>();
-  const listErrors = makeErrors(MIN_ESTIMATES);
-  const buildErrors = makeErrors(MIN_BUILDS);
-  // "edit M", then any "edit".
-  const tagKeys = (tag: string | undefined) => (tag === undefined ? [] : [tag, tag.split(" ")[0]!]);
+function fit(lists: ReadonlyArray<StepList>) {
+  const logs = lists.flatMap((list) => list.steps.map((step) => logMs(step.workedMs)));
+  const sorted = Float64Array.from(logs).sort();
+  const lowest = quantile(sorted, CLIP_LOW);
+  const highest = quantile(sorted, CLIP_HIGH);
+  const clip = (value: number) => Math.min(Math.max(value, lowest), highest);
 
-  const typicalMs = (tag: string | undefined) => {
-    const examples = tagKeys(tag)
-      .map((key) => byTag.get(key) ?? [])
-      .find((times) => times.length >= MIN_EXAMPLES);
-    return quantile(examples ?? all, 0.5);
-  };
-  /** Null before the first finished list. */
-  const expectedMs = (
-    done: ReadonlyArray<StepTime>,
-    left: ReadonlyArray<string | undefined>,
-  ): number | null => {
-    if (all.length === 0) return null;
-    const pace = PACE_WEIGHT * typicalMs(undefined);
-    const typicalDone = sum(done.map((step) => typicalMs(step.tag)));
-    if (typicalDone + pace === 0) return null;
-    return (sum(left.map(typicalMs)) * (workedMs(done) + pace)) / (typicalDone + pace);
-  };
-  const expectedBuildMs = (planSteps: number) =>
-    expectedMs(
-      [],
-      Array.from({ length: planSteps }, () => undefined),
-    );
-
-  for (const [index, { steps, estimates, borrowed = false, planSteps }] of lists.entries()) {
-    const totalMs = workedMs(steps);
-    if (index >= FIRST_LISTS) {
-      const made =
-        // An estimate from other lists than these does not say how wrong these are.
-        (borrowed === fromEveryAgent ? estimates : undefined) ??
-        steps.map((_, done) => ({
-          workedMs: workedMs(steps.slice(0, done)),
-          leftMs:
-            expectedMs(
-              steps.slice(0, done),
-              steps.slice(done).map((step) => step.tag),
-            ) ?? 0,
-        }));
-      listErrors.add(
-        made.map((estimate) => ({
-          expectedMs: estimate.leftMs,
-          tookMs: totalMs - estimate.workedMs,
-        })),
-      );
-      if (planSteps !== undefined) {
-        buildErrors.add([{ expectedMs: expectedBuildMs(planSteps) ?? 0, tookMs: totalMs }]);
+  const count = logs.length;
+  const values = new Float64Array(count);
+  const weights = new Float64Array(count);
+  const factors = SHRINKAGE.map((shrinkage) => ({
+    shrinkage,
+    ids: new Map<string, number>(),
+    level: new Int32Array(count),
+    effects: [] as number[],
+  }));
+  let row = 0;
+  for (const [index, list] of lists.entries()) {
+    const weight = 0.5 ** ((lists.length - 1 - index) / HALF_LIFE);
+    for (const step of list.steps) {
+      values[row] = clip(logs[row]!);
+      weights[row] = weight;
+      for (const [index, key] of levels(list, step.tag).entries()) {
+        const factor = factors[index]!;
+        let id = factor.ids.get(key);
+        if (id === undefined) {
+          id = factor.ids.size;
+          factor.ids.set(key, id);
+          factor.effects.push(0);
+        }
+        factor.level[row] = id;
       }
-    }
-    for (const step of steps) {
-      insert(all, step.workedMs);
-      for (const key of tagKeys(step.tag)) {
-        const times = byTag.get(key) ?? [];
-        byTag.set(key, times);
-        insert(times, step.workedMs);
-      }
+      row += 1;
     }
   }
 
-  return { expectedMs, expectedBuildMs, listErrors, buildErrors };
+  const totalWeight = weights.reduce((total, weight) => total + weight, 0);
+  let base = 0;
+  for (let index = 0; index < count; index += 1) base += weights[index]! * values[index]!;
+  base /= totalWeight;
+  const residuals = values.map((value) => value - base);
+  for (let sweep = 0; sweep < SWEEPS; sweep += 1) {
+    for (const { shrinkage, level, effects } of factors) {
+      const totals = effects.map(() => 0);
+      const counts = effects.map(() => shrinkage);
+      for (let index = 0; index < count; index += 1) {
+        const id = level[index]!;
+        totals[id]! += weights[index]! * (residuals[index]! + effects[id]!);
+        counts[id]! += weights[index]!;
+      }
+      const next = totals.map((total, id) => total / counts[id]!);
+      for (let index = 0; index < count; index += 1) {
+        const id = level[index]!;
+        residuals[index]! += effects[id]! - next[id]!;
+      }
+      for (const [id, effect] of next.entries()) effects[id] = effect;
+    }
+    let shift = 0;
+    for (let index = 0; index < count; index += 1) shift += weights[index]! * residuals[index]!;
+    shift /= totalWeight;
+    base += shift;
+    for (let index = 0; index < count; index += 1) residuals[index]! -= shift;
+  }
+  let squares = 0;
+  for (let index = 0; index < count; index += 1) {
+    squares += weights[index]! * residuals[index]! ** 2;
+  }
+  const variance = squares / totalWeight;
+
+  const median = (agent: StepAgent, tag: string | undefined) =>
+    levels(agent, tag).reduce((total, key, index) => {
+      const factor = factors[index]!;
+      const id = factor.ids.get(key);
+      return total + (id === undefined ? 0 : factor.effects[id]!);
+    }, base);
+
+  /** What is left of a list, given how its finished steps went. */
+  return (
+    done: ReadonlyArray<StepTime>,
+    left: ReadonlyArray<string | undefined>,
+    agent: StepAgent,
+  ) => {
+    // Every list runs faster or slower as a whole.
+    const pace =
+      sum(done.map((step) => clip(logMs(step.workedMs)) - median(agent, step.tag))) /
+      (done.length + PACE_WEIGHT);
+    const stepMs = left.map((tag) => Math.exp(median(agent, tag) + pace));
+    const means = stepMs.map((ms) => ms * Math.exp(variance / 2));
+    const meanMs = sum(means);
+    // Steps stray on their own, and the pace moves them all together.
+    const totalVariance =
+      sum(means.map((ms) => ms ** 2)) * (Math.exp(variance) - 1) +
+      meanMs ** 2 * (Math.exp(variance / (done.length + PACE_WEIGHT)) - 1);
+    // The sum of the steps, taken to be log-normal like each of them.
+    const spread = Math.sqrt(Math.log1p(totalVariance / meanMs ** 2));
+    return {
+      leftMs: meanMs * Math.exp(-(spread ** 2) / 2),
+      spread,
+      stepMs,
+      stepSpread: Math.sqrt(variance),
+    };
+  };
+}
+
+/**
+ * Learns from finished lists, oldest first, how long steps take and how wrong that is: past lists
+ * are estimated only from ones before them, and compared with the time they really took.
+ */
+export function learnStepTimes(lists: ReadonlyArray<StepList>) {
+  /** How far off each past estimate was, in its own standard deviations. */
+  const errors: number[] = [];
+  let past: ReturnType<typeof fit> | undefined;
+  for (let index = FIRST_LISTS; index < lists.length; index += 1) {
+    if (past === undefined || (index - FIRST_LISTS) % REFIT_EVERY === 0) {
+      past = fit(lists.slice(0, index));
+    }
+    const list = lists[index]!;
+    let tookMs = sum(list.steps.map((step) => step.workedMs));
+    for (const [done, step] of list.steps.entries()) {
+      const { leftMs, spread } = past(
+        list.steps.slice(0, done),
+        list.steps.slice(done).map((step) => step.tag),
+        list,
+      );
+      if (tookMs > 0 && leftMs > 0 && spread > 0) errors.push(Math.log(tookMs / leftMs) / spread);
+      tookMs -= step.workedMs;
+    }
+  }
+  errors.sort((left, right) => left - right);
+  const model = errors.length < MIN_ESTIMATES ? null : fit(lists);
+
+  /** Null while past lists say too little, and with no step left. */
+  return (
+    done: ReadonlyArray<StepTime>,
+    left: ReadonlyArray<string | undefined>,
+    agent: StepAgent,
+  ): Estimate | null => {
+    if (model === null || left.length === 0) return null;
+    const { spread, ...estimate } = model(done, left, agent);
+    return {
+      ...estimate,
+      range: {
+        lowMs: estimate.leftMs * Math.exp(quantile(errors, LOW) * spread),
+        highMs: estimate.leftMs * Math.exp(quantile(errors, HIGH) * spread),
+      },
+    };
+  };
 }
 export type StepTimes = ReturnType<typeof learnStepTimes>;
