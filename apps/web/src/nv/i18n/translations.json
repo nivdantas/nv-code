@@ -2,61 +2,107 @@
   "de": {
     "Status map": "Statuskarte",
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " Shell-Befehl freigeben"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " Dateiänderung freigeben"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " Dateizugriff freigeben"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " Berechtigung freigeben"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " Tool-Anfrage freigeben"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " Frage des Agenten beantworten"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " vorgeschlagenen Plan prüfen"
     ],
     "Usage limit reached": "Nutzungslimit erreicht",
     "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
       "Nutzungslimit erreicht · Reset ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Run failed": "Ausführung fehlgeschlagen",
     "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": [
       "Ausführung fehlgeschlagen: ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Subagent failed": "Subagent fehlgeschlagen",
     "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
       "Subagent fehlgeschlagen: ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": Prüfungen fehlgeschlagen"
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": Merge-Konflikte"
     ],
     "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
       "Rollback fehlgeschlagen: ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Done [0617eac733148ea2]": "Erledigt",
     "In progress [c3e4862f4e64aab9]": "In Arbeit",
@@ -70,7 +116,10 @@
     "Outside the plan": "Außerhalb des Plans",
     "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": [
       "Angehalten bei Schritt ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "(earlier output left out)": "(frühere Ausgabe ausgelassen)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
@@ -236,7 +285,6 @@
     "{name} failed, then passed": [["name"], " fehlgeschlagen, danach erfolgreich"],
     "{version}, with your data from {time}.": "{version}, mit deinen Daten vom {time}.",
     "~{range} left": "noch ~{range}",
-    "~{range} to build": "dauert ~{range}",
     "1Password desktop app": "1Password-Desktop-App",
     "1Password sessions": "1Password-Sitzungen",
     "1Password sessions support macOS and Linux hosts.": "1Password-Sitzungen werden auf macOS- und Linux-Hosts unterstützt.",
@@ -253,14 +301,8 @@
     "Approved: {action}": ["Genehmigt: ", ["action"]],
     "Blocked": "Blockiert",
     "Blue": "Blau",
-    "Build [7336bcbb8f716dea]": "Umsetzen",
     "Build again": "Neu bauen",
-    "Build in a new thread": "In einem neuen Thread umsetzen",
-    "Build this plan": "Diesen Plan umsetzen",
-    "Building [d68cadfb9089ab41]": "Wird umgesetzt",
     "Building the app ({percent}%)": "App wird gebaut ({percent} %)",
-    "Built [fe1b6826de396323]": "Umgesetzt",
-    "Built in another thread": "In einem anderen Thread umgesetzt",
     "Check your connection and make sure the host is running NV-CODE with 1Password support.": "Prüfe die Verbindung und stelle sicher, dass NV-CODE auf dem Host 1Password unterstützt.",
     "Checking 1Password on the host…": "1Password auf dem Host wird geprüft …",
     "Checking the finished app ({percent}%)": "Fertige App wird geprüft ({percent} %)",
@@ -270,13 +312,11 @@
     "Color": "Farbe",
     "Compact": "Kompakt",
     "Connect an environment to check its 1Password setup.": "Verbinde eine Umgebung, um ihre 1Password-Einrichtung zu prüfen.",
-    "Could not build the plan in a new thread": "Der Plan konnte nicht in einem neuen Thread umgesetzt werden",
     "Could not build update {version}": "Update {version} konnte nicht gebaut werden",
     "Could not build update {version}. Click to retry.": "Update {version} konnte nicht gebaut werden. Klicke, um es erneut zu versuchen.",
     "Could not change the op-session installation on this host.": "Die op-session-Installation auf diesem Host konnte nicht geändert werden.",
     "Could not check 1Password on this host.": "1Password konnte auf diesem Host nicht geprüft werden.",
     "Could not go back": "Zurückkehren fehlgeschlagen",
-    "Could not start building the plan.": "Die Umsetzung des Plans konnte nicht gestartet werden.",
     "Couldn't load the output, so only the command was added.": "Die Ausgabe konnte nicht geladen werden, daher wurde nur der Befehl eingefügt.",
     "Declined: {action}": ["Abgelehnt: ", ["action"]],
     "Detailed": "Ausführlich",
@@ -289,7 +329,6 @@
     "Filter by computer": "Nach Computer filtern",
     "Fix the checks": "Prüfungsfehler beheben",
     "Fix this": "Beheben",
-    "Follow edits": "Bearbeitungen folgen",
     "Go back": "Zurückkehren",
     "Go back to {version}?\n\nNV-CODE restarts with the data it had on {time}. Everything you did since then is lost, in every thread.": "Zu {version} zurückkehren?\n\nNV-CODE startet mit den Daten vom {time} neu. Alles, was du seitdem getan hast, geht in jedem Thread verloren.",
     "Gray": "Grau",
@@ -312,7 +351,6 @@
     "Merging the update ({percent}%)": "Update wird gemergt ({percent} %)",
     "Message sent": "Nachricht gesendet",
     "Missing": "Fehlt",
-    "More ways to build": "Weitere Möglichkeiten zum Umsetzen",
     "Needs repair": "Reparatur erforderlich",
     "Needs your answer": "Braucht deine Antwort",
     "Needs your approval": "Braucht deine Genehmigung",
@@ -373,7 +411,6 @@
     "Supported": "Unterstützt",
     "Tako & Hachiware": "Tako & Hachiware",
     "Teal": "Türkis",
-    "The agent plans first and waits for Build (Shift+Tab)": "Der Agent plant zuerst und wartet, bis du auf Umsetzen klickst (Shift+Tab)",
     "The first command for an Environment asks you to approve access in the desktop app.": "Beim ersten Befehl für eine Umgebung musst du den Zugriff in der Desktop-App bestätigen.",
     "The merge did not pass its checks.": "Der Merge hat die Prüfungen nicht bestanden.",
     "The merge opens as a thread of the project in {path}.": "Der Merge öffnet sich als Thread des Projekts in {path}.",
@@ -403,62 +440,128 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "Wofür dieser Bot da ist, was er tun soll und was er immer beachten soll.",
     "When threads finish": "Wenn Threads fertig sind",
     "Working...": "Arbeitet...",
-    "Write a plan first, then build it": "Erst einen Plan schreiben, dann umsetzen",
-    "Write a plan first, then build it (Shift+Tab)": "Erst einen Plan schreiben, dann umsetzen (Shift+Tab)",
     "Yellow": "Gelb",
     "Your nv-code branch changed after this update was built.": "Dein Branch nv-code hat sich geändert, nachdem dieses Update gebaut wurde.",
-    "Your nv-code branch did not move to this update": "Dein Branch nv-code wurde nicht auf dieses Update gesetzt"
+    "Your nv-code branch did not move to this update": "Dein Branch nv-code wurde nicht auf dieses Update gesetzt",
+    "Compact sidebar": "Kompakte Seitenleiste",
+    "Show every thread on one line. Turn it off for cards that follow your sidebar thread rows.": "Jeden Thread in einer Zeile anzeigen. Ausschalten, um Karten mit deinen Sidebar-Thread-Zeilen zu verwenden.",
+    "Reset compact sidebar to default": "Kompakte Seitenleiste auf Standard zurücksetzen",
+    "Archive all": "Alle archivieren",
+    "All matching skills": "Alle passenden Skills",
+    "All skills": "Alle Skills",
+    "All matching commands": "Alle passenden Befehle",
+    "All commands": "Alle Befehle",
+    "<{range} left": "<{range} übrig",
+    "~{range}": "~{range}",
+    "← → or swipe to switch · Esc to close": "← → oder wischen zum Wechseln · Esc zum Schließen",
+    "Image {number}": "Bild {number}",
+    "{position} of {count}": "{position} von {count}"
   },
   "es": {
     "Status map": "Mapa de estado",
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
-      { "t": "strong", "i": 1, "c": "Tú:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Tú:"
+      },
       " aprobar un comando de shell"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
-      { "t": "strong", "i": 1, "c": "Tú:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Tú:"
+      },
       " aprobar un cambio de archivo"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
-      { "t": "strong", "i": 1, "c": "Tú:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Tú:"
+      },
       " aprobar la lectura de un archivo"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
-      { "t": "strong", "i": 1, "c": "Tú:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Tú:"
+      },
       " aprobar un permiso"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
-      { "t": "strong", "i": 1, "c": "Tú:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Tú:"
+      },
       " aprobar una solicitud de herramienta"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
-      { "t": "strong", "i": 1, "c": "Tú:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Tú:"
+      },
       " responder la pregunta del agente"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
-      { "t": "strong", "i": 1, "c": "Tú:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Tú:"
+      },
       " revisar el plan propuesto"
     ],
     "Usage limit reached": "Límite de uso alcanzado",
     "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
       "Límite de uso alcanzado · se restablece ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Run failed": "La ejecución falló",
-    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["La ejecución falló: ", { "i": 1, "v": "v" }],
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "La ejecución falló: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Subagent failed": "Un subagente falló",
-    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["Subagente fallido: ", { "i": 1, "v": "v" }],
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Subagente fallido: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": comprobaciones fallidas"
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": conflictos de fusión"
     ],
-    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["La reversión falló: ", { "i": 1, "v": "v" }],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "La reversión falló: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Done [0617eac733148ea2]": "Hecho",
     "In progress [c3e4862f4e64aab9]": "En curso",
     "Waiting for you [051e1521192913bd]": "Esperándote",
@@ -469,7 +572,13 @@
     "Collapse status map, {done} of {total} steps done": "Contraer el mapa de estado, {done} de {total} pasos hechos",
     "Expand status map, {done} of {total} steps done": "Expandir el mapa de estado, {done} de {total} pasos hechos",
     "Outside the plan": "Fuera del plan",
-    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Detenido en el paso ", { "i": 1, "v": "v" }],
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": [
+      "Detenido en el paso ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "(earlier output left out)": "(salida anterior omitida)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE guarda una copia de tus datos y se vuelve a abrir como ",
@@ -633,7 +742,6 @@
     "{name} failed, then passed": [["name"], " falló y luego pasó"],
     "{version}, with your data from {time}.": "{version}, con tus datos del {time}.",
     "~{range} left": "quedan ~{range}",
-    "~{range} to build": "tarda ~{range}",
     "1Password desktop app": "Aplicación de escritorio de 1Password",
     "1Password Environments": "Entornos de 1Password",
     "1Password sessions": "Sesiones de 1Password",
@@ -651,14 +759,8 @@
     "Approved: {action}": ["Aprobado: ", ["action"]],
     "Blocked": "Bloqueado",
     "Blue": "Azul",
-    "Build [7336bcbb8f716dea]": "Ejecutar",
     "Build again": "Volver a compilar",
-    "Build in a new thread": "Ejecutar en un hilo nuevo",
-    "Build this plan": "Ejecutar este plan",
-    "Building [d68cadfb9089ab41]": "En ejecución",
     "Building the app ({percent}%)": "Compilando la app ({percent} %)",
-    "Built [fe1b6826de396323]": "Completado",
-    "Built in another thread": "Ejecutado en otro hilo",
     "Check your connection and make sure the host is running NV-CODE with 1Password support.": "Comprueba la conexión y asegúrate de que el host ejecute una versión de NV-CODE compatible con 1Password.",
     "Checking 1Password on the host…": "Comprobando 1Password en el host…",
     "Checking the finished app ({percent}%)": "Comprobando la app terminada ({percent} %)",
@@ -667,13 +769,11 @@
     "CLI integration required": "Se requiere la integración con la CLI",
     "Compact": "Compacto",
     "Connect an environment to check its 1Password setup.": "Conecta un entorno para comprobar su configuración de 1Password.",
-    "Could not build the plan in a new thread": "No se pudo ejecutar el plan en un hilo nuevo",
     "Could not build update {version}": "No se pudo compilar la actualización {version}",
     "Could not build update {version}. Click to retry.": "No se pudo compilar la actualización {version}. Haz clic para reintentarlo.",
     "Could not change the op-session installation on this host.": "No se pudo cambiar la instalación de op-session en este host.",
     "Could not check 1Password on this host.": "No se pudo comprobar 1Password en este host.",
     "Could not go back": "No se pudo volver",
-    "Could not start building the plan.": "No se pudo empezar a ejecutar el plan.",
     "Couldn't load the output, so only the command was added.": "No se pudo cargar la salida, solo se añadió el comando.",
     "Declined: {action}": ["Rechazado: ", ["action"]],
     "Detailed": "Detallado",
@@ -686,7 +786,6 @@
     "Filter by computer": "Filtrar por equipo",
     "Fix the checks": "Corregir las comprobaciones",
     "Fix this": "Arreglar",
-    "Follow edits": "Seguir ediciones",
     "Go back": "Volver",
     "Go back to {version}?\n\nNV-CODE restarts with the data it had on {time}. Everything you did since then is lost, in every thread.": "¿Volver a {version}?\n\nNV-CODE se reinicia con los datos que tenía el {time}. Todo lo que hiciste desde entonces se pierde en todos los hilos.",
     "Gray": "Gris",
@@ -709,7 +808,6 @@
     "Merging the update ({percent}%)": "Fusionando la actualización ({percent} %)",
     "Message sent": "Mensaje enviado",
     "Missing": "No instalado",
-    "More ways to build": "Más formas de ejecutarlo",
     "Needs repair": "Requiere reparación",
     "Needs your answer": "Necesita tu respuesta",
     "Needs your approval": "Necesita tu aprobación",
@@ -772,7 +870,6 @@
     "Supported": "Compatible",
     "Tako & Hachiware": "Tako y Hachiware",
     "Teal": "Verde azulado",
-    "The agent plans first and waits for Build (Shift+Tab)": "El agente planifica primero y espera a que pulses Ejecutar (Shift+Tab)",
     "The first command for an Environment asks you to approve access in the desktop app.": "El primer comando de un entorno te pide que apruebes el acceso en la aplicación de escritorio.",
     "The merge did not pass its checks.": "La fusión no pasó las comprobaciones.",
     "The merge opens as a thread of the project in {path}.": "La fusión se abre como un hilo del proyecto en {path}.",
@@ -802,67 +899,127 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "Para qué sirve este bot, qué debe hacer y qué debe tener siempre en cuenta.",
     "When threads finish": "Cuando terminen los hilos",
     "Working...": "Trabajando...",
-    "Write a plan first, then build it": "Escribir un plan primero y luego ejecutarlo",
-    "Write a plan first, then build it (Shift+Tab)": "Escribir un plan primero y luego ejecutarlo (Shift+Tab)",
     "Yellow": "Amarillo",
     "Your nv-code branch changed after this update was built.": "Tu rama nv-code cambió después de compilar esta actualización.",
-    "Your nv-code branch did not move to this update": "Tu rama nv-code no pasó a esta actualización"
+    "Your nv-code branch did not move to this update": "Tu rama nv-code no pasó a esta actualización",
+    "Compact sidebar": "Barra lateral compacta",
+    "Show every thread on one line. Turn it off for cards that follow your sidebar thread rows.": "Muestra cada hilo en una línea. Desactívalo para usar tarjetas con tus filas de hilos en la barra lateral.",
+    "Reset compact sidebar to default": "Restablecer barra lateral compacta por defecto",
+    "Archive all": "Archivar todo",
+    "All matching skills": "Todas las skills coincidentes",
+    "All skills": "Todas las skills",
+    "All matching commands": "Todos los comandos coincidentes",
+    "All commands": "Todos los comandos",
+    "<{range} left": "<{range} restante",
+    "~{range}": "~{range}",
+    "← → or swipe to switch · Esc to close": "← → o desliza para cambiar · Esc para cerrar",
+    "Image {number}": "Imagen {number}",
+    "{position} of {count}": "{position} de {count}"
   },
   "fr": {
     "Status map": "Carte d’état",
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
-      { "t": "strong", "i": 1, "c": "Vous :" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Vous :"
+      },
       " approuver une commande shell"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
-      { "t": "strong", "i": 1, "c": "Vous :" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Vous :"
+      },
       " approuver une modification de fichier"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
-      { "t": "strong", "i": 1, "c": "Vous :" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Vous :"
+      },
       " approuver la lecture d’un fichier"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
-      { "t": "strong", "i": 1, "c": "Vous :" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Vous :"
+      },
       " accorder une autorisation"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
-      { "t": "strong", "i": 1, "c": "Vous :" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Vous :"
+      },
       " approuver une demande d’outil"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
-      { "t": "strong", "i": 1, "c": "Vous :" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Vous :"
+      },
       " répondre à la question de l’agent"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
-      { "t": "strong", "i": 1, "c": "Vous :" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Vous :"
+      },
       " relire le plan proposé"
     ],
     "Usage limit reached": "Limite d’utilisation atteinte",
     "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
       "Limite d’utilisation atteinte · réinitialisation ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Run failed": "Échec de l’exécution",
-    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["Échec de l’exécution : ", { "i": 1, "v": "v" }],
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Échec de l’exécution : ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Subagent failed": "Échec d’un sous-agent",
     "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
       "Échec du sous-agent : ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       " : vérifications en échec"
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       " : conflits de fusion"
     ],
     "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
       "Échec du retour en arrière : ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Done [0617eac733148ea2]": "Terminée",
     "In progress [c3e4862f4e64aab9]": "En cours",
@@ -874,7 +1031,13 @@
     "Collapse status map, {done} of {total} steps done": "Réduire la carte d’état, {done} étapes sur {total} terminées",
     "Expand status map, {done} of {total} steps done": "Développer la carte d’état, {done} étapes sur {total} terminées",
     "Outside the plan": "Hors du plan",
-    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Arrêté à l’étape ", { "i": 1, "v": "v" }],
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": [
+      "Arrêté à l’étape ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "(earlier output left out)": "(sortie précédente omise)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE enregistre une copie de vos données et se rouvre en version ",
@@ -1038,7 +1201,6 @@
     "{name} failed, then passed": [["name"], " a échoué puis réussi"],
     "{version}, with your data from {time}.": "{version}, avec vos données du {time}.",
     "~{range} left": "encore ~{range}",
-    "~{range} to build": "durée : ~{range}",
     "1Password desktop app": "Application de bureau 1Password",
     "1Password Environments": "Environnements 1Password",
     "1Password sessions": "Sessions 1Password",
@@ -1056,14 +1218,8 @@
     "Approved: {action}": ["Approuvé : ", ["action"]],
     "Blocked": "Bloqué",
     "Blue": "Bleu",
-    "Build [7336bcbb8f716dea]": "Exécuter",
     "Build again": "Recompiler",
-    "Build in a new thread": "Exécuter dans un nouveau fil",
-    "Build this plan": "Exécuter ce plan",
-    "Building [d68cadfb9089ab41]": "En cours",
     "Building the app ({percent}%)": "Compilation de l’application ({percent} %)",
-    "Built [fe1b6826de396323]": "Terminé",
-    "Built in another thread": "Exécuté dans un autre fil",
     "Check your connection and make sure the host is running NV-CODE with 1Password support.": "Vérifiez la connexion et assurez-vous que l’hôte exécute une version de NV-CODE compatible avec 1Password.",
     "Checking 1Password on the host…": "Vérification de 1Password sur l’hôte…",
     "Checking the finished app ({percent}%)": "Vérification de l’application compilée ({percent} %)",
@@ -1073,13 +1229,11 @@
     "Color": "Couleur",
     "Compact": "Compact",
     "Connect an environment to check its 1Password setup.": "Connectez un environnement pour vérifier sa configuration de 1Password.",
-    "Could not build the plan in a new thread": "Impossible d’exécuter le plan dans un nouveau fil",
     "Could not build update {version}": "Impossible de compiler la mise à jour {version}",
     "Could not build update {version}. Click to retry.": "Impossible de compiler la mise à jour {version}. Cliquez pour réessayer.",
     "Could not change the op-session installation on this host.": "Impossible de modifier l’installation d’op-session sur cet hôte.",
     "Could not check 1Password on this host.": "Impossible de vérifier 1Password sur cet hôte.",
     "Could not go back": "Impossible de revenir en arrière",
-    "Could not start building the plan.": "Impossible de lancer l’exécution du plan.",
     "Couldn't load the output, so only the command was added.": "Impossible de charger la sortie, seule la commande a été ajoutée.",
     "Declined: {action}": ["Refusé : ", ["action"]],
     "Detailed": "Détaillé",
@@ -1092,7 +1246,6 @@
     "Filter by computer": "Filtrer par ordinateur",
     "Fix the checks": "Corriger les vérifications",
     "Fix this": "Corriger",
-    "Follow edits": "Suivre les modifications",
     "Go back": "Revenir",
     "Go back to {version}?\n\nNV-CODE restarts with the data it had on {time}. Everything you did since then is lost, in every thread.": "Revenir à {version} ?\n\nNV-CODE redémarre avec les données du {time}. Tout ce que vous avez fait depuis est perdu, dans tous les fils.",
     "Gray": "Gris",
@@ -1109,13 +1262,12 @@
     "Installed": "Installé",
     "Installed by you": "Installé par vos soins",
     "Installing packages ({percent}%)": "Installation des paquets ({percent} %)",
-    "Lower": "Diminuer",
+    "Lower": "Baisser",
     "Lowest level": "Niveau le plus bas",
     "macOS asks for your password once, so the new version can read its saved logins.": "macOS demande une fois votre mot de passe, pour que la nouvelle version puisse lire ses connexions enregistrées.",
     "Merging the update ({percent}%)": "Fusion de la mise à jour ({percent} %)",
     "Message sent": "Message envoyé",
     "Missing": "Manquant",
-    "More ways to build": "Autres façons de l’exécuter",
     "Needs repair": "Réparation nécessaire",
     "Needs your answer": "Attend votre réponse",
     "Needs your approval": "Attend votre approbation",
@@ -1177,7 +1329,6 @@
     "Supported": "Pris en charge",
     "Tako & Hachiware": "Tako et Hachiware",
     "Teal": "Bleu canard",
-    "The agent plans first and waits for Build (Shift+Tab)": "L’agent planifie d’abord et attend que vous cliquiez sur Exécuter (Shift+Tab)",
     "The first command for an Environment asks you to approve access in the desktop app.": "La première commande d’un environnement vous demande d’autoriser l’accès dans l’application de bureau.",
     "The merge did not pass its checks.": "La fusion n’a pas passé les vérifications.",
     "The merge opens as a thread of the project in {path}.": "La fusion s’ouvre dans un fil du projet situé dans {path}.",
@@ -1207,65 +1358,128 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "À quoi sert ce bot, ce qu’il doit faire et ce qu’il doit toujours garder en tête.",
     "When threads finish": "Quand les fils sont terminés",
     "Working...": "Travail en cours...",
-    "Write a plan first, then build it": "Écrire d’abord un plan, puis l’exécuter",
-    "Write a plan first, then build it (Shift+Tab)": "Écrire d’abord un plan, puis l’exécuter (Shift+Tab)",
     "Yellow": "Jaune",
     "Your nv-code branch changed after this update was built.": "Votre branche nv-code a changé depuis la compilation de cette mise à jour.",
-    "Your nv-code branch did not move to this update": "Votre branche nv-code n’est pas passée à cette mise à jour"
+    "Your nv-code branch did not move to this update": "Votre branche nv-code n’est pas passée à cette mise à jour",
+    "Compact sidebar": "Barre latérale compacte",
+    "Show every thread on one line. Turn it off for cards that follow your sidebar thread rows.": "Affiche chaque fil sur une ligne. Désactive pour les cartes qui suivent tes lignes de fils dans la barre latérale.",
+    "Reset compact sidebar to default": "Réinitialiser la barre latérale compacte",
+    "Archive all": "Tout archiver",
+    "All matching skills": "Toutes les skills correspondantes",
+    "All skills": "Toutes les skills",
+    "All matching commands": "Toutes les commandes correspondantes",
+    "All commands": "Toutes les commandes",
+    "<{range} left": "<{range} restant",
+    "~{range}": "~{range}",
+    "← → or swipe to switch · Esc to close": "← → ou balayez pour changer · Échap pour fermer",
+    "Image {number}": "Image {number}",
+    "{position} of {count}": "{position} sur {count}"
   },
   "ja": {
     "Status map": "ステータスマップ",
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
-      { "t": "strong", "i": 1, "c": "あなた：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "あなた："
+      },
       "シェルコマンドを承認"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
-      { "t": "strong", "i": 1, "c": "あなた：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "あなた："
+      },
       "ファイルの変更を承認"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
-      { "t": "strong", "i": 1, "c": "あなた：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "あなた："
+      },
       "ファイルの読み取りを承認"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
-      { "t": "strong", "i": 1, "c": "あなた：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "あなた："
+      },
       "権限を承認"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
-      { "t": "strong", "i": 1, "c": "あなた：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "あなた："
+      },
       "ツールのリクエストを承認"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
-      { "t": "strong", "i": 1, "c": "あなた：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "あなた："
+      },
       "エージェントの質問に回答"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
-      { "t": "strong", "i": 1, "c": "あなた：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "あなた："
+      },
       "提案されたプランを確認"
     ],
     "Usage limit reached": "使用量の上限に到達",
     "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
       "使用量の上限に到達 · リセット ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Run failed": "実行に失敗しました",
-    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["実行に失敗：", { "i": 1, "v": "v" }],
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "実行に失敗：",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Subagent failed": "サブエージェントが失敗しました",
     "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
       "サブエージェントが失敗：",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       "：チェックに失敗"
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       "：マージコンフリクト"
     ],
-    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["ロールバックに失敗：", { "i": 1, "v": "v" }],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "ロールバックに失敗：",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Done [0617eac733148ea2]": "完了",
     "In progress [c3e4862f4e64aab9]": "進行中",
     "Waiting for you [051e1521192913bd]": "あなたを待っています",
@@ -1276,7 +1490,13 @@
     "Collapse status map, {done} of {total} steps done": "ステータスマップを閉じる、{total} 件中 {done} 件完了",
     "Expand status map, {done} of {total} steps done": "ステータスマップを開く、{total} 件中 {done} 件完了",
     "Outside the plan": "プラン外",
-    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["停止したステップ：", { "i": 1, "v": "v" }],
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": [
+      "停止したステップ：",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "(earlier output left out)": "（以前の出力は省略）",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE はデータのコピーを保存し、",
@@ -1426,7 +1646,6 @@
     "{name} failed, then passed": [["name"], " が失敗し、その後成功"],
     "{version}, with your data from {time}.": "{version}、{time} 時点のデータに戻ります。",
     "~{range} left": "残り約 {range}",
-    "~{range} to build": "実行に約 {range}",
     "1Password desktop app": "1Password デスクトップアプリ",
     "1Password Environments": "1Password の環境",
     "1Password sessions": "1Password セッション",
@@ -1444,14 +1663,8 @@
     "Approved: {action}": ["承認済み: ", ["action"]],
     "Blocked": "ブロックされました",
     "Blue": "青",
-    "Build [7336bcbb8f716dea]": "実行",
     "Build again": "もう一度ビルド",
-    "Build in a new thread": "新しいスレッドで実行",
-    "Build this plan": "このプランを実行",
-    "Building [d68cadfb9089ab41]": "実行中",
     "Building the app ({percent}%)": "アプリをビルドしています ({percent}%)",
-    "Built [fe1b6826de396323]": "完了",
-    "Built in another thread": "別のスレッドで実行済み",
     "Check your connection and make sure the host is running NV-CODE with 1Password support.": "接続を確認し、ホストで 1Password 対応版の NV-CODE が実行されていることを確認してください。",
     "Checking 1Password on the host…": "ホストの 1Password を確認中…",
     "Checking the finished app ({percent}%)": "完成したアプリを確認しています ({percent}%)",
@@ -1461,13 +1674,11 @@
     "Color": "色",
     "Compact": "コンパクト",
     "Connect an environment to check its 1Password setup.": "環境に接続して 1Password の設定を確認してください。",
-    "Could not build the plan in a new thread": "新しいスレッドでプランを実行できませんでした",
     "Could not build update {version}": "更新 {version} をビルドできませんでした",
     "Could not build update {version}. Click to retry.": "更新 {version} をビルドできませんでした。クリックして再試行してください。",
     "Could not change the op-session installation on this host.": "このホストの op-session のインストールを変更できませんでした。",
     "Could not check 1Password on this host.": "このホストの 1Password を確認できませんでした。",
     "Could not go back": "前のバージョンに戻せませんでした",
-    "Could not start building the plan.": "プランの実行を開始できませんでした。",
     "Couldn't load the output, so only the command was added.": "出力を読み込めなかったため、コマンドだけを追加しました。",
     "Declined: {action}": ["拒否: ", ["action"]],
     "Detailed": "詳細",
@@ -1480,7 +1691,6 @@
     "Filter by computer": "コンピューターで絞り込む",
     "Fix the checks": "チェックの問題を修正",
     "Fix this": "修正",
-    "Follow edits": "編集を追従",
     "Go back": "戻す",
     "Go back to {version}?\n\nNV-CODE restarts with the data it had on {time}. Everything you did since then is lost, in every thread.": "{version} に戻りますか？\n\nNV-CODE は {time} 時点のデータで再起動します。それ以降に行った作業は、すべてのスレッドで失われます。",
     "Gray": "グレー",
@@ -1504,7 +1714,6 @@
     "Merging the update ({percent}%)": "更新をマージしています ({percent}%)",
     "Message sent": "メッセージを送信しました",
     "Missing": "未インストール",
-    "More ways to build": "その他の実行方法",
     "Needs repair": "修復が必要です",
     "Needs your answer": "回答が必要",
     "Needs your approval": "承認が必要",
@@ -1569,7 +1778,6 @@
     "Tako": "タコ",
     "Tako & Hachiware": "タコとハチワレ",
     "Teal": "ティール",
-    "The agent plans first and waits for Build (Shift+Tab)": "エージェントは先にプランを作成し、「実行」が押されるまで待ちます (Shift+Tab)",
     "The first command for an Environment asks you to approve access in the desktop app.": "環境の最初のコマンドを実行すると、デスクトップアプリでアクセスの承認が求められます。",
     "The merge did not pass its checks.": "マージがチェックに合格しませんでした。",
     "The merge opens as a thread of the project in {path}.": "マージは {path} にあるプロジェクトのスレッドとして開きます。",
@@ -1599,62 +1807,128 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "このボットの目的、やるべきこと、常に意識しておくべきこと。",
     "When threads finish": "スレッドの終了後",
     "Working...": "作業中...",
-    "Write a plan first, then build it": "先にプランを書いてから実行",
-    "Write a plan first, then build it (Shift+Tab)": "先にプランを書いてから実行 (Shift+Tab)",
     "Yellow": "黄",
     "Your nv-code branch changed after this update was built.": "この更新のビルド後に nv-code ブランチが変更されました。",
-    "Your nv-code branch did not move to this update": "nv-code ブランチはこの更新に移動しませんでした"
+    "Your nv-code branch did not move to this update": "nv-code ブランチはこの更新に移動しませんでした",
+    "Compact sidebar": "コンパクトサイドバー",
+    "Show every thread on one line. Turn it off for cards that follow your sidebar thread rows.": "スレッドを1行ずつ表示します。オフにすると、サイドバーのスレッド行設定に従うカード表示になります。",
+    "Reset compact sidebar to default": "コンパクトサイドバーを既定に戻す",
+    "Archive all": "すべてアーカイブ",
+    "All matching skills": "一致するスキルをすべて",
+    "All skills": "スキルをすべて",
+    "All matching commands": "一致するコマンドをすべて",
+    "All commands": "コマンドをすべて",
+    "<{range} left": "残り<{range}未満",
+    "~{range}": "~{range}",
+    "← → or swipe to switch · Esc to close": "← → またはスワイプで切り替え · Esc で閉じる",
+    "Image {number}": "画像 {number}",
+    "{position} of {count}": "{position} / {count}"
   },
   "ko": {
     "Status map": "상태 맵",
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
-      { "t": "strong", "i": 1, "c": "내 차례:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "내 차례:"
+      },
       " 셸 명령 승인"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
-      { "t": "strong", "i": 1, "c": "내 차례:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "내 차례:"
+      },
       " 파일 변경 승인"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
-      { "t": "strong", "i": 1, "c": "내 차례:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "내 차례:"
+      },
       " 파일 읽기 승인"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
-      { "t": "strong", "i": 1, "c": "내 차례:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "내 차례:"
+      },
       " 권한 승인"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
-      { "t": "strong", "i": 1, "c": "내 차례:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "내 차례:"
+      },
       " 도구 요청 승인"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
-      { "t": "strong", "i": 1, "c": "내 차례:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "내 차례:"
+      },
       " 에이전트의 질문에 답하기"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
-      { "t": "strong", "i": 1, "c": "내 차례:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "내 차례:"
+      },
       " 제안된 계획 검토"
     ],
     "Usage limit reached": "사용 한도에 도달함",
     "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
       "사용 한도에 도달함 · 초기화 ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Run failed": "실행 실패",
-    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["실행 실패: ", { "i": 1, "v": "v" }],
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "실행 실패: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Subagent failed": "서브에이전트 실패",
-    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["서브에이전트 실패: ", { "i": 1, "v": "v" }],
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "서브에이전트 실패: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": 검사 실패"
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": 병합 충돌"
     ],
-    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["롤백 실패: ", { "i": 1, "v": "v" }],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "롤백 실패: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Done [0617eac733148ea2]": "완료",
     "In progress [c3e4862f4e64aab9]": "진행 중",
     "Waiting for you [051e1521192913bd]": "응답 대기 중",
@@ -1665,7 +1939,13 @@
     "Collapse status map, {done} of {total} steps done": "상태 맵 접기, {total}단계 중 {done}단계 완료",
     "Expand status map, {done} of {total} steps done": "상태 맵 펼치기, {total}단계 중 {done}단계 완료",
     "Outside the plan": "계획 외",
-    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["중단된 단계: ", { "i": 1, "v": "v" }],
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": [
+      "중단된 단계: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "(earlier output left out)": "(이전 출력 생략)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE가 데이터 사본을 저장하고 ",
@@ -1815,7 +2095,6 @@
     "{name} failed, then passed": [["name"], " 실패 후 성공"],
     "{version}, with your data from {time}.": "{version}, {time} 시점의 데이터로 돌아갑니다.",
     "~{range} left": "약 {range} 남음",
-    "~{range} to build": "실행에 약 {range}",
     "1Password desktop app": "1Password 데스크톱 앱",
     "1Password Environments": "1Password 환경",
     "1Password sessions": "1Password 세션",
@@ -1833,14 +2112,8 @@
     "Approved: {action}": ["승인됨: ", ["action"]],
     "Blocked": "차단됨",
     "Blue": "파란색",
-    "Build [7336bcbb8f716dea]": "실행",
     "Build again": "다시 빌드",
-    "Build in a new thread": "새 스레드에서 실행",
-    "Build this plan": "이 계획 실행",
-    "Building [d68cadfb9089ab41]": "실행 중",
     "Building the app ({percent}%)": "앱 빌드 중({percent}%)",
-    "Built [fe1b6826de396323]": "완료됨",
-    "Built in another thread": "다른 스레드에서 실행됨",
     "Check your connection and make sure the host is running NV-CODE with 1Password support.": "연결을 확인하고 호스트에서 1Password를 지원하는 NV-CODE가 실행 중인지 확인하세요.",
     "Checking 1Password on the host…": "호스트의 1Password 확인 중…",
     "Checking the finished app ({percent}%)": "완성된 앱 확인 중({percent}%)",
@@ -1850,13 +2123,11 @@
     "Color": "색상",
     "Compact": "간단히",
     "Connect an environment to check its 1Password setup.": "환경에 연결하여 1Password 설정을 확인하세요.",
-    "Could not build the plan in a new thread": "새 스레드에서 계획을 실행할 수 없습니다",
     "Could not build update {version}": "업데이트 {version}을(를) 빌드할 수 없습니다",
     "Could not build update {version}. Click to retry.": "업데이트 {version}을(를) 빌드할 수 없습니다. 클릭하여 다시 시도하세요.",
     "Could not change the op-session installation on this host.": "이 호스트의 op-session 설치를 변경할 수 없습니다.",
     "Could not check 1Password on this host.": "이 호스트의 1Password를 확인할 수 없습니다.",
     "Could not go back": "이전 버전으로 돌아갈 수 없습니다",
-    "Could not start building the plan.": "계획 실행을 시작할 수 없습니다.",
     "Couldn't load the output, so only the command was added.": "출력을 불러오지 못해 명령만 추가했습니다.",
     "Declined: {action}": ["거부됨: ", ["action"]],
     "Detailed": "자세히",
@@ -1869,7 +2140,6 @@
     "Filter by computer": "컴퓨터로 필터링",
     "Fix the checks": "검사 문제 수정",
     "Fix this": "수정",
-    "Follow edits": "편집 따라가기",
     "Go back": "돌아가기",
     "Go back to {version}?\n\nNV-CODE restarts with the data it had on {time}. Everything you did since then is lost, in every thread.": "{version}(으)로 돌아갈까요?\n\nNV-CODE가 {time} 시점의 데이터로 다시 시작됩니다. 그 이후의 작업은 모든 스레드에서 사라집니다.",
     "Gray": "회색",
@@ -1893,7 +2163,6 @@
     "Merging the update ({percent}%)": "업데이트 병합 중({percent}%)",
     "Message sent": "메시지 보냄",
     "Missing": "미설치",
-    "More ways to build": "다른 실행 방법",
     "Needs repair": "복구 필요",
     "Needs your answer": "답변 필요",
     "Needs your approval": "승인 필요",
@@ -1958,7 +2227,6 @@
     "Tako": "타코",
     "Tako & Hachiware": "타코와 하치와레",
     "Teal": "청록색",
-    "The agent plans first and waits for Build (Shift+Tab)": "에이전트가 먼저 계획을 세우고 실행을 누를 때까지 기다립니다(Shift+Tab)",
     "The first command for an Environment asks you to approve access in the desktop app.": "환경에서 첫 명령을 실행하면 데스크톱 앱에서 접근 승인을 요청합니다.",
     "The merge did not pass its checks.": "병합이 검사를 통과하지 못했습니다.",
     "The merge opens as a thread of the project in {path}.": "병합은 {path}에 있는 프로젝트의 스레드로 열립니다.",
@@ -1988,62 +2256,128 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "이 봇의 용도, 해야 할 일, 항상 염두에 둘 내용.",
     "When threads finish": "스레드가 끝나면",
     "Working...": "작업 중...",
-    "Write a plan first, then build it": "먼저 계획을 작성한 뒤 실행",
-    "Write a plan first, then build it (Shift+Tab)": "먼저 계획을 작성한 뒤 실행(Shift+Tab)",
     "Yellow": "노란색",
     "Your nv-code branch changed after this update was built.": "이 업데이트를 빌드한 뒤 nv-code 브랜치가 변경되었습니다.",
-    "Your nv-code branch did not move to this update": "nv-code 브랜치가 이 업데이트로 이동하지 않았습니다"
+    "Your nv-code branch did not move to this update": "nv-code 브랜치가 이 업데이트로 이동하지 않았습니다",
+    "Compact sidebar": "컴팩트 사이드바",
+    "Show every thread on one line. Turn it off for cards that follow your sidebar thread rows.": "스레드를 한 줄씩 표시합니다. 끄면 사이드바 스레드 행 설정에 맞는 카드로 표시됩니다.",
+    "Reset compact sidebar to default": "컴팩트 사이드바를 기본값으로 재설정",
+    "Archive all": "모두 보관",
+    "All matching skills": "일치하는 스킬 모두",
+    "All skills": "스킬 모두",
+    "All matching commands": "일치하는 명령 모두",
+    "All commands": "명령 모두",
+    "<{range} left": "{range} 미만 남음",
+    "~{range}": "~{range}",
+    "← → or swipe to switch · Esc to close": "← → 또는 스와이프로 전환 · Esc로 닫기",
+    "Image {number}": "이미지 {number}",
+    "{position} of {count}": "{position} / {count}"
   },
   "pl": {
     "Status map": "Mapa statusu",
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
-      { "t": "strong", "i": 1, "c": "Ty:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Ty:"
+      },
       " zatwierdź polecenie powłoki"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
-      { "t": "strong", "i": 1, "c": "Ty:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Ty:"
+      },
       " zatwierdź zmianę pliku"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
-      { "t": "strong", "i": 1, "c": "Ty:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Ty:"
+      },
       " zatwierdź odczyt pliku"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
-      { "t": "strong", "i": 1, "c": "Ty:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Ty:"
+      },
       " przyznaj uprawnienie"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
-      { "t": "strong", "i": 1, "c": "Ty:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Ty:"
+      },
       " zatwierdź prośbę narzędzia"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
-      { "t": "strong", "i": 1, "c": "Ty:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Ty:"
+      },
       " odpowiedz na pytanie agenta"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
-      { "t": "strong", "i": 1, "c": "Ty:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Ty:"
+      },
       " sprawdź proponowany plan"
     ],
     "Usage limit reached": "Osiągnięto limit użycia",
     "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
       "Osiągnięto limit użycia · reset ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Run failed": "Uruchomienie nieudane",
-    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["Uruchomienie nieudane: ", { "i": 1, "v": "v" }],
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Uruchomienie nieudane: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Subagent failed": "Błąd subagenta",
-    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["Błąd subagenta: ", { "i": 1, "v": "v" }],
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Błąd subagenta: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": testy nie przechodzą"
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": konflikty scalania"
     ],
-    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["Cofnięcie nieudane: ", { "i": 1, "v": "v" }],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Cofnięcie nieudane: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Done [0617eac733148ea2]": "Zrobione",
     "In progress [c3e4862f4e64aab9]": "W toku",
     "Waiting for you [051e1521192913bd]": "Czeka na Ciebie",
@@ -2054,7 +2388,13 @@
     "Collapse status map, {done} of {total} steps done": "Zwiń mapę statusu, zrobione kroki: {done} z {total}",
     "Expand status map, {done} of {total} steps done": "Rozwiń mapę statusu, zrobione kroki: {done} z {total}",
     "Outside the plan": "Poza planem",
-    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Zatrzymano na kroku ", { "i": 1, "v": "v" }],
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": [
+      "Zatrzymano na kroku ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "(earlier output left out)": "(pominięto wcześniejsze wyjście)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE zapisze kopię Twoich danych i otworzy się ponownie jako ",
@@ -2246,7 +2586,6 @@
     "{name} failed, then passed": [["name"], " nie powiodło się, potem się udało"],
     "{version}, with your data from {time}.": "{version}, z danymi z {time}.",
     "~{range} left": "pozostało ~{range}",
-    "~{range} to build": "zajmie ~{range}",
     "Activity density": "Gęstość aktywności",
     "Add NV-CODE as a project first": "Najpierw dodaj NV-CODE jako projekt",
     "After an update you can go back to the version before it.": "Po aktualizacji możesz wrócić do poprzedniej wersji.",
@@ -2257,22 +2596,14 @@
     "Approval: {action}": ["Zatwierdzenie: ", ["action"]],
     "Approved: {action}": ["Zatwierdzono: ", ["action"]],
     "Blocked": "Zablokowano",
-    "Build [7336bcbb8f716dea]": "Wykonaj",
     "Build again": "Zbuduj ponownie",
-    "Build in a new thread": "Wykonaj w nowym wątku",
-    "Build this plan": "Wykonaj ten plan",
-    "Building [d68cadfb9089ab41]": "W toku",
     "Building the app ({percent}%)": "Budowanie aplikacji ({percent}%)",
-    "Built [fe1b6826de396323]": "Ukończono",
-    "Built in another thread": "Wykonano w innym wątku",
     "Checking the finished app ({percent}%)": "Sprawdzanie gotowej aplikacji ({percent}%)",
     "Checking the merge ({percent}%)": "Sprawdzanie scalenia ({percent}%)",
     "Compact": "Kompaktowy",
-    "Could not build the plan in a new thread": "Nie udało się wykonać planu w nowym wątku",
     "Could not build update {version}": "Nie udało się zbudować aktualizacji {version}",
     "Could not build update {version}. Click to retry.": "Nie udało się zbudować aktualizacji {version}. Kliknij, aby ponowić.",
     "Could not go back": "Nie udało się wrócić",
-    "Could not start building the plan.": "Nie udało się rozpocząć wykonywania planu.",
     "Couldn't load the output, so only the command was added.": "Nie udało się wczytać wyjścia, dodano tylko polecenie.",
     "Declined: {action}": ["Odrzucono: ", ["action"]],
     "Detailed": "Szczegółowy",
@@ -2284,7 +2615,6 @@
     "Filter by computer": "Filtruj według komputera",
     "Fix the checks": "Napraw błędy kontroli",
     "Fix this": "Napraw",
-    "Follow edits": "Śledź edycje",
     "Go back": "Wróć",
     "Go back to {version}?\n\nNV-CODE restarts with the data it had on {time}. Everything you did since then is lost, in every thread.": "Wrócić do {version}?\n\nNV-CODE uruchomi się ponownie z danymi z {time}. Wszystko, co zostało zrobione później, przepadnie we wszystkich wątkach.",
     "Hide chat": "Ukryj czat",
@@ -2292,12 +2622,11 @@
     "Highest level": "Najwyższy poziom",
     "How much of each step is open when you read a turn.": "Ile każdego kroku pozostaje otwarte podczas czytania tury.",
     "Installing packages ({percent}%)": "Instalowanie pakietów ({percent}%)",
-    "Lower": "Zmniejsz",
+    "Lower": "Obniż",
     "Lowest level": "Najniższy poziom",
     "macOS asks for your password once, so the new version can read its saved logins.": "macOS jeden raz poprosi o hasło, aby nowa wersja mogła odczytać zapisane dane logowania.",
     "Merging the update ({percent}%)": "Scalanie aktualizacji ({percent}%)",
     "Message sent": "Wiadomość wysłana",
-    "More ways to build": "Więcej sposobów wykonania",
     "Needs your answer": "Wymaga Twojej odpowiedzi",
     "Needs your approval": "Wymaga Twojego zatwierdzenia",
     "New profile": "Nowy profil",
@@ -2320,7 +2649,7 @@
     "Previous version": "Poprzednia wersja",
     "Profile name": "Nazwa profilu",
     "Profile: {name}": "Profil: {name}",
-    "Raise": "Zwiększ",
+    "Raise": "Podnieś",
     "read {target}": ["czytaj ", ["target"]],
     "Reset activity density to default": "Przywróć domyślną gęstość aktywności",
     "Reset window controls to default": "Przywróć domyślne przyciski okna",
@@ -2338,7 +2667,6 @@
     "Stop planning and work normally": "Zakończ planowanie i pracuj normalnie",
     "Stopped [3aecad66061ee586]": "Zatrzymano",
     "Stopped by an error": "Zatrzymano przez błąd",
-    "The agent plans first and waits for Build (Shift+Tab)": "Agent najpierw planuje i czeka, aż naciśniesz Wykonaj (Shift+Tab)",
     "The merge did not pass its checks.": "Scalenie nie przeszło kontroli.",
     "The merge opens as a thread of the project in {path}.": "Scalenie otwiera się jako wątek projektu w {path}.",
     "Thinking": "Myślenie",
@@ -2366,61 +2694,127 @@
     "Update ready": "Aktualizacja gotowa",
     "When threads finish": "Gdy wątki się zakończą",
     "Working...": "Działa...",
-    "Write a plan first, then build it": "Najpierw napisz plan, potem go wykonaj",
-    "Write a plan first, then build it (Shift+Tab)": "Najpierw napisz plan, potem go wykonaj (Shift+Tab)",
     "Your nv-code branch changed after this update was built.": "Gałąź nv-code zmieniła się po zbudowaniu tej aktualizacji.",
-    "Your nv-code branch did not move to this update": "Gałąź nv-code nie przeszła na tę aktualizację"
+    "Your nv-code branch did not move to this update": "Gałąź nv-code nie przeszła na tę aktualizację",
+    "Compact sidebar": "Kompaktowy pasek boczny",
+    "Show every thread on one line. Turn it off for cards that follow your sidebar thread rows.": "Pokazuj każdy wątek w jednej linii. Wyłącz, aby używać kart zgodnych z wierszami wątków na pasku bocznym.",
+    "Reset compact sidebar to default": "Przywróć domyślny kompaktowy pasek boczny",
+    "Archive all": "Zarchiwizuj wszystko",
+    "All matching skills": "Wszystkie pasujące umiejętności",
+    "All skills": "Wszystkie umiejętności",
+    "All matching commands": "Wszystkie pasujące polecenia",
+    "All commands": "Wszystkie polecenia",
+    "<{range} left": "<{range} pozostało",
+    "~{range}": "~{range}",
+    "← → or swipe to switch · Esc to close": "← → lub przesuń, aby przełączyć · Esc, aby zamknąć",
+    "Image {number}": "Obraz {number}",
+    "{position} of {count}": "{position} z {count}"
   },
   "pt-BR": {
     "Status map": "Mapa de status",
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
-      { "t": "strong", "i": 1, "c": "Você:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Você:"
+      },
       " aprovar comando de shell"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
-      { "t": "strong", "i": 1, "c": "Você:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Você:"
+      },
       " aprovar alteração de arquivo"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
-      { "t": "strong", "i": 1, "c": "Você:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Você:"
+      },
       " aprovar leitura de arquivo"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
-      { "t": "strong", "i": 1, "c": "Você:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Você:"
+      },
       " aprovar permissão"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
-      { "t": "strong", "i": 1, "c": "Você:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Você:"
+      },
       " aprovar pedido de ferramenta"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
-      { "t": "strong", "i": 1, "c": "Você:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Você:"
+      },
       " responder à pergunta do agente"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
-      { "t": "strong", "i": 1, "c": "Você:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Você:"
+      },
       " revisar o plano proposto"
     ],
     "Usage limit reached": "Limite de uso atingido",
     "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
       "Limite de uso atingido · renova ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Run failed": "A execução falhou",
-    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["A execução falhou: ", { "i": 1, "v": "v" }],
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "A execução falhou: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Subagent failed": "Um subagente falhou",
-    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["Subagente falhou: ", { "i": 1, "v": "v" }],
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Subagente falhou: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": verificações falhando"
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": conflitos de merge"
     ],
-    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["A reversão falhou: ", { "i": 1, "v": "v" }],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "A reversão falhou: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Done [0617eac733148ea2]": "Feito",
     "In progress [c3e4862f4e64aab9]": "Em andamento",
     "Waiting for you [051e1521192913bd]": "Esperando você",
@@ -2431,7 +2825,13 @@
     "Collapse status map, {done} of {total} steps done": "Recolher mapa de status, {done} de {total} passos feitos",
     "Expand status map, {done} of {total} steps done": "Expandir mapa de status, {done} de {total} passos feitos",
     "Outside the plan": "Fora do plano",
-    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Parou no passo ", { "i": 1, "v": "v" }],
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": [
+      "Parou no passo ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "(earlier output left out)": "(saída anterior omitida)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "O NV-CODE salva uma cópia dos seus dados e abre de novo como ",
@@ -2595,7 +2995,6 @@
     "{name} failed, then passed": [["name"], " falhou e depois passou"],
     "{version}, with your data from {time}.": "{version}, com seus dados de {time}.",
     "~{range} left": "faltam ~{range}",
-    "~{range} to build": "leva ~{range}",
     "1Password desktop app": "Aplicativo de desktop do 1Password",
     "1Password Environments": "Ambientes do 1Password",
     "1Password sessions": "Sessões do 1Password",
@@ -2613,14 +3012,8 @@
     "Approved: {action}": ["Aprovado: ", ["action"]],
     "Blocked": "Bloqueado",
     "Blue": "Azul",
-    "Build [7336bcbb8f716dea]": "Executar",
     "Build again": "Compilar de novo",
-    "Build in a new thread": "Executar em uma nova thread",
-    "Build this plan": "Executar este plano",
-    "Building [d68cadfb9089ab41]": "Executando",
     "Building the app ({percent}%)": "Compilando o app ({percent}%)",
-    "Built [fe1b6826de396323]": "Concluído",
-    "Built in another thread": "Executado em outra thread",
     "Check your connection and make sure the host is running NV-CODE with 1Password support.": "Verifique a conexão e confirme que o NV-CODE no host oferece suporte ao 1Password.",
     "Checking 1Password on the host…": "Verificando o 1Password no host…",
     "Checking the finished app ({percent}%)": "Verificando o app pronto ({percent}%)",
@@ -2630,13 +3023,11 @@
     "Color": "Cor",
     "Compact": "Compacto",
     "Connect an environment to check its 1Password setup.": "Conecte um ambiente para verificar a configuração do 1Password.",
-    "Could not build the plan in a new thread": "Não foi possível executar o plano em uma nova thread",
     "Could not build update {version}": "Não foi possível compilar a atualização {version}",
     "Could not build update {version}. Click to retry.": "Não foi possível compilar a atualização {version}. Clique para tentar novamente.",
     "Could not change the op-session installation on this host.": "Não foi possível alterar a instalação do op-session neste host.",
     "Could not check 1Password on this host.": "Não foi possível verificar o 1Password neste host.",
     "Could not go back": "Não foi possível voltar",
-    "Could not start building the plan.": "Não foi possível começar a executar o plano.",
     "Couldn't load the output, so only the command was added.": "Não foi possível carregar a saída; só o comando foi adicionado.",
     "Declined: {action}": ["Recusado: ", ["action"]],
     "Detailed": "Detalhado",
@@ -2649,7 +3040,6 @@
     "Filter by computer": "Filtrar por computador",
     "Fix the checks": "Corrigir as verificações",
     "Fix this": "Corrigir",
-    "Follow edits": "Acompanhar edições",
     "Go back": "Voltar",
     "Go back to {version}?\n\nNV-CODE restarts with the data it had on {time}. Everything you did since then is lost, in every thread.": "Voltar para {version}?\n\nO NV-CODE reinicia com os dados que tinha em {time}. Tudo o que você fez desde então se perde, em todas as threads.",
     "Gray": "Cinza",
@@ -2672,7 +3062,6 @@
     "Merging the update ({percent}%)": "Mesclando a atualização ({percent}%)",
     "Message sent": "Mensagem enviada",
     "Missing": "Ausente",
-    "More ways to build": "Outras formas de executar",
     "Needs repair": "Precisa de reparo",
     "Needs your answer": "Precisa da sua resposta",
     "Needs your approval": "Precisa da sua aprovação",
@@ -2736,7 +3125,6 @@
     "Supported": "Compatível",
     "Tako & Hachiware": "Tako e Hachiware",
     "Teal": "Verde-azulado",
-    "The agent plans first and waits for Build (Shift+Tab)": "O agente planeja primeiro e espera você clicar em Executar (Shift+Tab)",
     "The first command for an Environment asks you to approve access in the desktop app.": "O primeiro comando em um ambiente solicita aprovação de acesso no aplicativo de desktop.",
     "The merge did not pass its checks.": "O merge não passou nas verificações.",
     "The merge opens as a thread of the project in {path}.": "O merge abre como uma thread do projeto em {path}.",
@@ -2766,62 +3154,128 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "Para que serve este bot, o que ele deve fazer e o que ele deve sempre ter em mente.",
     "When threads finish": "Quando as threads terminarem",
     "Working...": "Trabalhando...",
-    "Write a plan first, then build it": "Escrever um plano primeiro e depois executá-lo",
-    "Write a plan first, then build it (Shift+Tab)": "Escrever um plano primeiro e depois executá-lo (Shift+Tab)",
     "Yellow": "Amarelo",
     "Your nv-code branch changed after this update was built.": "Sua branch nv-code mudou depois que esta atualização foi compilada.",
-    "Your nv-code branch did not move to this update": "Sua branch nv-code não avançou para esta atualização"
+    "Your nv-code branch did not move to this update": "Sua branch nv-code não avançou para esta atualização",
+    "Compact sidebar": "Barra lateral compacta",
+    "Show every thread on one line. Turn it off for cards that follow your sidebar thread rows.": "Mostra cada thread em uma linha. Desative para usar cards que seguem suas linhas de thread na barra lateral.",
+    "Reset compact sidebar to default": "Redefinir barra lateral compacta para o padrão",
+    "Archive all": "Arquivar tudo",
+    "All matching skills": "Todas as skills correspondentes",
+    "All skills": "Todas as skills",
+    "All matching commands": "Todos os comandos correspondentes",
+    "All commands": "Todos os comandos",
+    "<{range} left": "<{range} restante",
+    "~{range}": "~{range}",
+    "← → or swipe to switch · Esc to close": "← → ou deslize para trocar · Esc para fechar",
+    "Image {number}": "Imagem {number}",
+    "{position} of {count}": "{position} de {count}"
   },
   "ru": {
     "Status map": "Карта состояния",
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
-      { "t": "strong", "i": 1, "c": "Вы:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Вы:"
+      },
       " разрешите команду оболочки"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
-      { "t": "strong", "i": 1, "c": "Вы:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Вы:"
+      },
       " разрешите изменение файла"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
-      { "t": "strong", "i": 1, "c": "Вы:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Вы:"
+      },
       " разрешите чтение файла"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
-      { "t": "strong", "i": 1, "c": "Вы:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Вы:"
+      },
       " выдайте разрешение"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
-      { "t": "strong", "i": 1, "c": "Вы:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Вы:"
+      },
       " разрешите запрос инструмента"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
-      { "t": "strong", "i": 1, "c": "Вы:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Вы:"
+      },
       " ответьте на вопрос агента"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
-      { "t": "strong", "i": 1, "c": "Вы:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Вы:"
+      },
       " проверьте предложенный план"
     ],
     "Usage limit reached": "Достигнут лимит использования",
     "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
       "Достигнут лимит использования · сброс ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Run failed": "Запуск завершился ошибкой",
-    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["Ошибка запуска: ", { "i": 1, "v": "v" }],
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Ошибка запуска: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Subagent failed": "Ошибка субагента",
-    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["Ошибка субагента: ", { "i": 1, "v": "v" }],
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Ошибка субагента: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": проверки не проходят"
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": конфликты слияния"
     ],
-    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["Ошибка отката: ", { "i": 1, "v": "v" }],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Ошибка отката: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Done [0617eac733148ea2]": "Готово",
     "In progress [c3e4862f4e64aab9]": "В работе",
     "Waiting for you [051e1521192913bd]": "Ждёт вас",
@@ -2832,7 +3286,13 @@
     "Collapse status map, {done} of {total} steps done": "Свернуть карту состояния, выполнено шагов: {done} из {total}",
     "Expand status map, {done} of {total} steps done": "Развернуть карту состояния, выполнено шагов: {done} из {total}",
     "Outside the plan": "Вне плана",
-    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Остановлено на шаге ", { "i": 1, "v": "v" }],
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": [
+      "Остановлено на шаге ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "(earlier output left out)": "(предыдущий вывод опущен)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE сохранит копию ваших данных и откроется снова как ",
@@ -3024,7 +3484,6 @@
     "{name} failed, then passed": [["name"], " не выполнилось, затем успешно"],
     "{version}, with your data from {time}.": "{version}, с вашими данными на {time}.",
     "~{range} left": "осталось ~{range}",
-    "~{range} to build": "займёт ~{range}",
     "1Password desktop app": "Приложение 1Password для компьютера",
     "1Password Environments": "Окружения 1Password",
     "1Password sessions": "Сеансы 1Password",
@@ -3042,14 +3501,8 @@
     "Approved: {action}": ["Одобрено: ", ["action"]],
     "Blocked": "Заблокировано",
     "Blue": "Синий",
-    "Build [7336bcbb8f716dea]": "Выполнить",
     "Build again": "Собрать заново",
-    "Build in a new thread": "Выполнить в новом треде",
-    "Build this plan": "Выполнить этот план",
-    "Building [d68cadfb9089ab41]": "Выполняется",
     "Building the app ({percent}%)": "Сборка приложения ({percent}%)",
-    "Built [fe1b6826de396323]": "Выполнен",
-    "Built in another thread": "Выполнен в другом треде",
     "Check your connection and make sure the host is running NV-CODE with 1Password support.": "Проверьте подключение и убедитесь, что на хосте работает версия NV-CODE с поддержкой 1Password.",
     "Checking 1Password on the host…": "Проверяем 1Password на хосте…",
     "Checking the finished app ({percent}%)": "Проверка готового приложения ({percent}%)",
@@ -3059,13 +3512,11 @@
     "Color": "Цвет",
     "Compact": "Компактно",
     "Connect an environment to check its 1Password setup.": "Подключите окружение, чтобы проверить настройки 1Password.",
-    "Could not build the plan in a new thread": "Не удалось выполнить план в новом треде",
     "Could not build update {version}": "Не удалось собрать обновление {version}",
     "Could not build update {version}. Click to retry.": "Не удалось собрать обновление {version}. Нажмите, чтобы повторить.",
     "Could not change the op-session installation on this host.": "Не удалось изменить установку op-session на этом хосте.",
     "Could not check 1Password on this host.": "Не удалось проверить 1Password на этом хосте.",
     "Could not go back": "Не удалось вернуться",
-    "Could not start building the plan.": "Не удалось начать выполнение плана.",
     "Couldn't load the output, so only the command was added.": "Не удалось загрузить вывод, добавлена только команда.",
     "Declined: {action}": ["Отклонено: ", ["action"]],
     "Detailed": "Подробно",
@@ -3078,7 +3529,6 @@
     "Filter by computer": "Фильтр по компьютеру",
     "Fix the checks": "Исправить ошибки проверок",
     "Fix this": "Исправить",
-    "Follow edits": "Следить за правками",
     "Go back": "Вернуться",
     "Go back to {version}?\n\nNV-CODE restarts with the data it had on {time}. Everything you did since then is lost, in every thread.": "Вернуться к {version}?\n\nNV-CODE перезапустится с данными на {time}. Всё, что вы сделали с тех пор, будет потеряно во всех тредах.",
     "Gray": "Серый",
@@ -3096,13 +3546,12 @@
     "Installed": "Установлено",
     "Installed by you": "Установлено вами",
     "Installing packages ({percent}%)": "Установка пакетов ({percent}%)",
-    "Lower": "Уменьшить",
+    "Lower": "Ниже",
     "Lowest level": "Самый низкий уровень",
     "macOS asks for your password once, so the new version can read its saved logins.": "macOS один раз запросит пароль, чтобы новая версия могла прочитать сохранённые данные для входа.",
     "Merging the update ({percent}%)": "Слияние обновления ({percent}%)",
     "Message sent": "Сообщение отправлено",
     "Missing": "Отсутствует",
-    "More ways to build": "Другие способы выполнить",
     "Needs repair": "Требуется восстановление",
     "Needs your answer": "Нужен ваш ответ",
     "Needs your approval": "Нужно ваше подтверждение",
@@ -3139,7 +3588,7 @@
     "Profile: {name}": "Профиль: {name}",
     "Provider skills": "Навыки провайдеров",
     "Purple": "Фиолетовый",
-    "Raise": "Увеличить",
+    "Raise": "Выше",
     "read {target}": ["чтение ", ["target"]],
     "Ready": "Готов",
     "Red": "Красный",
@@ -3167,7 +3616,6 @@
     "Tako": "Тако",
     "Tako & Hachiware": "Тако и Хативаре",
     "Teal": "Бирюзовый",
-    "The agent plans first and waits for Build (Shift+Tab)": "Агент сначала составит план и дождётся нажатия «Выполнить» (Shift+Tab)",
     "The first command for an Environment asks you to approve access in the desktop app.": "Первая команда для окружения запрашивает разрешение на доступ в приложении для компьютера.",
     "The merge did not pass its checks.": "Слияние не прошло проверки.",
     "The merge opens as a thread of the project in {path}.": "Слияние открывается как тред проекта в {path}.",
@@ -3197,67 +3645,127 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "Для чего этот бот, что он должен делать и что всегда учитывать.",
     "When threads finish": "Когда треды завершатся",
     "Working...": "Работает...",
-    "Write a plan first, then build it": "Сначала составить план, затем выполнить",
-    "Write a plan first, then build it (Shift+Tab)": "Сначала составить план, затем выполнить (Shift+Tab)",
     "Yellow": "Жёлтый",
     "Your nv-code branch changed after this update was built.": "Ветка nv-code изменилась после сборки этого обновления.",
-    "Your nv-code branch did not move to this update": "Ветка nv-code не перешла на это обновление"
+    "Your nv-code branch did not move to this update": "Ветка nv-code не перешла на это обновление",
+    "Compact sidebar": "Компактная боковая панель",
+    "Show every thread on one line. Turn it off for cards that follow your sidebar thread rows.": "Показывать каждый тред одной строкой. Выключите, чтобы использовать карточки по настройкам строк тредов в боковой панели.",
+    "Reset compact sidebar to default": "Сбросить компактную боковую панель",
+    "Archive all": "Архивировать все",
+    "All matching skills": "Все подходящие навыки",
+    "All skills": "Все навыки",
+    "All matching commands": "Все подходящие команды",
+    "All commands": "Все команды",
+    "<{range} left": "<{range} осталось",
+    "~{range}": "~{range}",
+    "← → or swipe to switch · Esc to close": "← → или свайп для переключения · Esc, чтобы закрыть",
+    "Image {number}": "Изображение {number}",
+    "{position} of {count}": "{position} из {count}"
   },
   "sv": {
     "Status map": "Statuskarta",
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " godkänn skalkommando"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " godkänn filändring"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " godkänn filläsning"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " godkänn behörighet"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " godkänn verktygsbegäran"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " svara på agentens fråga"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
-      { "t": "strong", "i": 1, "c": "Du:" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "Du:"
+      },
       " granska den föreslagna planen"
     ],
     "Usage limit reached": "Användningsgränsen är nådd",
     "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
       "Användningsgränsen är nådd · återställs ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Run failed": "Körningen misslyckades",
-    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["Körningen misslyckades: ", { "i": 1, "v": "v" }],
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "Körningen misslyckades: ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Subagent failed": "En underagent misslyckades",
     "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
       "Underagenten misslyckades: ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": kontroller misslyckas"
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       ": sammanslagningskonflikter"
     ],
     "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
       "Återställningen misslyckades: ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Done [0617eac733148ea2]": "Klart",
     "In progress [c3e4862f4e64aab9]": "Pågår",
@@ -3269,7 +3777,13 @@
     "Collapse status map, {done} of {total} steps done": "Fäll ihop statuskartan, {done} av {total} steg klara",
     "Expand status map, {done} of {total} steps done": "Fäll ut statuskartan, {done} av {total} steg klara",
     "Outside the plan": "Utanför planen",
-    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["Stoppad vid steg ", { "i": 1, "v": "v" }],
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": [
+      "Stoppad vid steg ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "(earlier output left out)": "(tidigare utdata utelämnad)",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE sparar en kopia av dina data och öppnas igen som ",
@@ -3433,7 +3947,6 @@
     "{name} failed, then passed": [["name"], " misslyckades och lyckades sedan"],
     "{version}, with your data from {time}.": "{version}, med dina data från {time}.",
     "~{range} left": "~{range} kvar",
-    "~{range} to build": "tar ~{range}",
     "1Password desktop app": "1Passwords skrivbordsapp",
     "1Password Environments": "1Password-miljöer",
     "1Password sessions": "1Password-sessioner",
@@ -3451,14 +3964,8 @@
     "Approved: {action}": ["Godkänd: ", ["action"]],
     "Blocked": "Blockerad",
     "Blue": "Blå",
-    "Build [7336bcbb8f716dea]": "Genomför",
     "Build again": "Bygg igen",
-    "Build in a new thread": "Genomför i en ny tråd",
-    "Build this plan": "Genomför den här planen",
-    "Building [d68cadfb9089ab41]": "Genomförs",
     "Building the app ({percent}%)": "Bygger appen ({percent} %)",
-    "Built [fe1b6826de396323]": "Genomförd",
-    "Built in another thread": "Genomförd i en annan tråd",
     "Check your connection and make sure the host is running NV-CODE with 1Password support.": "Kontrollera anslutningen och att värden kör NV-CODE med stöd för 1Password.",
     "Checking 1Password on the host…": "Kontrollerar 1Password på värden…",
     "Checking the finished app ({percent}%)": "Kontrollerar den färdiga appen ({percent} %)",
@@ -3468,13 +3975,11 @@
     "Color": "Färg",
     "Compact": "Kompakt",
     "Connect an environment to check its 1Password setup.": "Anslut en miljö för att kontrollera dess 1Password-konfiguration.",
-    "Could not build the plan in a new thread": "Det gick inte att genomföra planen i en ny tråd",
     "Could not build update {version}": "Det gick inte att bygga uppdatering {version}",
     "Could not build update {version}. Click to retry.": "Det gick inte att bygga uppdatering {version}. Klicka för att försöka igen.",
     "Could not change the op-session installation on this host.": "Det gick inte att ändra op-session-installationen på den här värden.",
     "Could not check 1Password on this host.": "Det gick inte att kontrollera 1Password på den här värden.",
     "Could not go back": "Det gick inte att gå tillbaka",
-    "Could not start building the plan.": "Det gick inte att börja genomföra planen.",
     "Couldn't load the output, so only the command was added.": "Kunde inte läsa in utdata, så bara kommandot lades till.",
     "Declined: {action}": ["Avböjd: ", ["action"]],
     "Detailed": "Detaljerad",
@@ -3487,7 +3992,6 @@
     "Filter by computer": "Filtrera efter dator",
     "Fix the checks": "Åtgärda kontrollerna",
     "Fix this": "Åtgärda",
-    "Follow edits": "Följ redigeringar",
     "Go back": "Gå tillbaka",
     "Go back to {version}?\n\nNV-CODE restarts with the data it had on {time}. Everything you did since then is lost, in every thread.": "Gå tillbaka till {version}?\n\nNV-CODE startar om med de data den hade {time}. Allt du har gjort sedan dess går förlorat, i alla trådar.",
     "Gray": "Grå",
@@ -3510,7 +4014,6 @@
     "Merging the update ({percent}%)": "Mergar uppdateringen ({percent} %)",
     "Message sent": "Meddelandet skickat",
     "Missing": "Saknas",
-    "More ways to build": "Fler sätt att genomföra planen",
     "Needs repair": "Behöver repareras",
     "Needs your answer": "Behöver ditt svar",
     "Needs your approval": "Behöver ditt godkännande",
@@ -3572,7 +4075,6 @@
     "Supported": "Stöds",
     "Tako & Hachiware": "Tako och Hachiware",
     "Teal": "Blågrön",
-    "The agent plans first and waits for Build (Shift+Tab)": "Agenten planerar först och väntar tills du trycker på Genomför (Shift+Tab)",
     "The first command for an Environment asks you to approve access in the desktop app.": "Det första kommandot för en miljö ber dig godkänna åtkomst i skrivbordsappen.",
     "The merge did not pass its checks.": "Mergen klarade inte kontrollerna.",
     "The merge opens as a thread of the project in {path}.": "Mergen öppnas som en tråd i projektet i {path}.",
@@ -3602,62 +4104,128 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "Vad den här boten är till för, vad den ska göra och vad den alltid ska tänka på.",
     "When threads finish": "När trådarna är klara",
     "Working...": "Arbetar...",
-    "Write a plan first, then build it": "Skriv en plan först och genomför den sedan",
-    "Write a plan first, then build it (Shift+Tab)": "Skriv en plan först och genomför den sedan (Shift+Tab)",
     "Yellow": "Gul",
     "Your nv-code branch changed after this update was built.": "Din gren nv-code har ändrats sedan den här uppdateringen byggdes.",
-    "Your nv-code branch did not move to this update": "Din gren nv-code flyttades inte till den här uppdateringen"
+    "Your nv-code branch did not move to this update": "Din gren nv-code flyttades inte till den här uppdateringen",
+    "Compact sidebar": "Kompakt sidofält",
+    "Show every thread on one line. Turn it off for cards that follow your sidebar thread rows.": "Visa varje tråd på en rad. Stäng av för kort enligt dina rader för trådar i sidofältet.",
+    "Reset compact sidebar to default": "Återställ kompakt sidofält",
+    "Archive all": "Arkivera alla",
+    "All matching skills": "Alla matchande skills",
+    "All skills": "Alla skills",
+    "All matching commands": "Alla matchande kommandon",
+    "All commands": "Alla kommandon",
+    "<{range} left": "<{range} kvar",
+    "~{range}": "~{range}",
+    "← → or swipe to switch · Esc to close": "← → eller svep för att byta · Esc för att stänga",
+    "Image {number}": "Bild {number}",
+    "{position} of {count}": "{position} av {count}"
   },
   "zh": {
     "Status map": "状态图",
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve shell command\"]": [
-      { "t": "strong", "i": 1, "c": "你：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "你："
+      },
       "批准 shell 命令"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file change\"]": [
-      { "t": "strong", "i": 1, "c": "你：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "你："
+      },
       "批准文件修改"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve file read\"]": [
-      { "t": "strong", "i": 1, "c": "你：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "你："
+      },
       "批准读取文件"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve permission\"]": [
-      { "t": "strong", "i": 1, "c": "你：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "你："
+      },
       "批准权限"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" approve tool request\"]": [
-      { "t": "strong", "i": 1, "c": "你：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "你："
+      },
       "批准工具请求"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" answer the agent’s question\"]": [
-      { "t": "strong", "i": 1, "c": "你：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "你："
+      },
       "回答智能体的问题"
     ],
     "[{\"t\":\"strong\",\"i\":1,\"c\":\"You:\"},\" review the proposed plan\"]": [
-      { "t": "strong", "i": 1, "c": "你：" },
+      {
+        "t": "strong",
+        "i": 1,
+        "c": "你："
+      },
       "审阅拟定的计划"
     ],
     "Usage limit reached": "已达用量上限",
     "[\"Usage limit reached · resets \",{\"i\":1,\"v\":\"v\"}]": [
       "已达用量上限 · 重置时间 ",
-      { "i": 1, "v": "v" }
+      {
+        "i": 1,
+        "v": "v"
+      }
     ],
     "Run failed": "运行失败",
-    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": ["运行失败：", { "i": 1, "v": "v" }],
+    "[\"Run failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "运行失败：",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Subagent failed": "子智能体失败",
-    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": ["子智能体失败：", { "i": 1, "v": "v" }],
+    "[\"Subagent failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "子智能体失败：",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": checks failing\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       "：检查未通过"
     ],
     "[\"PR #\",{\"i\":1,\"v\":\"v\"},\": merge conflicts\"]": [
       "PR #",
-      { "i": 1, "v": "v" },
+      {
+        "i": 1,
+        "v": "v"
+      },
       "：合并冲突"
     ],
-    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": ["回滚失败：", { "i": 1, "v": "v" }],
+    "[\"Rollback failed: \",{\"i\":1,\"v\":\"v\"}]": [
+      "回滚失败：",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "Done [0617eac733148ea2]": "已完成",
     "In progress [c3e4862f4e64aab9]": "进行中",
     "Waiting for you [051e1521192913bd]": "等待你处理",
@@ -3668,7 +4236,13 @@
     "Collapse status map, {done} of {total} steps done": "收起状态图，已完成 {done}/{total} 步",
     "Expand status map, {done} of {total} steps done": "展开状态图，已完成 {done}/{total} 步",
     "Outside the plan": "计划之外",
-    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": ["停在步骤 ", { "i": 1, "v": "v" }],
+    "[\"Stopped at step \",{\"i\":1,\"v\":\"v\"}]": [
+      "停在步骤 ",
+      {
+        "i": 1,
+        "v": "v"
+      }
+    ],
     "(earlier output left out)": "（更早的输出已省略）",
     "[\"NV-CODE saves a copy of your data and opens again as \",{\"i\":1,\"v\":\"v\"},\". You can go back in Settings.\"]": [
       "NV-CODE 会保存一份数据副本，并以 ",
@@ -3818,7 +4392,6 @@
     "{name} failed, then passed": [["name"], " 失败后通过"],
     "{version}, with your data from {time}.": "{version}，使用你在 {time} 时的数据。",
     "~{range} left": "剩余约 {range}",
-    "~{range} to build": "执行约需 {range}",
     "1Password desktop app": "1Password 桌面应用",
     "1Password Environments": "1Password 环境",
     "1Password sessions": "1Password 会话",
@@ -3836,14 +4409,8 @@
     "Approved: {action}": ["已批准：", ["action"]],
     "Blocked": "已阻止",
     "Blue": "蓝色",
-    "Build [7336bcbb8f716dea]": "执行",
     "Build again": "重新构建",
-    "Build in a new thread": "在新会话中执行",
-    "Build this plan": "执行此计划",
-    "Building [d68cadfb9089ab41]": "执行中",
     "Building the app ({percent}%)": "正在构建应用（{percent}%）",
-    "Built [fe1b6826de396323]": "已完成",
-    "Built in another thread": "已在另一个会话中执行",
     "Check your connection and make sure the host is running NV-CODE with 1Password support.": "请检查连接，并确认主机运行的是支持 1Password 的 NV-CODE。",
     "Checking 1Password on the host…": "正在检查主机上的 1Password…",
     "Checking the finished app ({percent}%)": "正在检查构建好的应用（{percent}%）",
@@ -3853,13 +4420,11 @@
     "Color": "颜色",
     "Compact": "紧凑",
     "Connect an environment to check its 1Password setup.": "连接一个环境以检查其 1Password 设置。",
-    "Could not build the plan in a new thread": "无法在新会话中执行计划",
     "Could not build update {version}": "无法构建更新 {version}",
     "Could not build update {version}. Click to retry.": "无法构建更新 {version}。点击重试。",
     "Could not change the op-session installation on this host.": "无法更改此主机上的 op-session 安装。",
     "Could not check 1Password on this host.": "无法检查此主机上的 1Password。",
     "Could not go back": "无法回退",
-    "Could not start building the plan.": "无法开始执行计划。",
     "Couldn't load the output, so only the command was added.": "无法加载输出，因此仅添加了命令。",
     "Declined: {action}": ["已拒绝：", ["action"]],
     "Detailed": "详细",
@@ -3872,7 +4437,6 @@
     "Filter by computer": "按电脑筛选",
     "Fix the checks": "修复检查问题",
     "Fix this": "修复",
-    "Follow edits": "跟随编辑",
     "Go back": "回退",
     "Go back to {version}?\n\nNV-CODE restarts with the data it had on {time}. Everything you did since then is lost, in every thread.": "回退到 {version}？\n\nNV-CODE 将使用 {time} 时的数据重新启动。此后你在所有会话中所做的一切都会丢失。",
     "Gray": "灰色",
@@ -3896,7 +4460,6 @@
     "Merging the update ({percent}%)": "正在合并更新（{percent}%）",
     "Message sent": "消息已发送",
     "Missing": "缺失",
-    "More ways to build": "更多执行方式",
     "Needs repair": "需要修复",
     "Needs your answer": "需要你的回答",
     "Needs your approval": "需要你的批准",
@@ -3961,7 +4524,6 @@
     "Tako": "章鱼",
     "Tako & Hachiware": "章鱼和小八",
     "Teal": "青色",
-    "The agent plans first and waits for Build (Shift+Tab)": "智能体会先写计划，等你点击“执行”（Shift+Tab）",
     "The first command for an Environment asks you to approve access in the desktop app.": "首次为某个环境运行命令时，桌面应用会请求你批准访问。",
     "The merge did not pass its checks.": "合并未通过检查。",
     "The merge opens as a thread of the project in {path}.": "合并会作为 {path} 中项目的会话打开。",
@@ -3991,10 +4553,21 @@
     "What this bot is for, what it should do, and anything it should always keep in mind.": "这个机器人的用途、要做什么，以及需要始终牢记的内容。",
     "When threads finish": "会话完成后",
     "Working...": "运行中",
-    "Write a plan first, then build it": "先写计划，再执行",
-    "Write a plan first, then build it (Shift+Tab)": "先写计划，再执行（Shift+Tab）",
     "Yellow": "黄色",
     "Your nv-code branch changed after this update was built.": "构建此更新后，你的 nv-code 分支发生了变化。",
-    "Your nv-code branch did not move to this update": "你的 nv-code 分支未移至此更新"
+    "Your nv-code branch did not move to this update": "你的 nv-code 分支未移至此更新",
+    "Compact sidebar": "紧凑侧边栏",
+    "Show every thread on one line. Turn it off for cards that follow your sidebar thread rows.": "每个线程显示为一行。关闭后将使用你在侧边栏线程行中的卡片布局。",
+    "Reset compact sidebar to default": "将紧凑侧边栏恢复为默认",
+    "Archive all": "全部归档",
+    "All matching skills": "所有匹配的技能",
+    "All skills": "所有技能",
+    "All matching commands": "所有匹配的命令",
+    "All commands": "所有命令",
+    "<{range} left": "剩余不足 {range}",
+    "~{range}": "约 {range}",
+    "← → or swipe to switch · Esc to close": "← → 或滑动切换 · Esc 关闭",
+    "Image {number}": "图片 {number}",
+    "{position} of {count}": "第 {position} 张，共 {count} 张"
   }
 }
