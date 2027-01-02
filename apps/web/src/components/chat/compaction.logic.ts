@@ -13,6 +13,19 @@ function providerSupportsManualCompaction(
   return provider?.snapshot.slashCommands.some((command) => command.name === "compact") ?? false;
 }
 
+const COMPACTION_RESERVE_TOKENS = 33_000;
+
+/** Conversation limit before auto-compaction when that kicks in below the model window. */
+export function effectiveContextWindow(
+  maxTokens: number | null,
+  autoCompactThreshold: number | null,
+): number | null {
+  if (maxTokens === null || autoCompactThreshold === null || autoCompactThreshold <= 0) {
+    return maxTokens;
+  }
+  return Math.min(maxTokens, autoCompactThreshold + COMPACTION_RESERVE_TOKENS);
+}
+
 export function hasAvailableCompactionProvider(input: {
   readonly providers: ReadonlyArray<ProviderInstanceEntry>;
   readonly driverKind: ProviderDriverKind;

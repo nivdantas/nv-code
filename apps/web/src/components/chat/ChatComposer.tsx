@@ -133,7 +133,7 @@ import {
   composerSubmissionIntentForKey,
   sendAndNextChordMeanings,
   composerStateAtPromptEnd,
-  detectComposerTrigger,
+  detectMenuTrigger,
   expandCollapsedComposerCursor,
   formatAssistantCitationForComposer,
   isComposerMenuShown,
@@ -285,6 +285,7 @@ import {
   terminalContextRecord,
   threadContextReference,
   environmentContextReference,
+  onlyHasImages,
 } from "~/lib/composerContextRecords";
 import { rememberCopiedComposerAttachments } from "~/lib/copiedComposerAttachments";
 import { useThreadContextDrop, threadContextDropTargetProps } from "./threadContextDrag";
@@ -1519,7 +1520,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     dismissTrigger: dismissComposerTrigger,
     resetTrigger: resetComposerTrigger,
   } = useComposerTriggerState(() =>
-    isLiteralPendingAnswer ? null : detectComposerTrigger(prompt, prompt.length),
+    isLiteralPendingAnswer ? null : detectMenuTrigger(prompt, prompt.length),
   );
   const [composerMenuHighlight] = useState(createComposerMenuHighlight);
   const { clear: clearComposerHighlight } = composerMenuHighlight;
@@ -1708,7 +1709,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         ? selectedProviderSkills.filter(providerSkillHasFile)
         : selectedProviderSkills,
     selectedProviderSlashCommands,
-    showSkillsInSlashMenu: settings.showSkillsInSlashMenu,
+    // Web/desktop always list skills under `/`; the stored setting is mobile-only.
+    showSkillsInSlashMenu: true,
     workspaceSkillsScanning,
     questionAttachmentTarget,
     modelMentions: { instanceEntries: providerInstanceEntries, modelOptionsByInstance },
@@ -1781,7 +1783,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     setComposerDraftPrompt(composerDraftTarget, nextPrompt);
     const nextCursor = collapseExpandedComposerCursor(nextPrompt, nextPrompt.length);
     setComposerCursor(nextCursor);
-    setComposerTrigger(detectComposerTrigger(nextPrompt, nextPrompt.length));
+    setComposerTrigger(detectMenuTrigger(nextPrompt, nextPrompt.length));
     scheduleComposerFocus();
   };
   const editPromptFromTraitsStable = useStableCallback(editPromptFromTraits);
@@ -2444,7 +2446,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     }
     setComposerCursor(nextCursor);
     setComposerTrigger(
-      isLiteralPendingAnswer ? null : detectComposerTrigger(next.text, nextExpandedCursor),
+      isLiteralPendingAnswer ? null : detectMenuTrigger(next.text, nextExpandedCursor),
     );
     if (options?.focusEditorAfterReplace !== false) {
       window.requestAnimationFrame(() => {
@@ -3489,7 +3491,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     !isSendBusy &&
     !freshSessionArmed &&
     !voiceInputActive &&
-    composerContextRecords.size === 0 &&
+    onlyHasImages(composerContextRecords) &&
     !isComposerApprovalState &&
     !activePendingProgress &&
     !projectSelectionRequired &&
@@ -5026,7 +5028,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         setComposerCursor(cursor);
         resetComposerTrigger(
           options?.detectTrigger && !isLiteralPendingAnswer
-            ? detectComposerTrigger(
+            ? detectMenuTrigger(
                 promptForState,
                 expandCollapsedComposerCursor(promptForState, cursor),
               )
@@ -5069,7 +5071,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         if (!inserted) return;
         promptRef.current = insertion.prompt;
         setComposerCursor(nextCollapsedCursor);
-        setComposerTrigger(detectComposerTrigger(insertion.prompt, insertion.cursor));
+        setComposerTrigger(detectMenuTrigger(insertion.prompt, insertion.cursor));
         window.requestAnimationFrame(() => {
           composerEditorRef.current?.focusAt(nextCollapsedCursor);
         });

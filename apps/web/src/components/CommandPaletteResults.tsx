@@ -128,6 +128,8 @@ interface CommandPaletteVirtualizedResultsProps extends Omit<
   highlight: PaletteHighlight;
   /** Shows the first row as active until the user highlights one, matching what Enter runs. */
   highlightsFirstRow: boolean;
+  /** Highlighted row when the submenu opens, instead of always the first row. */
+  initialItemValue?: string | null;
   rows: ReadonlyArray<CommandPaletteRow>;
   listRef: RefObject<LegendListRef | null>;
   onHoverItem?: (value: string) => void;
@@ -159,6 +161,7 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
     keybindings: props.keybindings,
     pendingItemValue: props.pendingItemValue,
     highlightsFirstRow: props.highlightsFirstRow,
+    initialItemValue: props.initialItemValue,
   };
 
   if (props.rows.length === 0) {
@@ -192,7 +195,11 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
               item={row.item}
               keybindings={props.keybindings}
               highlight={props.highlight}
-              isDefault={props.highlightsFirstRow && row.itemIndex === 0}
+              isDefault={
+                props.initialItemValue
+                  ? row.item.value === props.initialItemValue
+                  : props.highlightsFirstRow && row.itemIndex === 0
+              }
               isPending={props.pendingItemValue === row.item.value}
               onExecuteItem={onExecuteItem}
               onHoverItem={onHoverItem}
@@ -285,6 +292,15 @@ function CommandPaletteResultContent({
     )
   ) : null;
 
+  const titleText =
+    typeof title === "string" && item.titlePrefix ? (
+      <PrefixedTitle prefix={item.titlePrefix} name={title.slice(item.titlePrefix.length)} />
+    ) : (
+      <span className="truncate" dir={typeof title === "string" ? textDirection(title) : undefined}>
+        {title}
+      </span>
+    );
+
   return (
     <PickerRowContent
       variant="palette"
@@ -292,26 +308,23 @@ function CommandPaletteResultContent({
       title={
         <>
           {item.titleLeadingContent}
-          {typeof title === "string" && item.titlePrefix ? (
-            <PrefixedTitle prefix={item.titlePrefix} name={title.slice(item.titlePrefix.length)} />
-          ) : (
-            <span
-              className="truncate"
-              dir={typeof title === "string" ? textDirection(title) : undefined}
-            >
-              {title}
-            </span>
-          )}
           {inlineDescription ? (
-            <span
-              className="min-w-0 max-w-[45%] shrink-0 truncate text-muted-foreground/70 text-xs"
-              dir={
-                typeof inlineDescription === "string" ? textDirection(inlineDescription) : undefined
-              }
-            >
-              {inlineDescription}
+            <span className="grid min-w-0 grid-cols-[repeat(2,minmax(0,max-content))] items-center gap-x-1.5">
+              {titleText}
+              <span
+                className="truncate text-muted-foreground/70 text-xs"
+                dir={
+                  typeof inlineDescription === "string"
+                    ? textDirection(inlineDescription)
+                    : undefined
+                }
+              >
+                {inlineDescription}
+              </span>
             </span>
-          ) : null}
+          ) : (
+            titleText
+          )}
           {description ? <ThreadRowContext item={item} /> : null}
         </>
       }

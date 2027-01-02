@@ -27,6 +27,19 @@ export {
   type ComposerTrigger,
   type ComposerTriggerKind,
 } from "@t3tools/shared/composerTrigger";
+
+/** `/` already lists skills, so `$` stays plain text and does not open a menu. */
+export function withoutDollarMenu(
+  trigger: ComposerTrigger | null,
+  text: string,
+): ComposerTrigger | null {
+  return trigger?.kind === "skill" && text[trigger.rangeStart] !== ":" ? null : trigger;
+}
+
+export function detectMenuTrigger(text: string, cursor: number): ComposerTrigger | null {
+  return withoutDollarMenu(detectComposerTrigger(text, cursor), text);
+}
+
 export type ComposerSlashCommand =
   | "model"
   | "secret"
@@ -287,7 +300,7 @@ export function composerStateAtPromptEnd(
   const cursor = collapseExpandedComposerCursor(text, text.length, literalText);
   return {
     cursor,
-    trigger: literalText ? null : detectComposerTrigger(text, text.length),
+    trigger: literalText ? null : detectMenuTrigger(text, text.length),
   };
 }
 

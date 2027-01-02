@@ -273,6 +273,7 @@ import {
   NEW_THREAD_NO_PROJECT_VALUE,
   buildProjectSearchItems,
 } from "./CommandPaletteProjectItems";
+import { useInitialPaletteSelection } from "~/nv/commandPalette/useInitialPaletteSelection";
 import {
   CommandPaletteSubmitButton,
   NewProjectPublishHostPicker,
@@ -3164,10 +3165,33 @@ function OpenCommandPaletteDialog(props: {
   const resultRows = buildCommandPaletteRows(displayedGroups);
   const autoHighlightsFirstRow =
     !isBrowsing && !isRemoteProjectCloneFlow && newProjectFlow === null;
+  const isNewThreadProjectPicker = currentView?.groups[0]?.value === NEW_THREAD_IN_GROUP;
+  const currentThreadItemValue =
+    currentProjectEntry === undefined
+      ? null
+      : isScratchProject(
+            currentProjectEntry.targetProject,
+            scratchWorkspaceRootFor(currentProjectEntry.targetProject.environmentId),
+          )
+        ? NEW_THREAD_NO_PROJECT_VALUE
+        : `new-thread-in:${currentProjectEntry.targetProject.environmentId}:${currentProjectEntry.targetProject.id}`;
+  const initialItemIndex =
+    isNewThreadProjectPicker &&
+    query === "" &&
+    resultRows.itemValues.includes(NEW_THREAD_NO_PROJECT_VALUE)
+      ? resultRows.itemValues.findIndex((value) => value === currentThreadItemValue)
+      : -1;
+  const initialItemValue = resultRows.itemValues[initialItemIndex] ?? null;
+  useInitialPaletteSelection(initialItemValue === null ? null : initialItemIndex, () => {
+    highlightClearedRef.current = false;
+    setHighlightedItemValue(resultRows.itemValues[0] ?? null);
+  });
   const findItemInView = (highlightedItemValue: string | null) =>
     findHighlightedCommandPaletteItem(
       displayedGroups,
-      highlightedItemValue ?? (autoHighlightsFirstRow ? (resultRows.itemValues[0] ?? null) : null),
+      highlightedItemValue ??
+        initialItemValue ??
+        (autoHighlightsFirstRow ? (resultRows.itemValues[0] ?? null) : null),
     );
   // Stable, so Enter, copy and numbered shortcuts read the new rows after their flushSync.
   const findActiveItem = useStableCallback(findItemInView);
@@ -3872,6 +3896,7 @@ function OpenCommandPaletteDialog(props: {
           listRef={resultListRef}
           highlight={highlight}
           highlightsFirstRow={autoHighlightsFirstRow}
+          initialItemValue={initialItemValue}
           pendingItemValue={pendingBrowseItemValue}
           isActionsOnly={isActionsOnly}
           keybindings={keybindings}
