@@ -186,6 +186,8 @@ import { useOwnerWindow } from "~/lib/ownerWindow";
 import { visibleClock } from "~/lib/visibleClock";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
+import { useRowMachineIndicator } from "../../nv/sidebar/machineColors";
+import { RowMachineIcon, RowMachineName } from "../../nv/sidebar/MachineIndicator";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -1529,6 +1531,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       </span>
     ) : null;
 
+  const machineRow = useRowMachineIndicator({
+    environmentId: thread.environmentId,
+    disabled: props.preview,
+  });
+  const machineLabel = props.environmentLabel ?? (machineRow.isLocal ? gt`This machine` : null);
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
     statusLabel:
@@ -1538,6 +1545,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
+  const rowAriaLabel =
+    machineRow.active && machineLabel
+      ? [accessibility.label, machineLabel].filter(Boolean).join(", ")
+      : accessibility.label;
 
   // A spacer on the title's line takes the free space, so the title keeps its natural width.
   const titleStretches =
@@ -1851,6 +1862,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       workingSince={workingSince}
     />
   ) : null;
+  const rowMachineIcon =
+    machineRow.active && machineLabel ? (
+      <RowMachineIcon
+        isLocal={machineRow.isLocal}
+        machineKind={props.environmentMachine}
+        label={machineLabel}
+        color={machineRow.color}
+        className={variant === "card" ? (titleWraps ? "mt-0.5" : undefined) : "-me-1"}
+      />
+    ) : null;
+  const rowMachineName =
+    machineRow.active && machineRow.showName && machineLabel ? (
+      <RowMachineName label={machineLabel} color={machineRow.color} />
+    ) : null;
+
   const itemNode = (token: SidebarRowToken): ReactNode => {
     switch (token.id) {
       case "projectIcon":
@@ -1868,7 +1894,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           </span>
         ) : null;
       case "environment":
-        if (props.environmentLabel === null) return null;
+        if (machineRow.active || props.environmentLabel === null) return null;
         return token.form === "compact" ? (
           compactEnvironment
         ) : (
@@ -1933,7 +1959,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "title":
         return (
           <>
+            {rowMachineIcon}
             {title}
+            {rowMachineName}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -2177,7 +2205,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               data-sidebar-row={threadKey}
               data-sidebar-parent={props.navigationParent}
               data-in-folder={inFolder ? "" : undefined}
-              aria-label={accessibility.label}
+              aria-label={rowAriaLabel}
               aria-current={accessibility.current}
               data-testid={
                 outline
@@ -2230,6 +2258,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {outline && shows("projectIcon") ? projectFavicon : null}
             {draftIndicator}
+            {rowMachineIcon}
             {title}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
@@ -2245,6 +2274,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {(inboxRow || compactOutline) && shows("pullRequest") ? prBadge : null}
             {multiline || !shows("issues") ? null : issueBadge}
             {multiline || !shows("subagents") ? null : subagentsBadge}
+            {rowMachineName}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -2466,7 +2496,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             tabIndex={0}
             data-sidebar-row={threadKey}
             data-sidebar-parent={props.navigationParent}
-            aria-label={accessibility.label}
+            aria-label={rowAriaLabel}
             aria-current={accessibility.current}
             data-testid="sidebar-row-card"
             aria-busy={isRegeneratingTitle || undefined}
@@ -2667,16 +2697,23 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
   ) => void;
   onFileDropThreads: (threadRef: ScopedThreadRef, files: File[]) => void;
 }) {
+  const gt = useGT();
   const messages = useMessages();
   const thread =
     useQuietThreadShell(scopeThreadRef(props.thread.environmentId, props.thread.id)) ??
     props.thread;
+  const machineRow = useRowMachineIndicator({ environmentId: thread.environmentId });
+  const machineLabel = props.environmentLabel ?? (machineRow.isLocal ? gt`This machine` : null);
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
     statusLabel: null,
     projectDisplayName: props.projectDisplayName,
     isActive: props.isRouteActive,
   });
+  const searchRowAriaLabel =
+    machineRow.active && machineLabel
+      ? [accessibility.label, machineLabel].filter(Boolean).join(", ")
+      : accessibility.label;
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   // Results only drag out as chat context; the row keeps its own listbox attributes.
   const { listeners: dragListeners, setNodeRef: setDragNodeRef } = useDraggable({
@@ -2777,7 +2814,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
             aria-selected={props.isHighlighted}
             aria-current={accessibility.current}
             aria-describedby={`${props.resultId}-pr`}
-            aria-label={accessibility.label}
+            aria-label={searchRowAriaLabel}
             {...dragListeners}
             onMouseMove={() => props.onHighlight(props.resultIndex)}
             // Focus stays in the search box, as for Enter. A focused result would lose focus as
@@ -2826,6 +2863,15 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
         ) : null}
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center gap-2.5">
+            {machineRow.active && machineLabel ? (
+              <RowMachineIcon
+                isLocal={machineRow.isLocal}
+                machineKind={props.environmentMachine}
+                label={machineLabel}
+                color={machineRow.color}
+                className="-me-1"
+              />
+            ) : null}
             <span
               ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
               className={cn(
@@ -2844,6 +2890,9 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                 <ActivityShimmerOverlay className="truncate">{thread.title}</ActivityShimmerOverlay>
               ) : null}
             </span>
+            {machineRow.active && machineRow.showName && machineLabel ? (
+              <RowMachineName label={machineLabel} color={machineRow.color} />
+            ) : null}
             <span id={`${props.resultId}-pr`} className="contents">
               <ThreadSearchPullRequestNumber
                 thread={thread}
