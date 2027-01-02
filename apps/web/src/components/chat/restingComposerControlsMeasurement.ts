@@ -88,7 +88,8 @@ export function measureRestingComposerControls(
   const overflow = controls.querySelector<HTMLElement>("[data-resting-controls-overflow]");
   const separatorAndGapWidth = separatorWidth > 0 ? separatorWidth + gap : 0;
   const blocks = Array.from(controls.querySelectorAll<HTMLElement>("[data-resting-block]"));
-  const widths = blocks.map(controlBlockWidths);
+  // The first block on screen is the first to hide, so it goes last.
+  const widths = blocks.toReversed().map(controlBlockWidths);
   return {
     gap,
     naturalFixedWidth:

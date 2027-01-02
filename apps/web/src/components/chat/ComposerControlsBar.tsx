@@ -185,7 +185,7 @@ export function ComposerControlsBar(props: {
   } = resolveComposerControlsOwnership({
     matchesDefault: (accessMatchesDefault && !props.inTray) || props.permissionsShownInStrip,
     collapsed: composerControlsCollapsed,
-    // The effort meter is the trailing block, so it is the first to go.
+    // The effort meter is the first block, so it is the first to go.
     measuredHiddenBlockCount: measuredHiddenBlockCount - (effortMeterHidden ? 1 : 0),
   });
   const controlSize = composerControlsCollapsed || props.inTray ? "xs" : "sm";
@@ -217,7 +217,6 @@ export function ComposerControlsBar(props: {
   const restingBlockDefs =
     hasEffortMeter && traitsInput
       ? [
-          ...modeBlockDefs,
           {
             id: "effort",
             content: (
@@ -231,6 +230,7 @@ export function ComposerControlsBar(props: {
               />
             ),
           },
+          ...modeBlockDefs,
         ]
       : modeBlockDefs;
   // Its own element, so typing (which rebuilds the controls around it) leaves it cached.
@@ -327,22 +327,18 @@ export function ComposerControlsBar(props: {
 
       <>
         {restingBlockDefs.map((def, index) => {
-          const hidden = index >= restingBlockDefs.length - measuredHiddenBlockCount;
+          const hidden = index < measuredHiddenBlockCount;
           return (
             <div
               key={def.id}
               data-resting-block={def.id}
-              data-composer-block-icon-only={
-                index >= restingBlockDefs.length - iconOnlyBlockCount ? "true" : "false"
-              }
+              data-composer-block-icon-only={index < iconOnlyBlockCount ? "true" : "false"}
               aria-hidden={hidden || undefined}
               inert={hidden || undefined}
               className={cn(
                 "flex w-max min-w-max shrink-0 items-center gap-1",
-                // The meter hides first but sits beside the model it belongs to.
-                def.id !== "effort" && "order-1",
                 hidden && "pointer-events-none invisible absolute",
-                index >= restingBlockDefs.length - iconOnlyBlockCount &&
+                index < iconOnlyBlockCount &&
                   "[&_[data-composer-control-label]]:pointer-events-none [&_[data-composer-control-label]]:invisible [&_[data-composer-control-label]]:absolute [&_[data-composer-control-label]]:w-max [&_[data-composer-control-label]]:max-w-none [&_[data-composer-control-compact-icon]]:[visibility:inherit] [&_[data-composer-control-compact-icon]]:relative",
               )}
             >
@@ -355,7 +351,7 @@ export function ComposerControlsBar(props: {
           aria-hidden={hiddenRestingBlockIds.length === 0 || undefined}
           inert={hiddenRestingBlockIds.length === 0 || undefined}
           className={cn(
-            "order-1 min-w-0 shrink-0",
+            "min-w-0 shrink-0",
             hiddenRestingBlockIds.length === 0 && "pointer-events-none invisible absolute",
           )}
         >
