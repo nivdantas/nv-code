@@ -40,7 +40,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { UsageAccessDialog } from "../usage/UsageAccessDialog";
 import { AccountChip, accountInitials } from "../usage/UsageLimitsPooled";
 import { saveUsagePagePreferences } from "../usage/usagePagePreferences";
-import { formatContextWindowCompactionMessage } from "./compaction.logic";
+import { effectiveContextWindow, formatContextWindowCompactionMessage } from "./compaction.logic";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
@@ -330,12 +330,19 @@ function UsageAccessRow({
 
 /** The thread's context window. The ring fills as context is used. */
 export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
-  const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
-  const used =
-    maxTokens !== null && usage.usedPercentage !== null
-      ? Math.round(Math.max(0, Math.min(100, usage.usedPercentage)))
-      : null;
   const threshold = usage.autoCompactThreshold ?? null;
+  const modelMaxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
+  const maxTokens = effectiveContextWindow(modelMaxTokens, threshold);
+  const used =
+    maxTokens !== null
+      ? Math.round(Math.max(0, Math.min(100, (usage.usedTokens / maxTokens) * 100)))
+      : null;
+  const compactsBelowModelMax =
+    modelMaxTokens !== null &&
+    maxTokens !== null &&
+    threshold !== null &&
+    threshold > 0 &&
+    maxTokens < modelMaxTokens;
   const { inputTokens = null, cachedInputTokens = null, outputTokens = null } = usage;
   const tick =
     maxTokens !== null && threshold !== null && threshold > 0 && threshold < maxTokens
@@ -361,6 +368,9 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
     outputTokens !== null
       ? gt`Output: ${{ tokens: formatContextWindowTokens(outputTokens, locale) }}`
       : null,
+    modelMaxTokens !== null && modelMaxTokens !== maxTokens
+      ? gt`Model window: ${{ tokens: formatContextWindowTokens(modelMaxTokens, locale) }}`
+      : null,
     threshold !== null && threshold > 0
       ? gt({
           context: "token count at which the context is compacted automatically",
@@ -379,12 +389,14 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
           label={gt({ context: "context window row label" })`Context`}
           gauge
           fill={used}
-          tone={used === null ? null : used > 85 ? "error" : used >= 60 ? "warning" : null}
+          tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
           tick={tick}
           muted
           value={
             maxTokens !== null
-              ? `${usedTokens} / ${formatContextWindowTokens(maxTokens, locale)}`
+              ? compactsBelowModelMax
+                ? `${usedTokens} / ${formatContextWindowTokens(maxTokens, locale)} before compacting`
+                : `${usedTokens} / ${formatContextWindowTokens(maxTokens, locale)}`
               : usedTokens
           }
           ariaValue={used !== null ? gt`${{ used }}% used` : gt`${{ usedTokens }} tokens used`}
