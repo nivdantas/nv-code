@@ -27,6 +27,7 @@ For a missing workspace, restore it and choose **Check again**, **Choose folder*
 - Pin or drag threads to reorder them. On mobile use **Arrange threads**. **Settings → General → Working section** moves busy threads out of Active until they finish or need you. **Boring sidebar (group by project)** disables this and manual thread ordering.
 - On NV-CODE for web and desktop, switch between **Inbox** and **Projects** under the sidebar search. Inbox sorts Active threads under **Needs you**, **Done** and **Already read**, and the open thread stays where it is until you leave it. A drag reorders within one of these. Projects groups threads by project, and a closed folder counts its threads waiting for you. **Settings → Appearance → Hide empty projects** leaves out folders with no open threads.
 - A thread that an agent started from another thread is listed under it. Select the arrow on the parent, or press `Left` and `Right`, to close and open its threads. A closed parent says how many it holds and whether one needs you.
+- With more than one machine connected, each thread shows which one it runs on: a computer for this one, a colored cloud for the others. Choose the colors, or show the names, under **Projects → Machine colors** beside Search.
 - Enable **Settings → Labs → Thread groups** on each machine. From the thread menu choose **Add to group**, **Move to group** or **Remove from group** (long-press → **More** on mobile). Use the group menu to start a thread, edit or ungroup. Reopen a settled member to find a fully settled group. Joining an entirely snoozed group can snooze the new member too.
 
 ## Settle, snooze, and archive
@@ -34,7 +35,7 @@ For a missing workspace, restore it and choose **Check again**, **Choose folder*
 Use the thread menu. On web and desktop, `mod+z` undoes a change while the notice is visible.
 
 - **Snooze** until a preset time, **Custom…** or **Indefinitely**. Work continues. Input requests, errors and messages can wake it early. Expand **Snoozed** in the sidebar and choose **Wake thread**. Edit presets in **Settings → Threads → Snooze options**.
-- **Settle** keeps the thread searchable. Reopen from **Settled** or send a message. Idle terminals close and [settle actions](./t3-json.md) can run. Check [worktree cleanup](./project-settings.md#storage-cleanup) before leaving uncommitted work. On NV-CODE for web and desktop, **Archive all** on the **Settled** header archives the settled threads the sidebar has loaded. It asks first and says how many older ones stay.
+- **Settle** keeps the thread searchable. Reopen from **Settled** or send a message. Idle terminals close and [settle actions](./t3-json.md) can run. Check [worktree cleanup](./project-settings.md#storage-cleanup) before leaving uncommitted work. On NV-CODE for web and desktop, **Archive all** on the **Settled** header archives the settled threads the sidebar has loaded. It asks first and says how many older ones stay. Hover a settled thread to archive just that one.
 - **Archive** removes it from search and blocks messages, including scheduled tasks. Restore in **Settings → Archive**. On NV-CODE for web and desktop, `mod+shift+backspace` archives the open thread.
 
 On web and desktop, drag from **Settle**, **Un-settle** or **Wake** across several rows. Press `Esc` to cancel.
