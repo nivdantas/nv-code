@@ -1,4 +1,4 @@
-import { type ReactNode, useDeferredValue, useLayoutEffect, useState } from "react";
+import { type ReactNode, useDeferredValue, useEffectEvent, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { observeResize } from "~/lib/observeResize";
 import { usePortalContainer } from "../ui/portal-container";
@@ -9,6 +9,26 @@ type ComposerCommandMenuPosition = {
   maxHeight: number;
   width: number;
 };
+
+const FLOATING_GAP_PX = 8;
+const FLOATING_WIDTH_PX = 350;
+/** Lines up the rows' text, not the card's edge, with the "/". */
+const FLOATING_TEXT_INSET_PX = 16;
+
+/** The "/" that opened the menu, found back from the caret in its own window. */
+function slashRect(view: Window, composer: HTMLElement, queryLength: number): DOMRect | null {
+  const selection = view.getSelection();
+  const node = selection?.focusNode;
+  if (!selection || node?.nodeType !== Node.TEXT_NODE || !composer.contains(node)) return null;
+  const text = node as Text;
+  const start = selection.focusOffset - queryLength - 1;
+  if (start < 0 || text.data[start] !== "/") return null;
+  const range = text.ownerDocument.createRange();
+  range.setStart(text, start);
+  range.setEnd(text, start + 1);
+  const rect = range.getBoundingClientRect();
+  return rect.height > 0 ? rect : null;
+}
 
 function composerCommandMenuPositionsEqual(
   a: ComposerCommandMenuPosition,
@@ -33,10 +53,16 @@ export function ComposerCommandMenuLayer(props: {
   children: ReactNode;
   /** Keeps the 96px floor past the window top: the stash then loses its header, not its entries. */
   canOverflowTop?: boolean;
+  /** A small card above the "/" the caret is after, instead of a drawer as wide as the box. */
+  floatingAt?: { readonly slashStart: number; readonly queryLength: number } | undefined;
 }) {
   const { anchor, canOverflowTop = false } = props;
   const [position, setPosition] = useState<ComposerCommandMenuPosition | null>(null);
   const portalContainer = usePortalContainer();
+  const floating = props.floatingAt !== undefined;
+  // Typing after the "/" does not move it, so only a different "/" measures again.
+  const slashStart = props.floatingAt?.slashStart;
+  const readQueryLength = useEffectEvent(() => props.floatingAt?.queryLength ?? 0);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- positions the menu from the composer's DOM rect, tracking window resize, scroll and ancestor resizes
   useLayoutEffect(() => {
@@ -61,17 +87,24 @@ export function ComposerCommandMenuLayer(props: {
         setPosition(null);
         return;
       }
-      const composerOverlap = rootFontSizePx + 1;
-      const spaceAbove = rect.top + composerOverlap;
+      const slash = floating ? slashRect(view, form ?? anchor, readQueryLength()) : null;
+      const floatingWidth = Math.min(width, FLOATING_WIDTH_PX);
+      const composerOverlap = floating ? -FLOATING_GAP_PX : rootFontSizePx + 1;
+      const spaceAbove = (slash?.top ?? rect.top) + composerOverlap;
       const bottom = view.innerHeight - spaceAbove;
       const floorHeight = Math.max(96, spaceAbove - 24);
       const maxHeight = canOverflowTop ? floorHeight : Math.min(floorHeight, view.innerHeight);
       const next = {
         // With too little room above, the menu slides down over the composer instead of past the window top.
         bottom: canOverflowTop ? bottom : Math.min(bottom, view.innerHeight - maxHeight),
-        left: rect.left + drawerInset,
+        left: slash
+          ? Math.max(
+              rect.left,
+              Math.min(slash.left - FLOATING_TEXT_INSET_PX, rect.right - floatingWidth),
+            )
+          : rect.left + drawerInset,
         maxHeight,
-        width,
+        width: floating ? floatingWidth : width,
       };
       setPosition((current) =>
         current && composerCommandMenuPositionsEqual(current, next) ? current : next,
@@ -93,7 +126,8 @@ export function ComposerCommandMenuLayer(props: {
       view.removeEventListener("resize", updatePosition);
       view.removeEventListener("scroll", updatePosition, true);
     };
-  }, [anchor, canOverflowTop]);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a different "/" moves the card
+  }, [anchor, canOverflowTop, floating, slashStart]);
 
   if (!anchor || !position) return null;
 

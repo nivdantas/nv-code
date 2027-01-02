@@ -1,3 +1,4 @@
+import { findExactSlashItem, SLASH_BACK_ID } from "~/nv/composer/slashMenu.logic";
 import type { ChatComposerProps } from "./ChatComposer";
 import { type ComposerCommandItem } from "./ComposerCommandMenu";
 import {
@@ -300,8 +301,15 @@ export function composerCommandKeyHandler(input: {
       }
       if (key === "Enter" || key === "Tab") {
         const activeItemId = readActiveComposerMenuItemId();
-        const selectedItem =
-          currentItems.find((item) => item.id === activeItemId) ?? currentItems[0];
+        let selectedItem = currentItems.find((item) => item.id === activeItemId);
+        if (!selectedItem && trigger?.kind === "slash-command" && key === "Enter") {
+          // Enter never guesses: it takes a name typed in full, and a lone "/" is not sent.
+          selectedItem = findExactSlashItem(currentItems, trigger.query) ?? undefined;
+          if (!selectedItem && promptRef.current.trim() === "/") return true;
+        } else {
+          // Tab takes the top match, which is never the row that goes back.
+          selectedItem ??= currentItems.find((item) => item.id !== SLASH_BACK_ID);
+        }
         if (selectedItem) {
           onSelectComposerItem(selectedItem);
           return true;

@@ -157,7 +157,6 @@ describe("composer menu arrows", () => {
     const nudgeComposerMenuHighlight = vi.fn();
     const onKey = composerCommandKeyHandler({
       ...input,
-      ...overrides,
       composerMenuItemsRef: {
         current: [
           {
@@ -173,6 +172,7 @@ describe("composer menu arrows", () => {
         trigger: { kind: "slash-command", query: "", rangeStart: 0, rangeEnd: 1 },
       }),
       nudgeComposerMenuHighlight,
+      ...overrides,
     });
     return {
       onKey,
@@ -199,6 +199,22 @@ describe("composer menu arrows", () => {
     },
   );
 
+  it.each([
+    ["/", "", { taken: true, picked: false, sent: false }],
+    ["/mod", "mod", { taken: true, picked: false, sent: true }],
+    ["/model", "model", { taken: true, picked: true, sent: false }],
+  ])("Enter on %s with no row picked never guesses", (prompt, query, expected) => {
+    const { onKey, onSelectComposerItem, submitComposer } = setupOpenMenu({
+      promptRef: { current: prompt },
+      resolveActiveComposerTrigger: () => ({
+        trigger: { kind: "slash-command", query, rangeStart: 0, rangeEnd: prompt.length },
+      }),
+    });
+    expect(onKey("Enter", keyEvent("Enter", false))).toBe(expected.taken);
+    expect(onSelectComposerItem).toHaveBeenCalledTimes(expected.picked ? 1 : 0);
+    expect(submitComposer).toHaveBeenCalledTimes(expected.sent ? 1 : 0);
+  });
+
   it("moves the highlight on a plain arrow", () => {
     const { onKey, nudgeComposerMenuHighlight } = setupOpenMenu();
     expect(onKey("ArrowDown", keyEvent("ArrowDown", false))).toBe(true);
@@ -222,6 +238,7 @@ describe("composer menu arrows", () => {
       const { onKey, onSelectComposerItem, submitComposer } = setupOpenMenu({
         sendShortcut: "mod-enter",
         routeKind: "server",
+        readActiveComposerMenuItemId: () => "model",
       });
       expect(onKey("Enter", { ...keyEvent("Enter", false), [modifier]: true })).toBe(true);
       expect(onSelectComposerItem).not.toHaveBeenCalled();

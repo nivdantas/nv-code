@@ -2310,6 +2310,35 @@ it("keeps one line beside the buttons, and stays stacked until the text is empty
   await vi.waitFor(() => expect(layout()).toBe("inline"));
 });
 
+it("puts the slash menu at the slash, and picks nothing until asked", async () => {
+  const thread = threadWithHistory("thread-slash", 1);
+  using _styles = await appStyles();
+  using _environment = installFakeEnvironment([thread]);
+  await page.viewport(1200, 800);
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("compare this with /");
+
+  const model = page.getByRole("option", { name: /^model/ });
+  await expect.element(model).toBeVisible();
+  expect(document.querySelector('[data-slot="command-item"][data-active]')).toBeNull();
+  const layer = () =>
+    document.querySelector('[data-composer-drawer-layer="true"]')!.getBoundingClientRect();
+  const box = () =>
+    document.querySelector('[data-chat-composer-main-surface="true"]')!.getBoundingClientRect();
+  await vi.waitFor(() => {
+    expect(layer().width).toBeLessThanOrEqual(350);
+    expect(layer().left).toBeGreaterThan(box().left + 100);
+    expect(layer().bottom).toBeLessThanOrEqual(box().bottom);
+  });
+
+  await userEvent.hover(model);
+  await expect
+    .element(page.getByText("Switch response model for this thread").last())
+    .toBeVisible();
+});
+
 it("gives each split pane its own tray of controls", async () => {
   const first = threadWithHistory("thread-pane-first", 1);
   const second = threadWithHistory("thread-pane-second", 1);

@@ -1,5 +1,7 @@
 import { createStore, useStore } from "zustand";
 
+import { SLASH_BACK_ID } from "~/nv/composer/slashMenu.logic";
+
 const NO_HIGHLIGHT = {
   highlightedItemId: null as string | null,
   highlightedSearchKey: null as string | null,
@@ -21,11 +23,9 @@ export function resolveComposerMenuActiveItemId(input: {
   highlightedItemId: string | null;
   currentSearchKey: string | null;
   highlightedSearchKey: string | null;
+  /** False for `/`: nothing is picked until the arrows or the pointer pick it. */
+  selectsFirst: boolean;
 }): string | null {
-  if (input.items.length === 0) {
-    return null;
-  }
-
   if (
     input.currentSearchKey === input.highlightedSearchKey &&
     input.highlightedItemId &&
@@ -34,15 +34,30 @@ export function resolveComposerMenuActiveItemId(input: {
     return input.highlightedItemId;
   }
 
-  return input.items[0]?.id ?? null;
+  return input.selectsFirst ? (input.items[0]?.id ?? null) : null;
+}
+
+/** The row an arrow moves to. The first arrow into an open section skips its back row. */
+export function nextComposerMenuIndex(
+  items: ReadonlyArray<{ id: string }>,
+  activeItemId: string | null,
+  key: "ArrowDown" | "ArrowUp",
+): number {
+  const current = items.findIndex((item) => item.id === activeItemId);
+  if (current === -1) {
+    if (key === "ArrowUp") return items.length - 1;
+    return items[0]?.id === SLASH_BACK_ID && items.length > 1 ? 1 : 0;
+  }
+  return (current + (key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
 }
 
 export function useComposerMenuActiveItemId(
   highlight: ComposerMenuHighlight,
   items: ReadonlyArray<{ id: string }>,
   currentSearchKey: string | null,
+  selectsFirst: boolean,
 ) {
   return useStore(highlight, (state) =>
-    resolveComposerMenuActiveItemId({ items, currentSearchKey, ...state }),
+    resolveComposerMenuActiveItemId({ items, currentSearchKey, selectsFirst, ...state }),
   );
 }

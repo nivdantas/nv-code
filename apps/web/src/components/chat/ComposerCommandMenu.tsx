@@ -12,6 +12,8 @@ import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/
 import type { ServerProviderSkill, ServerProviderSlashCommand } from "@t3tools/contracts/server";
 import {
   BlocksIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   FolderIcon,
   MessagesSquareIcon,
   PackageIcon,
@@ -40,7 +42,13 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { Badge } from "../ui/badge";
-import { Command, CommandGroup, CommandItem, CommandList } from "../ui/command";
+import { Command, CommandGroup, CommandGroupLabel, CommandItem, CommandList } from "../ui/command";
+import { SlashMenuLabel } from "~/nv/composer/SlashMenuLabel";
+import {
+  SLASH_BACK_ID,
+  type SlashMenuGroup,
+  type SlashMenuSection,
+} from "~/nv/composer/slashMenu.logic";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { PierreEntryIcon } from "./PierreEntryIcon";
@@ -75,6 +83,14 @@ export type ComposerCommandItem =
       type: "provider-slash-command";
       provider: ProviderDriverKind;
       command: ServerProviderSlashCommand;
+      label: string;
+      description: string;
+    }
+  | {
+      id: string;
+      type: "menu-section";
+      /** `null` goes back to the first view. */
+      section: SlashMenuSection | null;
       label: string;
       description: string;
     }
@@ -141,6 +157,10 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   listId: string;
   composerFormRef: RefObject<HTMLFormElement | null>;
   items: ComposerCommandItem[];
+  /** The same `items` under their headings; only the `/` menu has any. */
+  groups?: ReadonlyArray<SlashMenuGroup> | undefined;
+  /** What is typed after the `/`, shown bold in the names. */
+  query?: string | undefined;
   resolvedTheme: "light" | "dark";
   isLoading: boolean;
   triggerKind: ComposerTriggerKind | null;
@@ -153,7 +173,10 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   const gt = useGT();
   const m = useMessages();
   const { highlight, searchKey } = props;
-  const activeItemId = useComposerMenuActiveItemId(highlight, props.items, searchKey);
+  // The `/` menu is a small card at the "/", and picks no row by itself.
+  const floating = props.triggerKind === "slash-command";
+  const selectsFirst = !floating;
+  const activeItemId = useComposerMenuActiveItemId(highlight, props.items, searchKey, selectsFirst);
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
   const highlightScrollTopRef = useRef<number | null>(null);
@@ -256,6 +279,8 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
       itemCount={props.items.length}
       optionId={composerSuggestionOptionId(props.listId, item.id)}
       item={item}
+      selectsFirst={selectsFirst}
+      query={props.query ?? ""}
       triggerKind={props.triggerKind}
       resolvedTheme={props.resolvedTheme}
       onDescriptionDismissedChange={setDescriptionDismissed}
@@ -282,6 +307,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
     >
       <ComposerBanner.Surface
         ref={listRef}
+        detached={floating}
         className="flex min-h-0 w-full flex-col overflow-hidden pb-(--chat-composer-attachment-overlap) **:data-[slot=scroll-area-scrollbar]:data-[orientation=vertical]:my-4"
         data-composer-command-drawer="true"
         onScrollCapture={(event) => {
@@ -297,43 +323,67 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
       >
         {props.items.length > 0 ? (
           <CommandList
+            // Opening or closing a section starts a fresh list at its top.
+            key={props.items[0]?.id === SLASH_BACK_ID ? props.items[0].label : "list"}
             id={props.listId}
             aria-label={
               props.triggerKind ? m(LISTBOX_LABEL_BY_TRIGGER[props.triggerKind]) : undefined
             }
-            className="min-h-0 scroll-pb-6"
-            scrollAreaClassName="max-h-72"
+            className={cn("min-h-0", !floating && "scroll-pb-6")}
+            scrollAreaClassName={floating ? "max-h-104" : "max-h-72"}
           >
-            <CommandGroup
-              ref={
-                virtualized
-                  ? (node) =>
-                      setScrollElement(
-                        node?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? null,
-                      )
-                  : undefined
-              }
-            >
+            {props.groups?.some((group) => group.title !== null) ? (
               <DescriptionDismissedContext value={dismissedItemId !== null}>
-                {virtualized ? (
-                  <LegendList<ComposerCommandItem>
-                    scrollElement={scrollElement}
-                    data={props.items}
-                    keyExtractor={(item) => item.id}
-                    renderItem={renderRow}
-                    extraData={renderRow}
-                    getItemType={(item) => (item.type === "skill" ? "skill" : "other")}
-                    estimatedItemSize={28}
-                    alwaysRender={{ indices: pinnedIndices() }}
-                  />
-                ) : (
-                  props.items.map((item, index) => renderRow({ item, index }))
-                )}
+                {props.groups.map((group) => (
+                  <div
+                    key={group.title}
+                    role="presentation"
+                    className="not-first:mt-1 not-first:border-t not-first:pt-1"
+                  >
+                    <CommandGroup>
+                      <CommandGroupLabel>{group.title}</CommandGroupLabel>
+                      {group.items.map((item) =>
+                        renderRow({
+                          item,
+                          index: props.items.findIndex((candidate) => candidate.id === item.id),
+                        }),
+                      )}
+                    </CommandGroup>
+                  </div>
+                ))}
               </DescriptionDismissedContext>
-            </CommandGroup>
+            ) : (
+              <CommandGroup
+                ref={
+                  virtualized
+                    ? (node) =>
+                        setScrollElement(
+                          node?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? null,
+                        )
+                    : undefined
+                }
+              >
+                <DescriptionDismissedContext value={dismissedItemId !== null}>
+                  {virtualized ? (
+                    <LegendList<ComposerCommandItem>
+                      scrollElement={scrollElement}
+                      data={props.items}
+                      keyExtractor={(item) => item.id}
+                      renderItem={renderRow}
+                      extraData={renderRow}
+                      getItemType={(item) => (item.type === "skill" ? "skill" : "other")}
+                      estimatedItemSize={28}
+                      alwaysRender={{ indices: pinnedIndices() }}
+                    />
+                  ) : (
+                    props.items.map((item, index) => renderRow({ item, index }))
+                  )}
+                </DescriptionDismissedContext>
+              </CommandGroup>
+            )}
           </CommandList>
         ) : (
-          <div className="px-5 pt-3.5 pb-7">
+          <div className={cn("px-5 pt-3.5", floating ? "pb-3.5" : "pb-7")}>
             <p className="text-secondary-label text-xs">
               {props.isLoading
                 ? props.triggerKind === "skill" || props.triggerKind === "slash-command"
@@ -359,19 +409,25 @@ function HighlightableMenuItem({
   highlight,
   items,
   searchKey,
+  selectsFirst,
   ...row
 }: Omit<ComponentProps<typeof ComposerCommandMenuItem>, "isActive"> & {
   highlight: ComposerMenuHighlight;
   items: ReadonlyArray<ComposerCommandItem>;
   searchKey: string | null;
+  selectsFirst: boolean;
 }) {
   const isActive = useStore(
     highlight,
     (state) =>
       // Only the picked row or the first can be active, so the others skip searching the list.
       (row.index === 0 || state.highlightedItemId === row.item.id) &&
-      resolveComposerMenuActiveItemId({ items, currentSearchKey: searchKey, ...state }) ===
-        row.item.id,
+      resolveComposerMenuActiveItemId({
+        items,
+        currentSearchKey: searchKey,
+        selectsFirst,
+        ...state,
+      }) === row.item.id,
   );
   return <ComposerCommandMenuItem {...row} isActive={isActive} />;
 }
@@ -381,6 +437,7 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
   itemCount: number;
   optionId: string;
   item: ComposerCommandItem;
+  query: string;
   triggerKind: ComposerTriggerKind | null;
   resolvedTheme: "light" | "dark";
   isActive: boolean;
@@ -392,8 +449,6 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
   const m = useMessages();
   const skillSourceKind =
     props.item.type === "skill" ? resolveProviderSkillSourceKind(props.item.skill) : null;
-  const isSlashSkill =
-    props.triggerKind === "slash-command" && props.item.type === "skill" ? props.item.skill : null;
   const pullRequestPresentation =
     props.item.type === "pull-request" ? resolvePullRequestState(props.item.pullRequest, m) : null;
   const rowRef = useRef<HTMLDivElement>(null);
@@ -433,6 +488,9 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
         props.onSelect(props.item);
       }}
     >
+      {props.item.id === SLASH_BACK_ID ? (
+        <ChevronLeftIcon aria-hidden="true" className="size-3.5 shrink-0 text-secondary-label" />
+      ) : null}
       {props.item.type === "path" ? (
         <PierreEntryIcon
           pathValue={props.item.path}
@@ -467,28 +525,45 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
           className={cn("size-4 shrink-0", pullRequestPresentation.toneClassName)}
         />
       ) : null}
-      <span className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="min-w-0 max-w-[45%] shrink-0 truncate font-sans text-xs font-medium">
-          {isSlashSkill ? (
-            <>
-              <span className="text-secondary-label">/skill:</span>
-              {formatProviderSkillDisplayName(isSlashSkill)}
-            </>
-          ) : (
-            props.item.label
-          )}
+      {props.triggerKind === "slash-command" ? (
+        <SlashRowLabel item={props.item} query={props.query} isActive={props.isActive} />
+      ) : (
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="min-w-0 max-w-[45%] shrink-0 truncate font-sans text-xs font-medium">
+            {props.item.label}
+          </span>
+          <ItemDescription item={props.item} isActive={props.isActive} />
+          {skillSourceKind ? (
+            <SkillSourceBadge
+              kind={skillSourceKind}
+              showSkillSuffix={props.triggerKind === "skill"}
+            />
+          ) : null}
         </span>
-        <ItemDescription item={props.item} isActive={props.isActive} />
-        {skillSourceKind ? (
-          <SkillSourceBadge
-            kind={skillSourceKind}
-            showSkillSuffix={props.triggerKind === "skill"}
-          />
-        ) : null}
-      </span>
+      )}
+      {props.item.type === "menu-section" && props.item.section !== null ? (
+        <ChevronRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-secondary-label" />
+      ) : null}
     </CommandItem>
   );
 });
+
+function SlashRowLabel(props: { item: ComposerCommandItem; query: string; isActive: boolean }) {
+  // Read conditionally: a dismissal must not re-render the other rows.
+  const dismissed = props.isActive && use(DescriptionDismissedContext);
+  return (
+    <SlashMenuLabel
+      name={
+        props.item.type === "skill"
+          ? formatProviderSkillDisplayName(props.item.skill)
+          : props.item.label.replace(/^\//u, "")
+      }
+      query={props.query}
+      description={props.item.description}
+      showsDescription={props.isActive && !dismissed}
+    />
+  );
+}
 
 /** Only the highlighted row can open a tooltip, so the others mount none once theirs has faded out. */
 function ItemDescription({ item, isActive }: { item: ComposerCommandItem; isActive: boolean }) {

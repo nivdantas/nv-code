@@ -177,6 +177,14 @@ import { ComposerStashMenu } from "./ComposerStashMenu";
 import { useComposerTriggerState } from "./useComposerTriggerState";
 import { useComposerMenuItems } from "./useComposerMenuItems";
 import { useComposerMultilinePrompt } from "./useComposerMultilinePrompt";
+import { writeLocalStorageValue } from "~/hooks/useLocalStorage";
+import {
+  NO_SLASH_USAGE,
+  recordSlashUse,
+  SLASH_USAGE_KEY,
+  SlashUsage,
+  type SlashMenuSection,
+} from "~/nv/composer/slashMenu.logic";
 import {
   type QueuedAttachmentContextBinding,
   reconcileAttachmentContextReferences,
@@ -311,6 +319,7 @@ import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import {
   type ComposerMenuHighlight,
   createComposerMenuHighlight,
+  nextComposerMenuIndex,
   resolveComposerMenuActiveItemId,
   useComposerMenuActiveItemId,
 } from "./composerMenuHighlight";
@@ -722,15 +731,17 @@ function ComposerMenuPromptEditor({
   highlight,
   suggestions,
   searchKey,
+  selectsFirst,
   suggestionListId,
   ...editor
 }: Omit<ComposerPromptEditorProps, "activeSuggestionId" | "suggestionListId"> & {
   highlight: ComposerMenuHighlight;
   suggestions: ReadonlyArray<ComposerCommandItem>;
   searchKey: string | null;
+  selectsFirst: boolean;
   suggestionListId: string;
 }) {
-  const activeItemId = useComposerMenuActiveItemId(highlight, suggestions, searchKey);
+  const activeItemId = useComposerMenuActiveItemId(highlight, suggestions, searchKey, selectsFirst);
   return (
     <ComposerPromptEditor
       {...editor}
@@ -1657,8 +1668,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     composerPreviewAnnotations.length === 0 &&
     composerReviewComments.length === 0;
   const linkedEnvironments = useLinkedEnvironments(environmentId);
+  const [slashSection, setSlashSection] = useState<SlashMenuSection | null>(null);
+  if (slashSection !== null && composerTriggerKind !== "slash-command") setSlashSection(null);
+  // Only the `/` menu waits for the arrows or the pointer before it picks a row.
+  const composerMenuSelectsFirst = composerTriggerKind !== "slash-command";
   const {
     items: composerMenuItems,
+    slashGroups,
     settledTrigger: settledComposerTrigger,
     isLoading: isComposerMenuLoading,
     emptyState: composerMenuEmptyState,
@@ -1679,6 +1695,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     captainAvailable: props.onBecomeCaptain !== undefined,
     compactSlashCommandAvailable,
     slashCommandAtPromptStart,
+    slashSection,
     selectedProvider,
     selectedProviderSkills:
       composerTrigger &&
@@ -1709,6 +1726,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     resolveComposerMenuActiveItemId({
       items: composerMenuItems,
       currentSearchKey: composerMenuSearchKey,
+      selectsFirst: composerMenuSelectsFirst,
       ...composerMenuHighlight.getState(),
     });
 
@@ -2791,6 +2809,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     });
     const { snapshot, trigger } = resolveActiveComposerTrigger();
     if (!trigger) return;
+    if (item.type === "menu-section") {
+      setSlashSection(item.section);
+      clearComposerHighlight();
+      return;
+    }
+    if (item.type === "skill" || item.type === "provider-slash-command") {
+      const name = item.type === "skill" ? item.skill.name : item.command.name;
+      writeLocalStorageValue(
+        SLASH_USAGE_KEY,
+        (usage) => recordSlashUse(usage, name, Date.now()),
+        NO_SLASH_USAGE,
+        SlashUsage,
+      );
+    }
     if (item.type === "path") {
       if (!isPathSuggestionCurrent(item.searchTarget, trigger, environmentId, gitCwd)) return;
       const replacement = `${serializeComposerFileLink(item.path)} `;
@@ -3045,13 +3077,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
   const nudgeComposerMenuHighlight = (key: "ArrowDown" | "ArrowUp") => {
     if (composerMenuItems.length === 0) return;
-    const activeItemId = readActiveComposerMenuItemId();
-    const highlightedIndex = composerMenuItems.findIndex((item) => item.id === activeItemId);
-    const normalizedIndex = highlightedIndex >= 0 ? highlightedIndex : key === "ArrowDown" ? -1 : 0;
-    const offset = key === "ArrowDown" ? 1 : -1;
-    const nextIndex =
-      (normalizedIndex + offset + composerMenuItems.length) % composerMenuItems.length;
-    const nextItem = composerMenuItems[nextIndex];
+    const nextItem =
+      composerMenuItems[
+        nextComposerMenuIndex(composerMenuItems, readActiveComposerMenuItemId(), key)
+      ];
     composerMenuHighlight.setState({
       highlightedItemId: nextItem?.id ?? null,
       highlightedSearchKey: composerMenuSearchKey,
@@ -5485,12 +5514,22 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               <DeferredComposerCommandMenuLayer
                 open={composerSuggestionsVisible}
                 anchor={composerMenuAnchor}
+                floatingAt={
+                  composerTrigger?.kind === "slash-command"
+                    ? {
+                        slashStart: composerTrigger.rangeStart,
+                        queryLength: composerTrigger.query.length,
+                      }
+                    : undefined
+                }
               >
                 {dictationPill}
                 <ComposerCommandMenu
                   listId={composerSuggestionListId}
                   composerFormRef={composerFormRef}
                   items={composerMenuItems}
+                  groups={slashGroups}
+                  query={composerTrigger?.query.trim()}
                   resolvedTheme={resolvedTheme}
                   isLoading={isComposerMenuLoading}
                   triggerKind={composerTriggerKind}
@@ -5536,6 +5575,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     highlight={composerMenuHighlight}
                     suggestions={composerSuggestionsVisible ? composerMenuItems : NO_SUGGESTIONS}
                     searchKey={composerMenuSearchKey}
+                    selectsFirst={composerMenuSelectsFirst}
                     draftKey={composerDraftTargetKey}
                     answeringQuestion={activePendingProgress !== null}
                     // Switching threads lands focus here, so the label names the thread.

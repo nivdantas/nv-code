@@ -57,6 +57,15 @@ import {
   slashCommandItemsForPromptPosition,
 } from "./composerSlashCommandSearch";
 import { threadOpens } from "~/state/threadOpens";
+import { readLocalStorageValue } from "~/hooks/useLocalStorage";
+import {
+  arrangeSlashMenu,
+  NO_SLASH_USAGE,
+  SLASH_USAGE_KEY,
+  SlashUsage,
+  type SlashMenuGroup,
+  type SlashMenuSection,
+} from "~/nv/composer/slashMenu.logic";
 
 const COMPOSER_PULL_REQUEST_LIST_LIMIT = 99;
 const COMPOSER_PULL_REQUEST_RESULT_LIMIT = 12;
@@ -90,6 +99,7 @@ export function useComposerMenuItems({
   secretAvailable,
   compactSlashCommandAvailable,
   slashCommandAtPromptStart,
+  slashSection,
   selectedProvider,
   selectedProviderSkills,
   selectedProviderSlashCommands,
@@ -114,6 +124,8 @@ export function useComposerMenuItems({
   readonly secretAvailable: boolean;
   readonly compactSlashCommandAvailable: boolean;
   readonly slashCommandAtPromptStart: boolean;
+  /** The "All…" section open in the `/` menu. */
+  readonly slashSection: SlashMenuSection | null;
   readonly selectedProvider: ProviderDriverKind;
   readonly selectedProviderSkills: ServerProvider["skills"];
   readonly selectedProviderSlashCommands: ServerProvider["slashCommands"];
@@ -130,6 +142,17 @@ export function useComposerMenuItems({
   // Thread mentions rank by recency as of when the composer mounted.
   const [now] = useState(() => Date.now());
   const composerTriggerKind = composerTrigger?.kind ?? null;
+  // Read once as the `/` menu opens: typing elsewhere costs nothing, and rows hold still under it.
+  const slashMenuOpen = composerTriggerKind === "slash-command";
+  const [slashUsage, setSlashUsage] = useState({ open: false, value: NO_SLASH_USAGE });
+  if (slashUsage.open !== slashMenuOpen) {
+    setSlashUsage({
+      open: slashMenuOpen,
+      value: slashMenuOpen
+        ? readLocalStorageValue(SLASH_USAGE_KEY, NO_SLASH_USAGE, SlashUsage)
+        : NO_SLASH_USAGE,
+    });
+  }
   const pathTriggerQuery =
     composerTrigger?.kind === "path" ? composerSearchQuery(composerTrigger) : "";
   const pullRequestTriggerQuery =
@@ -229,6 +252,7 @@ export function useComposerMenuItems({
     machine: environmentMachines.get(identity.environmentId) ?? ("server" as const),
   }));
 
+  let slashGroups: SlashMenuGroup[] | undefined;
   const results = ((): ComposerCommandItem[] => {
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
@@ -386,7 +410,7 @@ export function useComposerMenuItems({
         type: "skill" as const,
         provider: selectedProvider,
         skill,
-        label: `/skill:${skill.name}`,
+        label: `/${skill.name}`,
         description:
           skill.shortDescription ??
           skill.description ??
@@ -403,7 +427,16 @@ export function useComposerMenuItems({
         [...builtInSlashCommandItems, ...visibleProviderSlashCommandItems, ...skillItems],
         slashCommandAtPromptStart,
       );
-      return dedupeSlashMenuItems(searchSlashCommandItems(slashCommandItems, query));
+      slashGroups = arrangeSlashMenu({
+        m: messages,
+        found: dedupeSlashMenuItems(searchSlashCommandItems(slashCommandItems, query)),
+        skillNames: new Set(selectedProviderSkills.map((skill) => skill.name.toLowerCase())),
+        usage: slashUsage.value,
+        section: slashSection,
+        now,
+        query,
+      });
+      return slashGroups.flatMap((group) => group.items);
     }
     if (composerTrigger.kind === "skill") {
       return searchProviderSkills(selectedProviderSkills, composerTrigger.query).map((skill) => ({
@@ -528,5 +561,5 @@ export function useComposerMenuItems({
       : gt`No matching command.`;
   })();
 
-  return { items, settledTrigger, isLoading, emptyState };
+  return { items, slashGroups, settledTrigger, isLoading, emptyState };
 }
