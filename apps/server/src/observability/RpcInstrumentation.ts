@@ -88,6 +88,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.peerLinksPairLink]: "peerLinks",
   [WS_METHODS.nvOpSessionStatus]: "server",
   [WS_METHODS.nvOpSessionSetEnabled]: "server",
+  [WS_METHODS.nvThreadStarters]: "orchestration",
   [WS_METHODS.serverGetSettings]: "server",
   [WS_METHODS.threadHandoffOptions]: "threadHandoff",
   [WS_METHODS.captainsMoveLinkedThread]: "captains",

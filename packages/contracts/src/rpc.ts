@@ -6,6 +6,7 @@ import {
   OrchestrationV2SearchThreadsResult,
 } from "./orchestrationV2.ts";
 import { OpSessionError, OpSessionStatus } from "./nv/opSession.ts";
+import { ThreadStarters, ThreadStartersInput } from "./nv/threadStarters.ts";
 import { OrchestrationDispatchCommandError } from "./orchestrationDispatch.ts";
 import {
   AgentMcpServers,
@@ -688,6 +689,7 @@ export const WS_METHODS = {
   peerLinksPairLink: "peerLinks.pairLink",
   nvOpSessionStatus: "nv.opSession.status",
   nvOpSessionSetEnabled: "nv.opSession.setEnabled",
+  nvThreadStarters: "nv.threads.starters",
   serverGetSettings: "server.getSettings",
   serverUpdateSettings: "server.updateSettings",
   serverDiscoverSourceControl: "server.discoverSourceControl",
@@ -1216,6 +1218,12 @@ const WsOpSessionSetEnabledRpc = Rpc.make(WS_METHODS.nvOpSessionSetEnabled, {
   payload: Schema.Struct({ enabled: Schema.Boolean }),
   success: Schema.Void,
   error: Schema.Union([OpSessionError, EnvironmentAuthorizationError]),
+});
+
+const WsThreadStartersRpc = Rpc.make(WS_METHODS.nvThreadStarters, {
+  payload: ThreadStartersInput,
+  success: ThreadStarters,
+  error: EnvironmentAuthorizationError,
 });
 
 // No in-tree caller; installed Swift TestFlight builds still request it.
@@ -2888,6 +2896,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetDatabaseStorageRpc,
   WsOpSessionStatusRpc,
   WsOpSessionSetEnabledRpc,
+  WsThreadStartersRpc,
   WsServerGetSettingsRpc,
   WsServerReclaimDatabaseSpaceRpc,
   WsServerUpdateSettingsRpc,

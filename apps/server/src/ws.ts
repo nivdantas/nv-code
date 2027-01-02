@@ -281,6 +281,7 @@ import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderS
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as ManagedProviders from "./policy/managedProviders.ts";
 import * as OpSession from "./nv/opSession/OpSession.ts";
+import { readThreadStarters } from "./nv/threads/threadStarters.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
@@ -4460,6 +4461,8 @@ const layerWsRpc = (
             opSession
               .setEnabled(enabled)
               .pipe(Effect.mapError(({ reason }) => new OpSessionError({ reason }))),
+          [WS_METHODS.nvThreadStarters]: ({ threadIds }) =>
+            readThreadStarters(threadIds).pipe(Effect.provideService(SqlClient.SqlClient, sql)),
           [WS_METHODS.toolsAgentMcpServers]: () => agentMcpServers.list,
           [WS_METHODS.toolsList]: Effect.fnUntraced(function* (input) {
             const thread =
