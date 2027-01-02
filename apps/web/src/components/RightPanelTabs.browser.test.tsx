@@ -188,8 +188,6 @@ describe("add surface launcher", () => {
       <RightPanelTabs
         {...(panel(DIFF_SURFACE).props as RightPanelTabsProps)}
         open
-        surfaces={[]}
-        activeSurfaceId={null}
         keybindings={DEFAULT_RESOLVED_KEYBINDINGS}
         onAddFiles={onAddFiles}
       >
@@ -215,6 +213,27 @@ describe("add surface launcher", () => {
       expect(onAddFiles).toHaveBeenCalledTimes(1);
     });
     await expect.element(menu).not.toBeInTheDocument();
+  });
+
+  it("hides the add button and focuses the launcher when the panel is empty", async () => {
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+    await using _screen = await render(
+      <RightPanelTabs
+        {...(panel(DIFF_SURFACE).props as RightPanelTabsProps)}
+        open
+        surfaces={[]}
+        activeSurfaceId={null}
+        keybindings={DEFAULT_RESOLVED_KEYBINDINGS}
+      >
+        {null}
+      </RightPanelTabs>,
+    );
+
+    await expect
+      .element(page.getByRole("button", { name: "Add panel surface" }))
+      .not.toBeInTheDocument();
+    expect(await pressModT()).toBe(true);
+    await expect.element(page.getByRole("group", { name: "Open a surface" })).toHaveFocus();
   });
 });
 
