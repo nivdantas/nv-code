@@ -226,7 +226,6 @@ export const makeUpdateCommands = (root: string) => {
     yield* requireSuccess("vp", ["fmt", "apps/web/src/i18n/translations"]);
     yield* requireSuccess("vp", ["run", "i18n:check"]);
     yield* requireSuccess("vp", ["run", "nv:touchpoints", tag]);
-    yield* requireSuccess("vp", ["run", "theme:nv:check"]);
     const readme = NodePath.join(root, "README.md");
     NodeFS.writeFileSync(readme, nameNightly(NodeFS.readFileSync(readme, "utf8"), tag));
     yield* requireSuccess("git", ["add", "--", catalogs, "README.md"]);

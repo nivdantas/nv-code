@@ -24,8 +24,6 @@
     "i18n:check": "node scripts/i18n-check.ts",
     "i18n:nv": "node scripts/nv-i18n.ts",
     "icons:nv": "node scripts/nv-phosphor-icons.ts",
-    "theme:nv": "node scripts/nv-tako-ink.ts",
-    "theme:nv:check": "node scripts/nv-tako-ink.ts --check",
     "nv:touchpoints": "node scripts/nv-touchpoints.ts",
     "nv:update": "node scripts/nv-update.ts",
     "licenses:sync": "node scripts/sync-third-party-license-notices.ts",

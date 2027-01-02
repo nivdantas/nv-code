@@ -1,5 +1,19 @@
-import { createVividThemeColors, toCanonicalThemeColor } from "@t3tools/shared/themeColors";
-import type { ThemeColorRole, ThemeColors, ThemeDefinition } from "@t3tools/shared/themePalettes";
+import {
+  createVividThemeColors,
+  parseThemeColor,
+  readableThemeColorOn,
+  themeOklchToRgb,
+  themeRgbToHexColor,
+  toCanonicalThemeColor,
+} from "@t3tools/shared/themeColors";
+import { getThemeColorsForMode } from "@t3tools/shared/themeFile";
+import {
+  BUILT_IN_THEMES,
+  type ThemeAppearance,
+  type ThemeColorRole,
+  type ThemeColors,
+  type ThemeDefinition,
+} from "@t3tools/shared/themePalettes";
 
 export const J3_THEME_ID = "j3" as const;
 
@@ -181,3 +195,177 @@ export const J3_THEME_DEFINITION: ThemeDefinition = {
   },
   css: J3_THEME_CSS,
 };
+
+export const J3_INK_THEME_ID = "j3-ink" as const;
+
+const J3_INK_DARK_CANVAS = "#081b1d";
+const J3_INK_DARK_ACCENT = "#418186";
+const J3_INK_LIGHT_CANVAS = "#edf3f4";
+const J3_INK_LIGHT_ACCENT = "#126168";
+
+const CANVAS_ROLES: ReadonlySet<ThemeColorRole> = new Set([
+  "canvas",
+  "chrome",
+  "toolbar",
+  "terminalBackground",
+]);
+
+const TEXT_ROLES: ReadonlySet<ThemeColorRole> = new Set([
+  "text",
+  "toolbarForeground",
+  "toolbarControlForeground",
+  "sidebarForeground",
+  "messageForeground",
+  "codeForeground",
+  "terminalForeground",
+  "secondaryForeground",
+  "accentSurfaceForeground",
+  "messageAction",
+  "messageActionHover",
+  "textMuted",
+  "mutedForeground",
+  "placeholder",
+  "secondaryLabel",
+  "iconMuted",
+  "sidebarMutedForeground",
+]);
+
+const ACCENT_ROLES: ReadonlySet<ThemeColorRole> = new Set([
+  "accent",
+  "focus",
+  "update",
+  "terminalCursor",
+  "accentForeground",
+  "messageActionForeground",
+  "updateForeground",
+]);
+
+function canonicalColor(value: string): string {
+  const canonical = toCanonicalThemeColor(value);
+  if (!canonical) throw new Error(`invalid theme color: ${value}`);
+  return canonical;
+}
+
+function tintLadderColor(value: string, hue: number, chroma: number, deltaL: number): string {
+  const parsed = parseThemeColor(value);
+  if (!parsed) throw new Error(`invalid theme color: ${value}`);
+  return canonicalColor(
+    themeRgbToHexColor(
+      themeOklchToRgb({
+        L: Math.min(1, Math.max(0, parsed.color.L + deltaL)),
+        C: chroma,
+        h: hue,
+      }),
+    ),
+  );
+}
+
+/** J3's lightness ladder, tinted with `canvas`, plus `accent` and status colours from the vivid generator. */
+export function createJ3ThemeColors(
+  appearance: ThemeAppearance,
+  canvas: string,
+  accent: string,
+): ThemeColors {
+  const sourceCanvas = parseThemeColor(canvas);
+  if (!sourceCanvas) throw new Error(`invalid theme color: ${canvas}`);
+  const canvasColor = canonicalColor(canvas);
+  const accentColor = canonicalColor(accent);
+  const ladder = appearance === "dark" ? J3_DARK_OVERRIDES : J3_LIGHT_OVERRIDES;
+  const j3Canvas = parseThemeColor(appearance === "dark" ? J3_DARK_CANVAS : J3_LIGHT_CANVAS);
+  if (!j3Canvas) throw new Error("invalid J3 canvas");
+  const deltaL = sourceCanvas.color.L - j3Canvas.color.L;
+  const hue = sourceCanvas.color.h;
+  const chroma = sourceCanvas.color.C;
+  const overrides: Partial<Record<ThemeColorRole, string>> = {};
+  for (const [role, value] of Object.entries(ladder) as Array<[ThemeColorRole, string]>) {
+    if (ACCENT_ROLES.has(role)) continue;
+    if (CANVAS_ROLES.has(role)) {
+      overrides[role] = canvasColor;
+      continue;
+    }
+    overrides[role] = tintLadderColor(value, hue, chroma, TEXT_ROLES.has(role) ? 0 : deltaL);
+  }
+  const onAccent = canonicalColor(readableThemeColorOn(canvasColor, accentColor, 4.5));
+  const onAction = canonicalColor(
+    readableThemeColorOn(canvasColor, overrides.messageAction ?? canvasColor, 4.5),
+  );
+  return {
+    ...createVividThemeColors(appearance, canvas, accent),
+    ...overrides,
+    accent: accentColor,
+    focus: accentColor,
+    update: accentColor,
+    terminalCursor: accentColor,
+    accentForeground: onAccent,
+    updateForeground: onAccent,
+    messageActionForeground: onAction,
+  };
+}
+
+function j3ThemeCss(themeId: string): string {
+  return J3_THEME_CSS.replaceAll('data-theme-id="j3"', `data-theme-id="${themeId}"`);
+}
+
+function j3ColorTheme(
+  id: string,
+  label: string,
+  darkCanvas: string,
+  darkAccent: string,
+  lightCanvas: string,
+  lightAccent: string,
+): ThemeDefinition {
+  return {
+    id,
+    label,
+    appearance: "dark",
+    colors: createJ3ThemeColors("dark", darkCanvas, darkAccent),
+    variants: {
+      light: createJ3ThemeColors("light", lightCanvas, lightAccent),
+    },
+    css: j3ThemeCss(id),
+  };
+}
+
+function sourceCanvasAndAccent(
+  theme: ThemeDefinition,
+  appearance: ThemeAppearance,
+): { canvas: string; accent: string } {
+  const colors = getThemeColorsForMode(theme, appearance);
+  if (!colors) throw new Error(`missing ${appearance} palette for ${theme.id}`);
+  return { canvas: colors.canvas, accent: colors.accent };
+}
+
+const J3_INK_THEME_DEFINITION = j3ColorTheme(
+  J3_INK_THEME_ID,
+  "J3 Ink",
+  J3_INK_DARK_CANVAS,
+  J3_INK_DARK_ACCENT,
+  J3_INK_LIGHT_CANVAS,
+  J3_INK_LIGHT_ACCENT,
+);
+
+const J3_PALETTE_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = BUILT_IN_THEMES.map(
+  (theme) => {
+    const dark = sourceCanvasAndAccent(theme, "dark");
+    const light = sourceCanvasAndAccent(theme, "light");
+    return j3ColorTheme(
+      `j3-${theme.id}`,
+      `J3 ${theme.label}`,
+      dark.canvas,
+      dark.accent,
+      light.canvas,
+      light.accent,
+    );
+  },
+);
+
+/** J3, J3 Ink, then one J3 palette per upstream built-in, in BUILT_IN_THEMES order. */
+export const NV_BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = [
+  J3_THEME_DEFINITION,
+  J3_INK_THEME_DEFINITION,
+  ...J3_PALETTE_THEME_DEFINITIONS,
+];
+
+export const NV_BUILT_IN_THEME_IDS: ReadonlySet<string> = new Set(
+  NV_BUILT_IN_THEME_DEFINITIONS.map((theme) => theme.id),
+);

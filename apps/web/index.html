@@ -10,11 +10,40 @@
     <link rel="icon" href="/nv-code-icon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/nv-code-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <!-- NV-CODE: a first launch, or one that never picked a theme, starts on Tako Ink. -->
+    <!-- NV-CODE: rename stored Tako theme ids, then start a first launch on J3 Ink. -->
     <script data-nv-default-theme>
       try {
-        if (window.localStorage.getItem("t3code:theme") === null) {
-          window.localStorage.setItem("t3code:theme", "tako-ink");
+        const rename = (id) => {
+          if (id === "tako-ink") return "j3-ink";
+          if (id === "tako-t3-code") return "j3";
+          if (typeof id === "string" && id.startsWith("tako-")) return "j3-" + id.slice(5);
+          return id;
+        };
+        const storedTheme = window.localStorage.getItem("t3code:theme");
+        if (storedTheme === null) {
+          window.localStorage.setItem("t3code:theme", "j3-ink");
+        } else {
+          const nextTheme = rename(storedTheme);
+          if (nextTheme !== storedTheme) window.localStorage.setItem("t3code:theme", nextTheme);
+        }
+        const halvesRaw = window.localStorage.getItem("t3code:theme-halves:v1");
+        if (halvesRaw) {
+          const halves = JSON.parse(halvesRaw);
+          if (halves && typeof halves === "object") {
+            let changed = false;
+            for (const appearance of ["light", "dark"]) {
+              if (typeof halves[appearance] === "string") {
+                const nextHalf = rename(halves[appearance]);
+                if (nextHalf !== halves[appearance]) {
+                  halves[appearance] = nextHalf;
+                  changed = true;
+                }
+              }
+            }
+            if (changed) {
+              window.localStorage.setItem("t3code:theme-halves:v1", JSON.stringify(halves));
+            }
+          }
         }
       } catch {}
     </script>
@@ -116,35 +145,6 @@
               chrome: "oklch(0.245899 0.019144 42.044)",
             },
           },
-          // NV-CODE: Tako Ink & Tako T3 Code (src/nv/theme); src/nv/theme/takoInk.test.ts keeps these in sync.
-          "tako-ink": {
-            dark: {
-              background: "oklch(0.20717 0.025167 204.47)",
-              foreground: "oklch(0.949577 0.016973 201.388)",
-              accent: "oklch(0.563028 0.065979 202.166)",
-              chrome: "oklch(0.20717 0.025167 204.47)",
-            },
-            light: {
-              background: "oklch(0.959905 0.006541 208.783)",
-              foreground: "oklch(0.198716 0.017546 209.033)",
-              accent: "oklch(0.451523 0.071578 204.144)",
-              chrome: "oklch(0.959905 0.006541 208.783)",
-            },
-          },
-          "tako-t3-code": {
-            light: {
-              background: "oklch(0.991069 0 0)",
-              foreground: "oklch(0.273936 0.005477 286.033)",
-              accent: "oklch(0.487701 0.217531 264.105)",
-              chrome: "oklch(0.991069 0 0)",
-            },
-            dark: {
-              background: "oklch(0 0 0)",
-              foreground: "oklch(0.970151 0 0)",
-              accent: "oklch(0.570912 0.210134 263.99)",
-              chrome: "oklch(0.144788 0 0)",
-            },
-          },
           iris: {
             light: {
               background: "oklch(0.976531 0.003855 303.226)",
@@ -160,12 +160,7 @@
             },
           },
         };
-        // NV-CODE: each Tako variant ("tako-ocean", ...) paints with its source palette.
-        for (const id of Object.keys(BUILT_IN_THEME_PALETTES)) {
-          if (!id.startsWith("tako-"))
-            BUILT_IN_THEME_PALETTES[`tako-${id}`] = BUILT_IN_THEME_PALETTES[id];
-        }
-        // NV-CODE: J3 built-in (src/nv/theme/j3Theme.ts); added after the Tako loop so no tako-j3 alias is created.
+        // NV-CODE: J3 colour themes (src/nv/theme/j3Theme.ts); src/nv/theme/j3Theme.test.ts keeps these in sync.
         BUILT_IN_THEME_PALETTES.j3 = {
           dark: {
             background: "oklch(0.213423 0 0)",
@@ -178,6 +173,90 @@
             foreground: "oklch(0.239292 0 0)",
             accent: "oklch(0.529145 0.136457 254.556)",
             chrome: "oklch(0.987809 0.001318 106.424)",
+          },
+        };
+        BUILT_IN_THEME_PALETTES["j3-ink"] = {
+          dark: {
+            background: "oklch(0.20717 0.025167 204.47)",
+            foreground: "oklch(0.953254 0.025284 202.81)",
+            accent: "oklch(0.563028 0.065979 202.166)",
+            chrome: "oklch(0.20717 0.025167 204.47)",
+          },
+          light: {
+            background: "oklch(0.959905 0.006541 208.783)",
+            foreground: "oklch(0.239821 0.006232 214.416)",
+            accent: "oklch(0.451523 0.071578 204.144)",
+            chrome: "oklch(0.959905 0.006541 208.783)",
+          },
+        };
+        BUILT_IN_THEME_PALETTES["j3-t3-chat"] = {
+          dark: {
+            background: "oklch(0.22813 0.020366 307.469)",
+            foreground: "oklch(0.952583 0.020009 308.227)",
+            accent: "oklch(0.460685 0.185347 4.099)",
+            chrome: "oklch(0.22813 0.020366 307.469)",
+          },
+          light: {
+            background: "oklch(0.982446 0.010114 325.653)",
+            foreground: "oklch(0.23856 0.012006 325.946)",
+            accent: "oklch(0.591646 0.217985 0.584)",
+            chrome: "oklch(0.982446 0.010114 325.653)",
+          },
+        };
+        BUILT_IN_THEME_PALETTES["j3-grove"] = {
+          dark: {
+            background: "oklch(0.260865 0.02152 162.75)",
+            foreground: "oklch(0.952061 0.021528 163.056)",
+            accent: "oklch(0.796228 0.133058 157.319)",
+            chrome: "oklch(0.260865 0.02152 162.75)",
+          },
+          light: {
+            background: "oklch(0.972369 0.005497 157.15)",
+            foreground: "oklch(0.239615 0.005828 156.762)",
+            accent: "oklch(0.523295 0.112292 158.089)",
+            chrome: "oklch(0.972369 0.005497 157.15)",
+          },
+        };
+        BUILT_IN_THEME_PALETTES["j3-ocean"] = {
+          dark: {
+            background: "oklch(0.242641 0.024125 250.573)",
+            foreground: "oklch(0.952593 0.02344 250.071)",
+            accent: "oklch(0.758933 0.105833 241.548)",
+            chrome: "oklch(0.242641 0.024125 250.573)",
+          },
+          light: {
+            background: "oklch(0.974199 0.002856 241.597)",
+            foreground: "oklch(0.238628 0.002432 247.928)",
+            accent: "oklch(0.536684 0.120219 247.01)",
+            chrome: "oklch(0.974199 0.002856 241.597)",
+          },
+        };
+        BUILT_IN_THEME_PALETTES["j3-ember"] = {
+          dark: {
+            background: "oklch(0.245899 0.019144 42.044)",
+            foreground: "oklch(0.951113 0.019248 41.809)",
+            accent: "oklch(0.762174 0.124117 52.082)",
+            chrome: "oklch(0.245899 0.019144 42.044)",
+          },
+          light: {
+            background: "oklch(0.976527 0.002685 60.725)",
+            foreground: "oklch(0.239997 0.002427 67.71)",
+            accent: "oklch(0.552831 0.129438 44.656)",
+            chrome: "oklch(0.976527 0.002685 60.725)",
+          },
+        };
+        BUILT_IN_THEME_PALETTES["j3-iris"] = {
+          dark: {
+            background: "oklch(0.225975 0.031062 293.741)",
+            foreground: "oklch(0.951768 0.025689 295.559)",
+            accent: "oklch(0.671712 0.169136 293.929)",
+            chrome: "oklch(0.225975 0.031062 293.741)",
+          },
+          light: {
+            background: "oklch(0.976531 0.003855 303.226)",
+            foreground: "oklch(0.24011 0.00377 286.112)",
+            accent: "oklch(0.525348 0.15373 294.176)",
+            chrome: "oklch(0.976531 0.003855 303.226)",
           },
         };
         const BUILT_IN_THEME_MODES = Object.fromEntries(
@@ -195,8 +274,9 @@
           "ocean",
           "ember",
           "iris",
-          "j3",
-          ...Object.keys(BUILT_IN_THEME_PALETTES).filter((id) => id.startsWith("tako-")),
+          ...Object.keys(BUILT_IN_THEME_PALETTES).filter(
+            (id) => id === "j3" || id.startsWith("j3-"),
+          ),
           "t3-chat-dark",
           "t3-grove",
           "t3-ocean",
@@ -309,7 +389,7 @@
           const isThemed = isKnownTheme && themeModes !== null;
           const baseAppearance = customTheme
             ? customTheme.appearance
-            : themeId === "tako-ink" || themeId === "j3"
+            : themeId === "j3" || themeId.startsWith("j3-")
               ? "dark"
               : "light";
           const systemMode = prefersDark ? "dark" : "light";
