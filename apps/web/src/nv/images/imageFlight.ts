@@ -1,3 +1,5 @@
+import { isElementOfAnyWindow } from "../../lib/ownerWindow";
+
 const EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 const OPEN_MS = 340;
 const CLOSE_MS = 240;
@@ -16,9 +18,12 @@ const reducedMotion = (element: Element) =>
 
 /** The clicked thumbnail, which the image grows from and returns to. */
 export function thumbnailAt(target: EventTarget | null | undefined): HTMLImageElement | null {
-  if (!(target instanceof Element) || reducedMotion(target)) return null;
+  if (target == null || !isElementOfAnyWindow(target)) return null;
+  if (reducedMotion(target)) return null;
   const host = target.closest('img, button, [role="button"]');
-  return host instanceof HTMLImageElement ? host : (host?.querySelector("img") ?? null);
+  if (!host) return null;
+  if (host.tagName === "IMG") return host as HTMLImageElement;
+  return host.querySelector("img");
 }
 
 export function flightKeyframe(
@@ -95,11 +100,28 @@ function flyImageIn(image: HTMLElement, thumbnail: HTMLElement): void {
   }
 }
 
-function flyImageBack(image: HTMLElement, thumbnail: HTMLElement): boolean {
+function cancelAnimations(element: Element | null | undefined): void {
+  if (!element) return;
+  for (const animation of element.getAnimations()) animation.cancel();
+}
+
+function currentFlightFrame(image: HTMLElement) {
+  const style = viewOf(image).getComputedStyle(image);
+  return {
+    transform: style.transform,
+    clipPath: style.clipPath === "none" ? SETTLED.clipPath : style.clipPath,
+  };
+}
+
+function flyImageBack(
+  image: HTMLElement,
+  thumbnail: HTMLElement,
+  from: { transform: string; clipPath: string } = SETTLED,
+): boolean {
   const end = resolveKeyframe(image, thumbnail);
   if (!end) return false;
   const timing = { duration: CLOSE_MS, easing: EASE, fill: "forwards" } as const;
-  image.animate([SETTLED, end], timing);
+  image.animate([from, end], timing);
   const { chrome, backdrop } = surroundings(image);
   for (const element of chrome) element.animate([{ opacity: 0 }], { ...timing, duration: 80 });
   backdrop?.animate([{ opacity: 0 }], timing);
@@ -224,8 +246,24 @@ export function createImageFlight(thumbnail: HTMLElement | null, start: number, 
     leave(onDone: () => void) {
       if (leaving) return;
       const target = index === start ? thumbnail : thumbnails[index];
-      if (image) for (const animation of slideOf(image).getAnimations()) animation.finish();
-      if (!image?.isConnected || !target || !flyImageBack(image, target)) {
+      if (waiting) {
+        const current = waiting;
+        waiting = null;
+        current.view.clearTimeout(current.timer);
+        cancelAnimations(current.ghost);
+        current.ghost.remove();
+      }
+      let from: { transform: string; clipPath: string } | undefined;
+      if (image) {
+        // Slide motion lives on the caption wrapper; the fly-in lives on the image itself.
+        for (const animation of slideOf(image).getAnimations()) animation.finish();
+        if (image.getAnimations().length > 0) from = currentFlightFrame(image);
+        cancelAnimations(image);
+        const { chrome, backdrop } = surroundings(image);
+        for (const element of chrome) cancelAnimations(element);
+        cancelAnimations(backdrop);
+      }
+      if (!image?.isConnected || !target || !flyImageBack(image, target, from)) {
         onDone();
         return;
       }

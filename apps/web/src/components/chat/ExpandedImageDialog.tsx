@@ -39,6 +39,7 @@ import { mediaReferenceFileName } from "@t3tools/client-runtime/media-reference"
 import { mediaMimeType, mediaMimeTypeFromExtension } from "@t3tools/shared/mediaPreview";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useOwnerWindow } from "../../lib/ownerWindow";
+import { useThreadPopoutStore } from "../../threadPopoutStore";
 
 interface ExpandedImageDialogProps {
   preview: ExpandedImagePreview;
@@ -169,7 +170,14 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
   const finishClose = () => {
     flushSync(onClose);
     const { target, focusVisible } = returnFocus;
-    if (target?.isConnected) target.focus({ preventScroll: true, focusVisible });
+    if (target?.isConnected) {
+      target.focus({ preventScroll: true, focusVisible });
+      return;
+    }
+    // The list can recycle the source row while the viewer is open.
+    ownerWindow.document
+      .querySelector<HTMLElement>("[data-workspace-focus-default]")
+      ?.focus({ preventScroll: true, focusVisible });
   };
   const [{ flight, fromThumbnail }] = useState(() => {
     // A preview that loaded first opens after its click: the focused thumbnail still names it.
@@ -329,7 +337,11 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
         initialFocus={() =>
           closeButtonRef.current?.closest<HTMLElement>('[data-slot="media-dialog-popup"]') ?? true
         }
-        finalFocus={() => returnFocus.target}
+        finalFocus={() =>
+          returnFocus.target?.isConnected
+            ? returnFocus.target
+            : ownerWindow.document.querySelector<HTMLElement>("[data-workspace-focus-default]")
+        }
         onPointerDown={(event) => {
           emptyAreaPressRef.current = event.target === event.currentTarget;
         }}
@@ -553,13 +565,18 @@ function setExpandedImagePreview(next: ExpandedImagePreviewState): void {
   if (previous !== null && previous !== ownedSrc(next)) URL.revokeObjectURL(previous);
 }
 
+function clickEventTarget(threadKey: string): EventTarget | null | undefined {
+  // A popped-out thread's click is that window's event; the opener's `window.event` is stale.
+  const popout = useThreadPopoutStore.getState().popouts.find((entry) => entry.key === threadKey);
+  return (popout?.window ?? window).event?.target;
+}
+
 export function openExpandedImagePreview(
   threadKey: string,
   preview: ExpandedImagePreview,
   fromTimeline = false,
 ): void {
-  // The event being handled names the thumbnail, in the main window or a popped-out one.
-  const thumbnail = thumbnailAt(window.event?.target);
+  const thumbnail = thumbnailAt(clickEventTarget(threadKey));
   setExpandedImagePreview({ threadKey, preview, thumbnail, fromTimeline });
 }
 

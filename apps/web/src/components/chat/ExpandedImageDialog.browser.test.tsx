@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
@@ -443,5 +443,112 @@ describe("ExpandedImageDialog", () => {
     const modKey = isMacPlatform(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
     await press("z", modKey);
     expect(overlay.querySelector("text")).toBeNull();
+  });
+
+  it("Escape during the fly-in returns from the image's current place", async () => {
+    const src =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    const thumb = document.createElement("img");
+    thumb.src = src;
+    thumb.alt = "shot.png";
+    Object.assign(thumb.style, {
+      position: "fixed",
+      left: "8px",
+      bottom: "8px",
+      width: "40px",
+      height: "40px",
+    });
+    document.body.append(thumb);
+    using _thumb = {
+      [Symbol.dispose]: () => {
+        thumb.remove();
+      },
+    };
+    const onClose = vi.fn();
+    function OpenPreview() {
+      const [open, setOpen] = useState(true);
+      if (!open) return null;
+      return (
+        <ExpandedImageDialog
+          preview={{ images: [{ src, name: "shot.png" }], index: 0 }}
+          thumbnail={thumb}
+          onClose={() => {
+            onClose();
+            setOpen(false);
+          }}
+        />
+      );
+    }
+    await using _screen = await render(<OpenPreview />, {
+      // The gallery handles close without reading or changing the route.
+      router: false,
+    });
+
+    const viewport = await vi.waitFor(() => {
+      const region = document.querySelector<HTMLElement>('[role="region"]');
+      if (!region || region.getAnimations().length === 0) throw new Error("waiting for fly-in");
+      return region;
+    });
+    expect(viewport.getAnimations()[0]?.effect?.getTiming().duration).toBe(340);
+
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => {
+      const running = viewport
+        .getAnimations()
+        .filter((animation) => animation.playState === "running");
+      expect(running.some((animation) => animation.effect?.getTiming().duration === 340)).toBe(
+        false,
+      );
+      expect(running.some((animation) => animation.effect?.getTiming().duration === 240)).toBe(
+        true,
+      );
+    });
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("moves focus to the timeline when the source thumbnail is gone", async () => {
+    const src =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    const timeline = document.createElement("div");
+    timeline.tabIndex = -1;
+    timeline.setAttribute("data-workspace-focus-default", "");
+    const opener = document.createElement("button");
+    const thumb = document.createElement("img");
+    thumb.src = src;
+    thumb.alt = "shot.png";
+    opener.append(thumb);
+    document.body.append(timeline, opener);
+    using _nodes = {
+      [Symbol.dispose]: () => {
+        timeline.remove();
+        opener.remove();
+      },
+    };
+    opener.focus();
+    const onClose = vi.fn();
+    function OpenPreview() {
+      const [open, setOpen] = useState(true);
+      if (!open) return null;
+      return (
+        <ExpandedImageDialog
+          preview={{ images: [{ src, name: "shot.png" }], index: 0 }}
+          thumbnail={thumb}
+          onClose={() => {
+            onClose();
+            setOpen(false);
+          }}
+        />
+      );
+    }
+    await using _screen = await render(<OpenPreview />, {
+      // The gallery handles close without reading or changing the route.
+      router: false,
+    });
+
+    await expect.element(page.getByRole("button", { name: "Close image preview" })).toBeVisible();
+    opener.remove();
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(document.activeElement).toBe(timeline);
   });
 });
