@@ -3,6 +3,7 @@ import type { ProviderOptionDescriptor, ProviderOptionSelection } from "@t3tools
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProviderModel } from "@t3tools/contracts/server";
 import { getComposerProviderState, getComposerReasoningStep } from "./composerProviderState";
+import type { ReasoningTraitTarget } from "./TraitsPicker";
 
 const PROVIDER: ProviderDriverKind = ProviderDriverKind.make("codex");
 const MODEL = "test-model";
@@ -145,7 +146,11 @@ describe("getComposerReasoningStep", () => {
   ];
   const INSTANCE = ProviderInstanceId.make("codex");
 
-  function step(input: Partial<Parameters<typeof getComposerReasoningStep>[0]>) {
+  type StepInput = Parameters<typeof getComposerReasoningStep>[0];
+  function step(
+    input: Partial<Omit<StepInput, "direction" | "level">>,
+    target: ReasoningTraitTarget = { direction: 1 },
+  ) {
     return getComposerReasoningStep({
       provider: PROVIDER,
       instanceId: INSTANCE,
@@ -154,8 +159,8 @@ describe("getComposerReasoningStep", () => {
       modelOptions: undefined,
       prompt: "Fix the bug",
       cursor: 0,
-      direction: 1,
       ...input,
+      ...target,
     });
   }
 
@@ -174,11 +179,13 @@ describe("getComposerReasoningStep", () => {
       ["high", -1, "medium"],
     ] as const) {
       expect(
-        step({
-          models,
-          modelOptions: selections(["contextWindow", "1m"], ["reasoningEffort", from]),
-          direction,
-        }),
+        step(
+          {
+            models,
+            modelOptions: selections(["contextWindow", "1m"], ["reasoningEffort", from]),
+          },
+          { direction },
+        ),
         `${from} by ${direction}`,
       ).toStrictEqual({
         status: "changed",
@@ -192,7 +199,7 @@ describe("getComposerReasoningStep", () => {
       ["persistent", 1],
     ] as const) {
       expect(
-        step({ models, modelOptions: selections(["reasoningEffort", from]), direction }),
+        step({ models, modelOptions: selections(["reasoningEffort", from]) }, { direction }),
         `${from} by ${direction}`,
       ).toStrictEqual({ status: "limit" });
     }
@@ -200,10 +207,30 @@ describe("getComposerReasoningStep", () => {
 
   it("turns a model's thinking switch on and off", () => {
     const models = modelWith([booleanDescriptor("thinking", false)]);
-    expect(step({ models, direction: 1 })).toMatchObject({
+    expect(step({ models }, { direction: 1 })).toMatchObject({
       status: "changed",
       modelOptions: selections(["thinking", true]),
     });
-    expect(step({ models, direction: -1 })).toStrictEqual({ status: "limit" });
+    expect(step({ models }, { direction: -1 })).toStrictEqual({ status: "limit" });
+    expect(step({ models }, { level: "low" })).toStrictEqual({ status: "missing" });
+  });
+
+  it("goes straight to a level, unless the model lacks it or Ultrathink owns it", () => {
+    const models = modelWith([selectDescriptor("effort", LEVELS, ["ultrathink"])]);
+    const modelOptions = selections(["effort", "low"]);
+    expect(step({ models, modelOptions }, { level: "high" })).toMatchObject({
+      status: "changed",
+      modelOptions: selections(["effort", "high"]),
+    });
+    expect(step({ models, modelOptions }, { level: "xhigh" })).toStrictEqual({ status: "missing" });
+    expect(
+      step(
+        { models, modelOptions, prompt: "Ultrathink: fix the bug", cursor: 15 },
+        { level: "high" },
+      ),
+    ).toMatchObject({ status: "changed", prompt: "fix the bug", cursor: 3 });
+    expect(
+      step({ models, modelOptions, prompt: "Please ultrathink about this" }, { level: "high" }),
+    ).toStrictEqual({ status: "locked" });
   });
 });

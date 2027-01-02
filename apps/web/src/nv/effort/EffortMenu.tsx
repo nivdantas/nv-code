@@ -1,4 +1,4 @@
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
 import { useGT, useMessages } from "gt-react";
 import { useRef, useState } from "react";
@@ -29,36 +29,22 @@ import { shortcutLabelForCommand } from "~/keybindings";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { isMacPlatform } from "~/lib/utils";
 
-import { EFFORT_LEVEL_COMMANDS, type EffortKeyLevel } from "./effortKeys";
-import {
-  type EffortRunningTurn,
-  type EffortScale,
-  resolveEffortScale,
-  resolveEffortTiming,
-} from "./effortScale";
-
-/** A level picked with Option or Alt held applies to the next message and no further. */
-export interface EffortOneMessage {
-  readonly traits: TraitsSelectionInput;
-  /** A one-message level is waiting to be sent. */
-  readonly active: boolean;
-}
+import { EFFORT_LEVEL_COMMANDS } from "./effortKeys";
+import { type EffortRunningTurn, type EffortScale, resolveEffortTiming } from "./effortScale";
+import { useOneMessageEffort } from "./oneMessageEffort";
 
 const CHECKED_ROW = '[role="menuitemradio"][aria-checked="true"]';
 
-function isKeyLevel(id: string): id is EffortKeyLevel {
-  return Object.hasOwn(EFFORT_LEVEL_COMMANDS, id);
-}
+const levelCommands: Readonly<Record<string, KeybindingCommand>> = EFFORT_LEVEL_COMMANDS;
 
 /**
  * The effort word beside the model name. Press it, slide to a level and let go, or click it and
- * then a level.
+ * then a level. With Option or Alt held, the level is for the next message only.
  */
 export function EffortMenu(props: {
   traits: TraitsSelectionInput;
   scale: EffortScale;
   turn: EffortRunningTurn | null;
-  oneMessage?: EffortOneMessage | null;
   display: EffortDisplay;
   size: ComposerControlSize;
   disabled: boolean;
@@ -68,11 +54,9 @@ export function EffortMenu(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
-  const oneMessage = props.oneMessage ?? null;
+  const oneMessage = useOneMessageEffort(props.traits);
   const traits = useTraitsSelection(props.traits);
-  const onceTraits = useTraitsSelection(oneMessage?.traits ?? props.traits);
-  const scale =
-    (oneMessage?.active ? resolveEffortScale(oneMessage.traits, m) : null) ?? props.scale;
+  const onceTraits = useTraitsSelection(oneMessage.traits ?? props.traits);
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   if (open && (props.hidden || props.disabled)) setOpen(false);
@@ -81,21 +65,22 @@ export function EffortMenu(props: {
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
   const ownerDocument = useOwnerWindow().document;
 
+  const { scale } = props;
   const { control, levels, value, locked } = scale;
   const glyph =
     props.display === "bars" && control.type === "select"
       ? resolveEffortGlyph(control, value)
       : null;
   const word = scale.label ?? control.label;
-  const once = oneMessage?.active ? gt({ context: "applies to one message" })`once` : null;
+  const once = oneMessage.active ? gt({ context: "applies to one message" })`once` : null;
   const timing = resolveEffortTiming(props.turn, scale, highlighted ?? value);
-  const onceHint = oneMessage
+  const onceHint = oneMessage.traits
     ? gt`${{ key: isMacPlatform(navigator.platform) ? "⌥" : "Alt" }} for this message only`
     : null;
 
   const pick = (level: string, forOnce: boolean) => {
     // With a one-message level waiting, even the level shown is a change to the lasting one.
-    if (!forOnce && !oneMessage?.active && level === value) return;
+    if (!oneMessage.active && level === value) return;
     const writer = forOnce ? onceTraits : traits;
     if (control.type === "boolean") writer.changeBoolean(control.id, level === "on");
     else writer.changeSelect(control, level);
@@ -168,9 +153,8 @@ export function EffortMenu(props: {
       >
         <MenuRadioGroup aria-label={control.label} value={value ?? ""}>
           {levels.map((level) => {
-            const shortcut = isKeyLevel(level.id)
-              ? shortcutLabelForCommand(props.keybindings, EFFORT_LEVEL_COMMANDS[level.id])
-              : null;
+            const command = levelCommands[level.id.toLowerCase()];
+            const shortcut = command && shortcutLabelForCommand(props.keybindings, command);
             return (
               <MenuRadioItem
                 key={level.id}
@@ -180,7 +164,7 @@ export function EffortMenu(props: {
                 disabled={locked}
                 onFocus={() => setHighlighted(level.id)}
                 // Base UI carries the modifier keys into a release and into Enter.
-                onClick={(event) => pick(level.id, oneMessage !== null && event.altKey)}
+                onClick={(event) => pick(level.id, event.altKey)}
               >
                 <span className="flex items-center gap-1.5">
                   <span className="min-w-0 truncate">{level.label}</span>

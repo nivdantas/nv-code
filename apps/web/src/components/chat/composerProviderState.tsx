@@ -18,6 +18,8 @@ import { getProviderModelCapabilities, keepsUnavailableModelOptions } from "../.
 import {
   getReasoningTraitStep,
   type PromptUltrathink,
+  type ReasoningTraitStep,
+  type ReasoningTraitTarget,
   type TraitsSelectionInput,
 } from "./TraitsPicker";
 
@@ -131,7 +133,7 @@ export function getComposerProviderState(input: ComposerProviderStateInput): Com
   };
 }
 
-/** The caret stays on the same character when stepping strips a typed Ultrathink prefix. */
+/** The caret stays on the same character when changing effort strips a typed Ultrathink prefix. */
 export function getComposerReasoningStep(
   input: {
     provider: ProviderDriverKind;
@@ -143,8 +145,7 @@ export function getComposerReasoningStep(
     prompt: string;
     cursor: number;
     includePlanAgent?: boolean | undefined;
-    direction: 1 | -1;
-  },
+  } & ReasoningTraitTarget,
   m: M = mSource,
 ):
   | {
@@ -153,7 +154,7 @@ export function getComposerReasoningStep(
       cursor: number;
       modelOptions: ReadonlyArray<ProviderOptionSelection>;
     }
-  | { status: "limit" | "locked" | "unavailable" } {
+  | Exclude<ReasoningTraitStep, { status: "changed" }> {
   const { prompt, cursor } = input;
   const { selections } = resolveComposerOptionSelections(
     input.models,
@@ -172,7 +173,7 @@ export function getComposerReasoningStep(
       reportedModelSelection: input.reportedModelSelection,
       prompt,
       includePlanAgent: input.includePlanAgent,
-      direction: input.direction,
+      ...("level" in input ? { level: input.level } : { direction: input.direction }),
     },
     m,
   );

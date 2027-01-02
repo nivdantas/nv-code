@@ -326,7 +326,7 @@ import {
 } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
 import { getComposerPromptInjectionState, getComposerReasoningStep } from "./composerProviderState";
-import { readPromptUltrathink } from "./TraitsPicker";
+import { readPromptUltrathink, type ReasoningTraitTarget } from "./TraitsPicker";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
 import {
   buildAttachmentVideoPreview,
@@ -504,7 +504,7 @@ export interface ChatComposerHandle {
   ) => boolean;
   replyToResponse: (response: ResponseContextRecord) => boolean;
   openModelPicker: () => void;
-  stepReasoningEffort: (direction: 1 | -1) => void;
+  changeReasoningEffort: (target: ReasoningTraitTarget) => void;
   toggleModelPicker: () => void;
   openControl: (command: KeybindingCommand) => void;
   isModelPickerOpen: () => boolean;
@@ -4928,7 +4928,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         return true;
       },
       openModelPicker: openModelPickerStable,
-      stepReasoningEffort: (direction) => {
+      changeReasoningEffort: (target) => {
         if (noProviderAvailable || pendingUserInputs.length > 0 || isEditingQueuedMessage) {
           return;
         }
@@ -4942,11 +4942,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             reportedModelSelection,
             prompt: promptRef.current,
             cursor: readComposerSnapshotStable().expandedCursor,
-            direction,
+            ...target,
           },
           m,
         );
-        effortReadoutRef.current?.show(change.status);
+        effortReadoutRef.current?.show(change.status, "level" in target ? target.level : undefined);
         if (change.status !== "changed") return;
         useComposerDraftStore
           .getState()

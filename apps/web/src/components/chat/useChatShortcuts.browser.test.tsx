@@ -6,7 +6,7 @@ import { EditorView } from "@tiptap/pm/view";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { cdp, userEvent } from "vite-plus/test/browser";
 
 import {
   compileResolvedKeybindingsConfig,
@@ -21,6 +21,7 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import type { BranchToolbarHandle } from "../BranchToolbar";
 import { FindBar } from "../FindBar";
 import type { ChatComposerHandle } from "./ChatComposer";
+import type { ReasoningTraitTarget } from "./TraitsPicker";
 import { ComposerStashMenu } from "./ComposerStashMenu";
 import { ThreadFindBar } from "./ThreadFindBar";
 import { useAssistantCitationTarget } from "./useAssistantCitationTarget";
@@ -71,6 +72,9 @@ function Launcher(props: { keys: string; received: string[] }) {
 const stopBindings = DEFAULT_RESOLVED_KEYBINDINGS.filter(
   (binding) => binding.command === "thread.stop",
 );
+const effortBindings = DEFAULT_RESOLVED_KEYBINDINGS.filter((binding) =>
+  binding.command.startsWith("composer.effort"),
+);
 
 // The chat's shortcut listener registers when the chat mounts, so a launcher that opens
 // later registers after it. Tests mount the chat first and add the launcher by rerendering.
@@ -87,12 +91,14 @@ function Chat(props: {
   queued?: string[];
   contextReads?: string[];
   copied?: string[];
+  efforts?: ReasoningTraitTarget[];
   previewFocus?: boolean;
 }) {
   useChatShortcuts({
     enabled: !props.disabled,
     keybindings: [
       ...stopBindings,
+      ...effortBindings,
       ctrl("f", "chat.find"),
       ctrl("m", "modelPicker.toggle", true),
       ctrl("x", "thread.stop", true),
@@ -129,6 +135,7 @@ function Chat(props: {
         },
         isModelPickerOpen: () => false,
         toggleModelPicker: () => void props.toggles?.push("main"),
+        changeReasoningEffort: (target) => void props.efforts?.push(target),
       } as Partial<ChatComposerHandle> as ChatComposerHandle,
     },
     branchToolbarRef: { current: null },
@@ -796,6 +803,43 @@ it("does not type an IME processing key into the composer before composition sta
   document.body.dispatchEvent(key);
   expect(key.defaultPrevented).toBe(false);
   expect(composerKeys).toEqual([]);
+});
+
+it("sets the effort with Option and a number without typing that key's character", async () => {
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const efforts: ReasoningTraitTarget[] = [];
+  await using screen = await render(
+    <>
+      <Chat composerKeys={[]} efforts={efforts} />
+      <ProseMirrorComposer />
+    </>,
+    options,
+  );
+  const composer = screen.getByLabelText("Composer");
+  await userEvent.click(composer);
+  await userEvent.keyboard("hi");
+  expect(composer.element().textContent).toBe("hi");
+
+  // Sent to the browser itself, which types the character unless the shortcut takes the key.
+  for (const [digit, key, autoRepeat] of [
+    [1, "¡", false],
+    [1, "¡", true],
+    [5, "∞", false],
+  ] as const) {
+    await cdp().send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      modifiers: 1,
+      autoRepeat,
+      key,
+      code: `Digit${digit}`,
+      text: key,
+      unmodifiedText: `${digit}`,
+      windowsVirtualKeyCode: 48 + digit,
+    });
+  }
+
+  expect(efforts).toEqual([{ level: "low" }, { level: "max" }]);
+  expect(composer.element().textContent).toBe("hi");
 });
 
 it("keeps Space out of the composer while a video is fullscreen", async () => {

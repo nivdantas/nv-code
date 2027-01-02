@@ -37,6 +37,7 @@ import { useComposerDraftStore, DraftId } from "../../composerDraftStore";
 import { getProviderModelCapabilities, keepsUnavailableModelOptions } from "../../providerModels";
 import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
+import type { EffortKeyLevel } from "~/nv/effort/effortKeys";
 import { Badge } from "../ui/badge";
 import { ComposerControl, ComposerControlIcon, type ComposerControlSize } from "./ComposerControl";
 import { useComposerMenuState } from "./useComposerMenuState";
@@ -239,10 +240,16 @@ export function getTraitsSectionVisibility(input: {
   };
 }
 
-/** `limit` is the end of the scale, and `locked` an Ultrathink in the prompt that owns the level. */
+/**
+ * `limit` is the end of the scale, `missing` a level this model does not have, and `locked` an
+ * Ultrathink in the prompt that owns the level.
+ */
 export type ReasoningTraitStep =
   | { status: "changed"; prompt: string; modelOptions: ProviderOptions }
-  | { status: "limit" | "locked" | "unavailable" };
+  | { status: "limit" | "locked" | "missing" | "unavailable" };
+
+/** One level up or down, or a level of its own. */
+export type ReasoningTraitTarget = { direction: 1 | -1 } | { level: EffortKeyLevel };
 
 /**
  * `modelOptions` must already carry the composer's implicit defaults (see
@@ -259,8 +266,7 @@ export function getReasoningTraitStep(
     reportedModelSelection: ModelSelection | null | undefined;
     prompt: string;
     includePlanAgent?: boolean | undefined;
-    direction: 1 | -1;
-  },
+  } & ReasoningTraitTarget,
   m: M,
 ): ReasoningTraitStep {
   const selected = getSelectedTraits(
@@ -276,6 +282,7 @@ export function getReasoningTraitStep(
   const descriptor = findReasoningControl(selected.descriptors);
   if (selected.modelIsUnavailable || !descriptor) return { status: "unavailable" };
   if (descriptor.type === "boolean") {
+    if ("level" in input) return { status: "missing" };
     const next = input.direction > 0;
     if ((descriptor.currentValue === true) === next) return { status: "limit" };
     const modelOptions = buildProviderOptionSelectionsFromDescriptors(
@@ -285,7 +292,8 @@ export function getReasoningTraitStep(
       ? { status: "changed", prompt: input.prompt, modelOptions }
       : { status: "unavailable" };
   }
-  if (selectableProviderOptionChoices(descriptor).length < 2) return { status: "unavailable" };
+  const choices = selectableProviderOptionChoices(descriptor);
+  if (choices.length < 2) return { status: "unavailable" };
   const isPrimary = descriptor.id === selected.primarySelectDescriptor?.id;
   if (isPrimary && selected.ultrathinkInBodyText) return { status: "locked" };
   const current =
@@ -296,12 +304,15 @@ export function getReasoningTraitStep(
           { instanceId: input.instanceId, model: input.model, options: input.modelOptions ?? [] },
           input.reportedModelSelection,
         );
-  const next = stepReasoningLevel(
-    descriptor,
-    [current, getDescriptorStringValue(descriptor)],
-    input.direction,
-  );
-  if (!next) return { status: "limit" };
+  const next =
+    "level" in input
+      ? choices.find((option) => option.id.toLowerCase() === input.level)
+      : stepReasoningLevel(
+          descriptor,
+          [current, getDescriptorStringValue(descriptor)],
+          input.direction,
+        );
+  if (!next) return { status: "level" in input ? "missing" : "limit" };
   const change = getTraitSelectChange(selected, descriptor, input.prompt, next.id);
   return change?.modelOptions
     ? { status: "changed", prompt: change.prompt, modelOptions: change.modelOptions }

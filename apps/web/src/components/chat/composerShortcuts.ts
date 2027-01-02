@@ -1,4 +1,5 @@
 import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
+import type { EffortKeyLevel } from "~/nv/effort/effortKeys";
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import type { BranchToolbarHandle } from "../BranchToolbar";
 import { closeOpenPopups } from "../ui/open-popups";
@@ -9,6 +10,11 @@ const COMPOSER_SHORTCUT_KEYS = [
   "modelPicker.toggle",
   "composer.increaseEffort",
   "composer.decreaseEffort",
+  "composer.effortLow",
+  "composer.effortMedium",
+  "composer.effortHigh",
+  "composer.effortExtraHigh",
+  "composer.effortMax",
   "composer.host",
   "composer.effort",
   "composer.mode",
@@ -27,6 +33,12 @@ const openControl =
     if (!event.repeat) composerRef.current?.openControl(control);
   };
 
+const setEffort =
+  (composerRef: ComposerHandleRef, level: EffortKeyLevel): ChatShortcutHandler =>
+  ({ event }) => {
+    if (!event.repeat) composerRef.current?.changeReasoningEffort({ level });
+  };
+
 /** Chords that open or step the composer's controls and its branch toolbar. Held keys do not repeat them. */
 export function composerShortcutCommands(
   composerRef: ComposerHandleRef,
@@ -39,11 +51,16 @@ export function composerShortcutCommands(
       composerRef.current.toggleModelPicker();
     },
     "composer.increaseEffort": ({ event }) => {
-      if (!event.repeat) composerRef.current?.stepReasoningEffort(1);
+      if (!event.repeat) composerRef.current?.changeReasoningEffort({ direction: 1 });
     },
     "composer.decreaseEffort": ({ event }) => {
-      if (!event.repeat) composerRef.current?.stepReasoningEffort(-1);
+      if (!event.repeat) composerRef.current?.changeReasoningEffort({ direction: -1 });
     },
+    "composer.effortLow": setEffort(composerRef, "low"),
+    "composer.effortMedium": setEffort(composerRef, "medium"),
+    "composer.effortHigh": setEffort(composerRef, "high"),
+    "composer.effortExtraHigh": setEffort(composerRef, "xhigh"),
+    "composer.effortMax": setEffort(composerRef, "max"),
     "composer.host": openControl(composerRef, "composer.host"),
     "composer.effort": openControl(composerRef, "composer.effort"),
     "composer.mode": openControl(composerRef, "composer.mode"),

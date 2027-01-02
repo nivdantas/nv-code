@@ -497,6 +497,74 @@ describe("resolveShortcutCommand", () => {
     assert.equal(resolve("KeyE", ">"), "composer.increaseEffort");
   });
 
+  it("matches Option+1 to Option+5 direct effort shortcuts on macOS US and Brazilian ABNT2 layouts", () => {
+    const expected = [
+      ["Digit1", "composer.effortLow"],
+      ["Digit2", "composer.effortMedium"],
+      ["Digit3", "composer.effortHigh"],
+      ["Digit4", "composer.effortExtraHigh"],
+      ["Digit5", "composer.effortMax"],
+    ] as const;
+    const layouts = {
+      us: ["¡", "™", "£", "¢", "∞"],
+      abnt2: ["¹", "²", "³", "£", "¢"],
+    } as const;
+    const composer = {
+      platform: "MacIntel",
+      context: { composerFocus: true, editableFocus: true },
+    };
+
+    for (const [layout, keys] of Object.entries(layouts)) {
+      for (const [index, [code, command]] of expected.entries()) {
+        const input = event({ code, key: keys[index]!, altKey: true });
+        assert.strictEqual(
+          resolveShortcutCommand(input, DEFAULT_RESOLVED_KEYBINDINGS, composer),
+          command,
+          `${layout} ${code}`,
+        );
+        assert.isNull(
+          resolveShortcutCommand(input, DEFAULT_RESOLVED_KEYBINDINGS, {
+            platform: "MacIntel",
+            context: { editableFocus: true, composerFocus: false },
+          }),
+        );
+        assert.isNull(
+          resolveShortcutCommand(input, DEFAULT_RESOLVED_KEYBINDINGS, {
+            platform: "MacIntel",
+            context: { terminalFocus: true },
+          }),
+        );
+      }
+    }
+
+    // Off macOS, Left Alt+1..5 matches while Brazilian ABNT2 AltGr+1..5 stays available for typing.
+    for (const platform of ["Win32", "Linux x86_64"]) {
+      for (const [index, [code, command]] of expected.entries()) {
+        assert.strictEqual(
+          resolveShortcutCommand(
+            event({ code, key: String(index + 1), altKey: true }),
+            DEFAULT_RESOLVED_KEYBINDINGS,
+            { platform, context: { composerFocus: true, editableFocus: true } },
+          ),
+          command,
+        );
+        assert.isNull(
+          resolveShortcutCommand(
+            event({
+              code,
+              key: layouts.abnt2[index]!,
+              ctrlKey: platform === "Win32",
+              altKey: platform === "Win32",
+              getModifierState: (key) => key === "AltGraph",
+            }),
+            DEFAULT_RESOLVED_KEYBINDINGS,
+            { platform, context: { composerFocus: true, editableFocus: true } },
+          ),
+        );
+      }
+    }
+  });
+
   it("matches punctuation shortcuts by physical key across keyboard layouts", () => {
     const keybindings = compile([
       { shortcut: modShortcut("'", { shiftKey: true }), command: "diff.toggle" },

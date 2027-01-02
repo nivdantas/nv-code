@@ -45,10 +45,6 @@ export function isAgentChosenLevel(id: string): boolean {
   return AGENT_CHOSEN_LEVELS.has(id);
 }
 
-export function isOffLevel(id: string): boolean {
-  return OFF_LEVELS.has(id);
-}
-
 /** Low to high. ACP agents may list levels high to low, and may add levels with no known rank. */
 export function orderReasoningLevels(
   options: ReadonlyArray<ProviderOptionChoice>,
