@@ -8,8 +8,8 @@ import {
   type SidebarListMarker,
   type SidebarSection,
 } from "./Sidebar.logic";
-import { type InboxSectionId, scopeInboxItems } from "../nv/sidebar/inbox.logic";
 import { inboxHeadingSpace } from "../nv/sidebar/inboxDrag";
+import { isSubchatOf, scopeDragItems, type SidebarDragScope } from "../nv/sidebar/subchat.logic";
 
 const stationary = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
 const hidden = { ...stationary, scaleY: 0 };
@@ -222,8 +222,8 @@ export function createSidebarSortingStrategy(input: {
   slimHeight?: number;
   /** NV-CODE: threads in every section are equally high, so one measured row speaks for all. */
   compactRows?: boolean;
-  /** NV-CODE: set when Active is split under inbox headings. */
-  inboxSectionOf?: ((key: string) => InboxSectionId | undefined) | undefined;
+  /** NV-CODE: which rows a dragged row can sort among, under inbox headings and sub-chats. */
+  scope?: SidebarDragScope | undefined;
 }): SortingStrategy {
   if (input.enabled === false) return () => stationary;
   const { items } = input;
@@ -235,17 +235,21 @@ export function createSidebarSortingStrategy(input: {
     const active = items[activeIndex];
     const over = items[overIndex] ?? active;
     if (!active || active.kind === "marker" || !over || !rects[0]) return [];
-    const target = resolveSidebarDropTarget(
-      scopeInboxItems(items, active.key, input.inboxSectionOf),
-      active.key,
-      sidebarListItemId(over),
-    );
+    const { scope } = input;
+    const scoped = scope ? scopeDragItems(items, active.key, scope) : items;
+    const target = resolveSidebarDropTarget(scoped, active.key, sidebarListItemId(over));
     if (!target) return [];
     // A heading drags its members with it.
     const block: Row[] = [active];
     if (active.kind === "group") {
       for (const item of items.slice(activeIndex + 1)) {
         if (item.kind !== "thread" || item.group !== active.group) break;
+        block.push(item);
+      }
+    } else if (scope && target.section === active.section) {
+      // NV-CODE: within its section a thread carries its sub-chats; elsewhere they stay behind.
+      for (const item of items.slice(activeIndex + 1)) {
+        if (item.kind !== "thread" || !isSubchatOf(item.key, active.key, scope.parentOf)) break;
         block.push(item);
       }
     }
@@ -303,14 +307,29 @@ export function createSidebarSortingStrategy(input: {
     const ranks = new Map(order.map((key, index) => [key, index]));
     const rank = ranks.get(active.key) ?? Number.POSITIVE_INFINITY;
     // The settled order has no headings. There, a thread that sorts first in a group goes above it.
-    const sectionOf = target.section === "active" ? input.inboxSectionOf : undefined;
-    const ownRow = (item: Row) => !sectionOf || sectionOf(item.key) === sectionOf(active.key);
+    // NV-CODE: only the rows it sorts among mark a slot, so a drop never splits a family.
+    const ownKeys =
+      scope && target.section !== "settled"
+        ? new Set(scoped.map((item) => (item.kind === "marker" ? "" : item.key)))
+        : undefined;
+    const ownRow = (item: Row) => !ownKeys || ownKeys.has(item.key);
     let index = group.findIndex(
       (item) =>
         ownRow(item) &&
         (ranks.get(item.key) ?? (item.kind === "group" ? -1 : Number.POSITIVE_INFINITY)) > rank,
     );
-    if (index < 0 && sectionOf) index = group.findLastIndex(ownRow) + 1;
+    if (index < 0 && ownKeys && scope) {
+      // After the last of them and everything nested under it.
+      const last = group.findLastIndex(ownRow);
+      if (last < 0) {
+        const parent = scope.parentOf(active.key);
+        if (parent !== undefined) index = group.findIndex((item) => item.key === parent) + 1;
+      } else {
+        index = last + 1;
+        while (group[index] && isSubchatOf(group[index]!.key, group[last]!.key, scope.parentOf))
+          index++;
+      }
+    }
     const heading = group[index - 1];
     if (target.section === "settled" && heading?.kind === "group" && heading.group !== target.group)
       index -= 1;
@@ -386,7 +405,7 @@ export function createSidebarSortingStrategy(input: {
           ? fallback
           : (rect?.height ?? fallback);
     });
-    const headingSpace = inboxHeadingSpace(items, rects, projected, input.inboxSectionOf);
+    const headingSpace = inboxHeadingSpace(items, rects, projected, input.scope?.sectionOf);
     const firstShelf = items.findIndex(isShelfHeader);
     const shelfRect = rects[firstShelf];
     // Collapsed group members mount no row, so their rects are holes.

@@ -57,3 +57,29 @@
   width: 16px;
   height: 16px;
 }
+
+/* Sub-chats: threads nest under the one that started them. nv/sidebar/SubchatMarks.tsx sets these. */
+li[data-subchat-level] {
+  position: relative;
+  padding-inline-start: calc(var(--subchat-base, 0px) + var(--subchat-level) * 18px);
+  /* Paint containment would cut the connector where it crosses the gap above the row. */
+  content-visibility: visible;
+}
+
+/* Inside a thread group, past the group's own line. */
+li[data-subchat-level]:has(> [data-testid="sidebar-row-outline"]) {
+  --subchat-base: 1.25rem;
+}
+
+li[data-subchat-parent] > [data-sidebar-row]:not([data-in-folder]) {
+  padding-inline-start: 24px;
+}
+
+li[data-subchat-parent] > [data-testid="sidebar-row-outline"] {
+  padding-inline-start: 28px;
+}
+
+/* A card's contents have an inset of their own. */
+li[data-subchat-parent] > [data-testid="sidebar-row-card"]:not([data-in-folder]) {
+  padding-inline-start: 18px;
+}

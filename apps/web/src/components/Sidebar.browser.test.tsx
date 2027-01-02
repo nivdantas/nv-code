@@ -53,6 +53,7 @@ import { useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
 import { useUiStateStore } from "../uiStateStore";
 import { useNvStore } from "../nv/nvStore";
+import { useThreadStarters } from "../nv/sidebar/useThreadStarters";
 import type { Project } from "../types";
 import Sidebar from "./Sidebar";
 import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
@@ -63,6 +64,7 @@ vi.mock(import("../state/olderSettledShelf"), async (original) => {
   const actual = await original();
   return { ...actual, useOlderSettledShelf: vi.fn(actual.useOlderSettledShelf) };
 });
+vi.mock("../nv/sidebar/useThreadStarters", { spy: true });
 vi.mock("../state/assets", { spy: true });
 vi.mock("@t3tools/client-runtime/state/thread-sort", { spy: true });
 vi.mock("../state/entities", { spy: true });
@@ -1033,6 +1035,45 @@ describe("sidebar inbox sections", () => {
     await screen.getByTestId("sidebar-inbox-needs-you-toggle").click();
     await expect.element(screen.getByText("Thread 2")).not.toBeInTheDocument();
     await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
+  });
+});
+
+describe("sidebar sub-chats", () => {
+  it("lists a started thread under its starter, and folds it by pointer and keyboard", async () => {
+    using stack = new DisposableStack();
+    stack.defer(() => localStorage.removeItem("nv-code:sidebar:folded-subchats"));
+    stack.defer(() => vi.mocked(useThreadStarters).mockReset());
+    const proj = project("t3code");
+    const keyOf = (id: string) =>
+      scopedThreadKey(scopeThreadRef(proj.environmentId, ThreadId.make(id)));
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue(
+      [0, 1, 2].map((index) => threadShell(proj.id, index)),
+    );
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useThreadStarters).mockReturnValue({ [keyOf("thread-2")]: keyOf("thread-0") });
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const titles = () =>
+      [...document.querySelectorAll("[data-sidebar-row]")].flatMap(
+        (row) => row.textContent?.match(/Thread \d/)?.[0] ?? [],
+      );
+    const toggle = screen.getByRole("button", { name: "Sub-chats of Thread 0" });
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(titles().indexOf("Thread 2")).toBe(titles().indexOf("Thread 0") + 1);
+
+    await toggle.click();
+    await expect.element(screen.getByText("Thread 2")).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByTestId("sidebar-subchat-hidden"))
+      .toHaveTextContent("1 hidden");
+
+    document.querySelector<HTMLElement>(`[data-sidebar-row="${keyOf("thread-0")}"]`)!.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.element(screen.getByText("Thread 2")).toBeInTheDocument();
   });
 });
 
