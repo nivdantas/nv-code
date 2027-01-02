@@ -52,11 +52,7 @@ export function SidebarColorChoice({
   return (
     <fieldset disabled={disabled} className="min-w-0 border-0 p-0 disabled:opacity-50">
       <legend className="sr-only">{legend}</legend>
-      <div
-        role="radiogroup"
-        aria-label={legend}
-        className="flex items-center justify-between gap-1"
-      >
+      <div role="radiogroup" aria-label={legend} className="flex items-center justify-between">
         {SIDEBAR_COLOR_NAMES.map((color, index) => {
           const [light, mid, dark] = SIDEBAR_COLORS[color];
           const selected = value === color;
